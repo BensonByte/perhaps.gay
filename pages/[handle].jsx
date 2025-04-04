@@ -262,7 +262,7 @@ const ProfilePage = () => {
           </motion.div>
 
           {/* Show promo banner for non-PRO accounts */}
-          {!fetchedUser.isPro && (
+          {!fetchedUser.hasPurchasedPro && (
             <PromoBanner theme={theme} />
           )}
 

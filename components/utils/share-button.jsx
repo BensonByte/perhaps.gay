@@ -3,10 +3,13 @@ import Link from 'next/link';
 import useMediaQuery from '@/hooks/use-media-query';
 import { useState } from 'react';
 import ShareModal from '@/components/shared/modals/share-modal';
+import useCurrentUser from '@/hooks/useCurrentUser';
+import ProUpgradeBanner from '@/components/core/admin-panel/pro-upgrade-banner';
 
 const ShareButton = () => {
   const isMobile = useMediaQuery();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const { data: currentUser } = useCurrentUser();
 
   return (
     <>
@@ -32,6 +35,9 @@ const ShareButton = () => {
         isOpen={isShareModalOpen}
         setIsOpen={setIsShareModalOpen}
       />
+
+      {/* Show upgrade banner for non-PRO users */}
+      {currentUser && !currentUser.hasPurchasedPro && <ProUpgradeBanner />}
     </>
   );
 };
