@@ -9,21 +9,33 @@ export const getApexDomain = (url) => {
   } catch (e) {
     return '';
   }
+
+  // Remove www. if present
+  domain = domain.replace(/^www\./, '');
+
   // special apex domains (e.g. youtu.be)
   if (SPECIAL_APEX_DOMAINS[domain]) return SPECIAL_APEX_DOMAINS[domain];
 
   const parts = domain.split('.');
+  
+  // If we have less than 2 parts, return the domain as is
+  if (parts.length < 2) return domain;
+  
+  // For domains with more than 2 parts
   if (parts.length > 2) {
-    // if this is a second-level TLD (e.g. co.uk, .com.ua, .org.tt), we need to return the last 3 parts
-    if (
-      SECOND_LEVEL_DOMAINS.has(parts[parts.length - 2]) &&
-      ccTLDs.has(parts[parts.length - 1])
-    ) {
-      return parts.slice(-3).join('.');
+    // Check for second-level TLDs only if we have the necessary data
+    if (SECOND_LEVEL_DOMAINS && ccTLDs) {
+      if (
+        SECOND_LEVEL_DOMAINS.has(parts[parts.length - 2]) &&
+        ccTLDs.has(parts[parts.length - 1])
+      ) {
+        return parts.slice(-3).join('.');
+      }
     }
-    // otherwise, it's a subdomain (e.g. dub.vercel.app), so we return the last 2 parts
+    // otherwise, it's a subdomain, so we return the last 2 parts
     return parts.slice(-2).join('.');
   }
+  
   // if it's a normal domain (e.g. dub.sh), we return the domain
   return domain;
 };
@@ -112,6 +124,7 @@ export const getSocialMediaName = (url) => {
     'dev.to': { name: 'Dev.to', icon: '👩‍💻' },
     'dribbble.com': { name: 'Dribbble', icon: '🎨' },
     'behance.net': { name: 'Behance', icon: '🎭' },
+    'www.behance.net': { name: 'Behance', icon: '🎭' },
     'pinterest.com': { name: 'Pinterest', icon: '📌' },
     'reddit.com': { name: 'Reddit', icon: '👽' },
     'snapchat.com': { name: 'Snapchat', icon: '👻' },

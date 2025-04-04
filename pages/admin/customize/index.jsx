@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout/Layout';
 import Footer from '@/components/layout/footer/footer';
 import ButtonSelector from '@/components/core/custom-buttons/buttons-selector';
@@ -10,23 +10,37 @@ import useCurrentUser from '@/hooks/useCurrentUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { signalIframe } from '@/utils/helpers';
+import { signalIframe, isAdultContentUrl } from '@/utils/helpers';
 import { AlertTriangle, Crown } from 'lucide-react';
 import ProDowngradeModal from '@/components/shared/modals/pro-downgrade-modal';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
 import { STAFF_HANDLES, PARTNER_HANDLES, EARLY_SUPPORTER_HANDLES, VERIFIED_HANDLES } from '@/utils/constants';
+import useLinks from '@/hooks/useLinks';
 
 const Customize = () => {
   const { data: currentUser } = useCurrentUser();
-  const [isCompany, setIsCompany] = useState(currentUser?.isCompany || false);
-  const [companyName, setCompanyName] = useState(currentUser?.companyName || '');
-  const [isAdultContent, setIsAdultContent] = useState(currentUser?.isAdultContent || false);
-  const [isStaffVisible, setIsStaffVisible] = useState(currentUser?.isStaff || false);
-  const [isPartnerVisible, setIsPartnerVisible] = useState(currentUser?.isPartner || false);
-  const [isEarlySupporterVisible, setIsEarlySupporterVisible] = useState(currentUser?.isEarlySupporter || false);
+  const { data: userLinks } = useLinks(currentUser?.id);
+  const [isCompany, setIsCompany] = useState(false);
+  const [companyName, setCompanyName] = useState('');
+  const [isAdultContent, setIsAdultContent] = useState(false);
+  const [isStaffVisible, setIsStaffVisible] = useState(false);
+  const [isPartnerVisible, setIsPartnerVisible] = useState(false);
+  const [isEarlySupporterVisible, setIsEarlySupporterVisible] = useState(false);
   const [isProDowngradeModalOpen, setIsProDowngradeModalOpen] = useState(false);
   const [isProUpgradeModalOpen, setIsProUpgradeModalOpen] = useState(false);
   const queryClient = useQueryClient();
+
+  // Sync states with currentUser data when it changes
+  useEffect(() => {
+    if (currentUser) {
+      setIsCompany(currentUser.isCompany || false);
+      setCompanyName(currentUser.companyName || '');
+      setIsAdultContent(currentUser.isAdultContent || false);
+      setIsStaffVisible(currentUser.isStaff || false);
+      setIsPartnerVisible(currentUser.isPartner || false);
+      setIsEarlySupporterVisible(currentUser.isEarlySupporter || false);
+    }
+  }, [currentUser]);
 
   const editMutation = useMutation(
     async ({ isVerified, isCompany, companyName, isAdultContent, isPro, isStaff, isPartner, isEarlySupporter }) => {
@@ -73,6 +87,15 @@ const Customize = () => {
 
   const handleAdultContentToggle = async (checked) => {
     try {
+      // If trying to disable adult content, check for adult content URLs
+      if (!checked) {
+        const hasAdultContent = userLinks?.some(link => isAdultContentUrl(link.url));
+        if (hasAdultContent) {
+          toast.error('Cannot disable adult content while you have adult content links');
+          return;
+        }
+      }
+
       setIsAdultContent(checked);
       await editMutation.mutateAsync({ isAdultContent: checked });
       toast.success(checked ? 'Adult content enabled' : 'Adult content disabled');
