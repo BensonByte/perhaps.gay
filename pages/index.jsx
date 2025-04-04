@@ -245,14 +245,14 @@ const Home = () => {
                 className="hover:text-emerald-500"
                 target="_blank"
                 rel="noopener noreferrer"
-                href="https://twitter.com/NerdyProgramme2"
+                href="https://twitter.com/InactiveBen"
               >
-                @urdadx
+                @InactiveBen
               </a>
             </h2>
             <div className="flex items-center gap-4 justify-center mt-4">
               <a
-                href="https://x.com/NerdyProgramme2"
+                href="https://x.com/InactiveBen"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="twitter logo"
@@ -260,7 +260,7 @@ const Home = () => {
                 <TwitterIcon color="white" />
               </a>
               <a
-                href="https://github.com/urdadx"
+                href="https://github.com/BensonByte"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="github logo"
@@ -268,7 +268,7 @@ const Home = () => {
                 <GithubIcon color="white" />
               </a>
               <a
-                href="https://urdadx.vercel.app/"
+                href="https://perhaps.gay/"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="insta logo"
