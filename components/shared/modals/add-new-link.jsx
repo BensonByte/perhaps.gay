@@ -11,6 +11,7 @@ import useLinks from '@/hooks/useLinks';
 import * as Switch from '@radix-ui/react-switch';
 import { motion, AnimatePresence } from 'framer-motion';
 import ProSubscriptionModal from './pro-subscription-modal';
+import { isBlockedDomain } from '@/components/core/user-profile/links-card';
 
 const AddLinkModal = ({ isOpen, setIsOpen }) => {
   const [title, setTitle] = useState('');
@@ -71,8 +72,15 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
       return;
     }
 
-    if (urlError) {
-      toast.error('Please enter a valid URL');
+    try {
+      new URL(url);
+    } catch {
+      setUrlError('Please enter a valid URL');
+      return;
+    }
+
+    if (isBlockedDomain(url)) {
+      setUrlError('This domain is blocked for security reasons');
       return;
     }
 
@@ -101,14 +109,31 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
   const handleUrlChange = (event) => {
     const urlValue = event.target.value;
     setUrl(urlValue);
-    setUrlError(!isValidUrl(urlValue));
+    setUrlError('');
 
-    // Show warning if adult content is detected
-    if (isValidUrl(urlValue) && isAdultContentUrl(urlValue)) {
-      toast('Adult content detected - this will enable age restriction on your profile', {
-        icon: '⚠️',
-        duration: 5000
-      });
+    if (urlValue) {
+      try {
+        new URL(urlValue);
+        if (isBlockedDomain(urlValue)) {
+          setUrlError('This domain is blocked for security reasons');
+          toast.error('This domain is blocked for security reasons', {
+            duration: 4000,
+            icon: '🚫'
+          });
+        } else if (!isValidUrl(urlValue)) {
+          setUrlError('Please enter a valid URL starting with http:// or https://');
+        }
+
+        // Show warning if adult content is detected
+        if (isValidUrl(urlValue) && isAdultContentUrl(urlValue)) {
+          toast('Adult content detected - this will enable age restriction on your profile', {
+            icon: '⚠️',
+            duration: 5000
+          });
+        }
+      } catch {
+        setUrlError('Please enter a valid URL');
+      }
     }
   };
 
@@ -213,7 +238,7 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
                           />
                           {urlError && (
                             <p className="mt-1 text-sm text-red-500">
-                              Please enter a valid URL starting with http:// or https://
+                              {urlError}
                             </p>
                           )}
                         </div>

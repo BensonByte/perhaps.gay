@@ -8,6 +8,7 @@ import { isValidUrl, signalIframe, isAdultContentUrl } from '@/utils/helpers';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import { motion, AnimatePresence } from 'framer-motion';
+import { isBlockedDomain } from '@/components/core/user-profile/links-card';
 
 const EditLinkModal = ({ id, title, url, isOpen, setIsOpen }) => {
   const [newTitle, setNewTitle] = useState(title);
@@ -50,24 +51,50 @@ const EditLinkModal = ({ id, title, url, isOpen, setIsOpen }) => {
       toast.error('Please fill in all fields');
       return;
     }
-    if (urlError) {
-      toast.error('Please enter a valid URL');
+
+    try {
+      new URL(newUrl);
+    } catch {
+      setUrlError('Please enter a valid URL');
       return;
     }
+
+    if (isBlockedDomain(newUrl)) {
+      setUrlError('This domain is blocked for security reasons');
+      return;
+    }
+
     editMutation.mutate({ newTitle, newUrl });
   };
 
   const handleUrlChange = (event) => {
     const urlValue = event.target.value;
     setNewUrl(urlValue);
-    setUrlError(!isValidUrl(urlValue));
+    setUrlError('');
 
-    // Show warning if adult content is detected
-    if (isValidUrl(urlValue) && isAdultContentUrl(urlValue)) {
-      toast('Adult content detected - this will enable age restriction on your profile', {
-        icon: '⚠️',
-        duration: 5000
-      });
+    if (urlValue) {
+      try {
+        new URL(urlValue);
+        if (isBlockedDomain(urlValue)) {
+          setUrlError('This domain is blocked for security reasons');
+          toast.error('This domain is blocked for security reasons', {
+            duration: 4000,
+            icon: '🚫'
+          });
+        } else if (!isValidUrl(urlValue)) {
+          setUrlError('Please enter a valid URL starting with http:// or https://');
+        }
+
+        // Show warning if adult content is detected
+        if (isValidUrl(urlValue) && isAdultContentUrl(urlValue)) {
+          toast('Adult content detected - this will enable age restriction on your profile', {
+            icon: '⚠️',
+            duration: 5000
+          });
+        }
+      } catch {
+        setUrlError('Please enter a valid URL');
+      }
     }
   };
 
@@ -133,7 +160,7 @@ const EditLinkModal = ({ id, title, url, isOpen, setIsOpen }) => {
                         />
                         {urlError && (
                           <p className="mt-1 text-sm text-red-500">
-                            Please enter a valid URL starting with http:// or https://
+                            {urlError}
                           </p>
                         )}
                       </div>
