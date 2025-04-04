@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Wand, Link2, BarChart, CircleDot, Settings2 } from 'lucide-react';
+import { Wand, Link2, BarChart, CircleDot, Settings2, History } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import UserAccountNavDesktop from '@/components/utils/usernavbutton-desktop';
 import ShareButton from '@/components/utils/share-button';
@@ -30,6 +30,11 @@ const items = [
     title: 'Settings',
     href: '/admin/settings',
     icon: <Settings2 color="black" size={18} />,
+  },
+  {
+    title: 'Changelogs',
+    href: '/changelogs',
+    icon: <History color="black" size={18} />,
   },
 ];
 

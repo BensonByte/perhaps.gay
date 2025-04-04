@@ -14,8 +14,11 @@ export default async function middleware(req) {
     '/onboarding',
   ];
 
-  // If it's the root path, just render it
-  if (path === '/') {
+  // Public paths that don't need authentication
+  const publicPaths = ['/', '/changelogs'];
+
+  // If it's a public path, just render it
+  if (publicPaths.includes(path)) {
     return NextResponse.next();
   }
 
