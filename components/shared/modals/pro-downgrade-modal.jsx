@@ -45,15 +45,15 @@ const ProDowngradeModal = ({ isOpen, onClose, onConfirm }) => {
                         <h4 className="font-medium text-amber-800">Downgrade to Free Plan</h4>
                         <div className="text-sm text-amber-700 space-y-1">
                           <p>
-                            You'll lose access to:
+                            You&apos;ll lose access to:
                           </p>
                           <ul className="list-disc pl-4 space-y-1">
                             <li>PRO badge on your profile</li>
                             <li>Premium themes and customization</li>
-                            <li>Priority support</li>
+                            <li>Priority support features</li>
                           </ul>
                           <p className="text-xs mt-2">
-                            Note: You can upgrade back to PRO anytime, but you'll need to pay again.
+                            Note: You can upgrade back to PRO anytime, but you&apos;ll need to pay again.
                           </p>
                         </div>
                       </div>

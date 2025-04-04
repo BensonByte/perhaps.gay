@@ -1,4 +1,5 @@
 import { BsLink45Deg, BsGear, BsBarChart, BsTrash, BsBuilding } from 'react-icons/bs';
+import MenuItem from './menu-item';
 
 const menuItems = [
   {

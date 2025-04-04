@@ -98,6 +98,9 @@ const ProSubscriptionModal = ({ isOpen, onClose }) => {
                           </motion.li>
                         ))}
                       </motion.ul>
+                      <p className="text-gray-600 mt-1">
+                        You&apos;ll get access to all PRO features including premium themes and priority support.
+                      </p>
                     </motion.div>
 
                     {/* Button */}
