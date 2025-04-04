@@ -2,6 +2,7 @@ import LinksEditor from '../../components/core/admin-panel/links-editor';
 import Layout from '@/components/layout/Layout';
 import useMediaQuery from '@/hooks/use-media-query';
 import Head from 'next/head';
+import ProBannerWrapper from '@/components/core/pro-banner-wrapper';
 
 const Admin = () => {
   const { isMobile } = useMediaQuery();
@@ -17,6 +18,7 @@ const Admin = () => {
           {isMobile && <div className="h-[40px] mb-24" />}
         </div>
       </Layout>
+      <ProBannerWrapper />
     </>
   );
 };

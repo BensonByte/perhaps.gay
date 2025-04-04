@@ -33,7 +33,11 @@ const ProUpgradeBanner = () => {
           </p>
           <button
             onClick={() => setIsProModalOpen(true)}
-            className="w-full bg-gradient-to-r from-amber-500 to-yellow-500 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:from-amber-600 hover:to-yellow-600 transition-all shadow-md shadow-amber-200/50 hover:shadow-lg hover:shadow-amber-300/50 hover:-translate-y-0.5"
+            className="transform-gpu w-full bg-gradient-to-r from-amber-500 to-yellow-500 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 hover:from-amber-600 hover:to-yellow-600 active:scale-[0.98] will-change-transform"
+            style={{
+              transform: "translate3d(0, 0, 0)",
+              backfaceVisibility: "hidden"
+            }}
           >
             Get PRO Now
           </button>
