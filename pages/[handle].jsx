@@ -1,0 +1,497 @@
+/* eslint-disable @next/next/no-img-element */
+import LinkCard from '@/components/core/user-profile/links-card';
+import * as Avatar from '@radix-ui/react-avatar';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
+import axios from 'axios';
+import toast from 'react-hot-toast';
+import useUser from '@/hooks/useUser';
+import Loader from '@/components/utils/loading-spinner';
+import NotFound from '@/components/utils/not-found';
+import useLinks from '@/hooks/useLinks';
+import Script from 'next/script';
+import { SocialCards } from '@/components/core/user-profile/social-cards';
+import Head from 'next/head';
+import { motion } from 'framer-motion';
+import { AlertTriangle } from 'lucide-react';
+import Image from 'next/image';
+import Announcements from '@/components/core/user-profile/announcements';
+import ContactInfo from '@/components/core/user-profile/contact-info';
+import { BsGlobe, BsCheckCircleFill } from 'react-icons/bs';
+import AdultContentModal from '@/components/core/user-profile/adult-content-modal';
+
+// Fetch functions
+const fetchUser = async (handle) => {
+  const { data } = await axios.get(`/api/users/${handle}`);
+  return data;
+};
+
+const fetchLinks = async (handle) => {
+  const { data } = await axios.get(`/api/users/${handle}/links`);
+  return data;
+};
+
+const fetchAnnouncements = async (userId) => {
+  const { data } = await axios.get(`/api/announcements?userId=${userId}`);
+  return data;
+};
+
+const ProfilePage = () => {
+  const router = useRouter();
+  const { handle } = router.query;
+  const [mounted, setMounted] = useState(false);
+  const [hasConsented, setHasConsented] = useState(false);
+  const [showAdultModal, setShowAdultModal] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Get user data using the existing useUser hook
+  const { data: fetchedUser, isLoading } = useQuery({
+    queryKey: ['users', handle],
+    queryFn: async () => {
+      try {
+        const response = await axios.get(`/api/users/${handle}`);
+        return response.data;
+      } catch (error) {
+        if (error.response?.status === 404) {
+          return null;
+        }
+        throw error;
+      }
+    },
+    enabled: !!handle,
+  });
+
+  // Show adult content modal when user data is loaded
+  useEffect(() => {
+    if (fetchedUser?.isAdultContent && !hasConsented) {
+      setShowAdultModal(true);
+    }
+  }, [fetchedUser, hasConsented]);
+
+  // Get user's links using the existing useLinks hook
+  const { data: userLinks } = useLinks(fetchedUser?.id);
+
+  // Get announcements
+  const { data: announcements } = useQuery(
+    ['announcements', fetchedUser?.id],
+    () => fetchAnnouncements(fetchedUser?.id),
+    { enabled: !!fetchedUser?.id }
+  );
+
+  if (!mounted) return null;
+  
+  // Show loading screen while checking handle
+  if (isLoading) {
+    return (
+      <div className="fixed inset-0 bg-black/90 flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-white"></div>
+          <p className="text-white mt-4 text-sm">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+  
+  // Show NotFound with handle for non-existent users
+  if (!fetchedUser) {
+    return <NotFound handle={handle} />;
+  }
+
+  const handleRegisterClick = async (linkId) => {
+    try {
+      await axios.post(`/api/links/${linkId}/click`);
+      return true;
+    } catch (error) {
+      console.error('Failed to register click:', error);
+      return false;
+    }
+  };
+
+  // If adult content and no consent, only show the modal
+  if (fetchedUser.isAdultContent && !hasConsented) {
+    return <AdultContentModal onAccept={() => setHasConsented(true)} />;
+  }
+
+  const theme = fetchedUser.themePalette || {
+    name: 'Light',
+    palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8']
+  };
+
+  const buttonStyle = fetchedUser.buttonStyle || 'rounded-md';
+
+  const featuredLinks = userLinks?.filter(link => link.isFeatured && !link.archived && !link.isSocial);
+  const regularLinks = userLinks?.filter(link => !link.isFeatured && !link.archived && !link.isSocial);
+
+  return (
+    <>
+      <Head>
+        <title>{fetchedUser.name || fetchedUser.handle} - LibreLinks Profile</title>
+        <meta name="description" content={fetchedUser.bio || `Check out ${fetchedUser.name || fetchedUser.handle}'s links`} />
+        <meta property="og:image" content={fetchedUser.image || '/default-avatar.png'} />
+      </Head>
+
+      <div 
+        className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900"
+        style={{
+          background: theme.name === 'Dark' 
+            ? 'linear-gradient(to bottom right, #1a1a1a, #000000, #1a1a1a)'
+            : `linear-gradient(to bottom right, ${theme.palette[0]}, ${theme.palette[1]})`
+        }}
+      >
+        <div className="max-w-4xl mx-auto px-4 py-8">
+          {/* Adult Content Warning Banner */}
+          {fetchedUser.isAdultContent && (
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="mb-8 p-4 rounded-lg bg-red-500/10 border-2 border-red-500"
+            >
+              <div className="flex items-center gap-3">
+                <AlertTriangle className="w-6 h-6 text-red-500" />
+                <div>
+                  <h4 className="font-medium text-red-500">Adult Content (18+)</h4>
+                  <p className="text-sm text-red-400">This profile contains mature content intended for adults only.</p>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Profile Header */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="text-center mb-8"
+          >
+            <motion.div
+              initial={{ scale: 0.5, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.5 }}
+              className="relative w-32 h-32 mx-auto mb-4"
+            >
+              <Image
+                src={fetchedUser.image || '/default-avatar.png'}
+                alt={fetchedUser.name || fetchedUser.handle}
+                fill
+                className="rounded-full object-cover border-4"
+                style={{ borderColor: `${theme.palette[3]}40` }}
+              />
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2 }}
+              className="flex items-center justify-center gap-2 mb-2"
+            >
+              <h1
+                className="text-3xl font-bold"
+                style={{ color: theme.palette[2] }}
+              >
+                {fetchedUser.name || fetchedUser.handle}
+              </h1>
+              <div className="flex items-center gap-2">
+                {fetchedUser.isVerified && (
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: 0.3, type: "spring" }}
+                    className="relative group"
+                  >
+                    <BsCheckCircleFill 
+                      className="text-blue-500 text-2xl" 
+                    />
+                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/80 text-white text-sm px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                      This user has verified their profile.
+                    </div>
+                  </motion.div>
+                )}
+                {fetchedUser.isPro && (
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: 0.4, type: "spring" }}
+                    className="relative group"
+                  >
+                    <div className="bg-gradient-to-r from-amber-400 to-yellow-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md hover:shadow-lg transition-shadow">
+                      PRO
+                    </div>
+                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
+                      This user is a Pro Member.
+                    </div>
+                  </motion.div>
+                )}
+              </div>
+            </motion.div>
+            
+            {fetchedUser.isCompany && fetchedUser.companyName && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.2 }}
+                className="text-lg mb-2"
+                style={{ color: `${theme.palette[2]}99` }}
+              >
+                {fetchedUser.companyName}
+              </motion.p>
+            )}
+            
+            {fetchedUser.bio && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="max-w-lg mx-auto mb-4"
+                style={{ color: `${theme.palette[2]}CC` }}
+              >
+                {fetchedUser.bio}
+              </motion.p>
+            )}
+
+            {/* Social Links */}
+            {userLinks?.some(link => link.isSocial && !link.archived) && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.35 }}
+                className="flex flex-wrap justify-center gap-3 mb-8"
+              >
+                {userLinks
+                  .filter(link => link.isSocial && !link.archived)
+                  .map((link) => (
+                    <SocialCards
+                      key={link.id}
+                      title={link.title}
+                      url={link.url}
+                      color={theme.palette[2]}
+                      registerClicks={() => handleRegisterClick(link.id)}
+                    />
+                  ))}
+              </motion.div>
+            )}
+          </motion.div>
+
+          {/* Shouts (formerly Announcements) */}
+          {announcements?.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="mb-8"
+            >
+              <h2 
+                className="text-2xl font-bold mb-4"
+                style={{ color: theme.palette[2] }}
+              >
+                Shouts
+              </h2>
+              <div className="space-y-4">
+                {announcements.map((announcement) => (
+                  <div
+                    key={announcement.id}
+                    className="p-4 rounded-lg"
+                    style={{ 
+                      backgroundColor: `${theme.palette[1]}`,
+                      border: `1px solid ${theme.palette[2]}20`
+                    }}
+                  >
+                    <p style={{ color: theme.palette[2] }}>{announcement.content}</p>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+
+          {/* Contact Information Section */}
+          {fetchedUser?.contactInfo && (fetchedUser.contactInfo.email || fetchedUser.contactInfo.phone || fetchedUser.contactInfo.location || fetchedUser.contactInfo.website) && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              className="mb-8"
+            >
+              <h2 
+                className="text-2xl font-bold mb-4"
+                style={{ color: theme.palette[2] }}
+              >
+                Contact
+              </h2>
+              <div className="grid gap-4">
+                {fetchedUser.contactInfo.email && (
+                  <a
+                    href={`mailto:${fetchedUser.contactInfo.email}`}
+                    className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
+                    style={{ 
+                      backgroundColor: theme.palette[1],
+                      color: theme.palette[2],
+                      border: `1px solid ${theme.palette[2]}20`
+                    }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
+                        ✉️
+                      </div>
+                      <span className="font-medium">{fetchedUser.contactInfo.email}</span>
+                    </div>
+                  </a>
+                )}
+                {fetchedUser.contactInfo.phone && (
+                  <a
+                    href={`tel:${fetchedUser.contactInfo.phone}`}
+                    className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
+                    style={{ 
+                      backgroundColor: theme.palette[1],
+                      color: theme.palette[2],
+                      border: `1px solid ${theme.palette[2]}20`
+                    }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
+                        📞
+                      </div>
+                      <span className="font-medium">{fetchedUser.contactInfo.phone}</span>
+                    </div>
+                  </a>
+                )}
+                {fetchedUser.contactInfo.location && (
+                  <div
+                    className="flex items-center gap-3 p-4 rounded-xl"
+                    style={{ 
+                      backgroundColor: theme.palette[1],
+                      color: theme.palette[2],
+                      border: `1px solid ${theme.palette[2]}20`
+                    }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
+                        📍
+                      </div>
+                      <span className="font-medium">{fetchedUser.contactInfo.location}</span>
+                    </div>
+                  </div>
+                )}
+                {fetchedUser.contactInfo.website && (
+                  <a
+                    href={fetchedUser.contactInfo.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
+                    style={{ 
+                      backgroundColor: theme.palette[1],
+                      color: theme.palette[2],
+                      border: `1px solid ${theme.palette[2]}20`
+                    }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
+                        🌐
+                      </div>
+                      <span className="font-medium">{fetchedUser.contactInfo.website}</span>
+                    </div>
+                  </a>
+                )}
+              </div>
+            </motion.div>
+          )}
+
+          {/* Featured Links */}
+          {featuredLinks?.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="mb-8"
+            >
+              <h2 
+                className="text-2xl font-bold mb-4"
+                style={{ color: theme.palette[2] }}
+              >
+                Featured
+              </h2>
+              <div className="grid gap-4">
+                {featuredLinks.map((link, index) => (
+                  <LinkCard
+                    key={link.id}
+                    url={link.url}
+                    title={link.title}
+                    buttonStyle={buttonStyle}
+                    theme={{
+                      accent: theme.palette[2],
+                      secondary: theme.palette[1],
+                      neutral: theme.palette[3]
+                    }}
+                    registerClicks={() => handleRegisterClick(link.id)}
+                    index={index}
+                    isFeatured={true}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          )}
+
+          {/* Regular Links */}
+          {regularLinks?.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="mb-8"
+            >
+              <h2 
+                className="text-2xl font-bold mb-4"
+                style={{ color: theme.palette[2] }}
+              >
+                Links
+              </h2>
+              <div className="grid gap-4">
+                {regularLinks.map((link, index) => (
+                  <LinkCard
+                    key={link.id}
+                    url={link.url}
+                    title={link.title}
+                    buttonStyle={buttonStyle}
+                    theme={{
+                      accent: theme.palette[2],
+                      secondary: theme.palette[1],
+                      neutral: theme.palette[3]
+                    }}
+                    registerClicks={() => handleRegisterClick(link.id)}
+                    index={index}
+                    isFeatured={false}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          )}
+
+          <motion.footer
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.5 }}
+            className="text-center mt-12 pb-8"
+          >
+            <a
+              href="https://librelinks.me"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm transition-colors"
+              style={{ 
+                color: `${theme.palette[2]}99`,
+                ':hover': { color: theme.palette[2] }
+              }}
+            >
+            </a>
+          </motion.footer>
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default ProfilePage;

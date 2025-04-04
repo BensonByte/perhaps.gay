@@ -1,0 +1,104 @@
+import { db } from '@/lib/db';
+
+export default async function handler(req, res) {
+  if (req.method !== 'GET') {
+    return res.status(405).end();
+  }
+
+  try {
+    // Return a static demo profile
+    const demoProfile = {
+      id: 'demo',
+      name: 'Demo Profile',
+      username: 'demo_user',
+      bio: 'Welcome to LibreLinks! This is a demo profile showcasing all the amazing features you can use to create your own link-in-bio page. 🚀',
+      image: '/demo-avatar.png',
+      handle: 'demo',
+      isAdultContent: false,
+      isVerified: true,
+      isCompany: true,
+      companyName: 'LibreLinks Demo',
+      themePalette: {
+        name: 'Ocean',
+        palette: ['#EFF6FF', '#DBEAFE', '#1E40AF', '#3B82F6']
+      },
+      buttonStyle: 'rounded-xl',
+      linksLocation: 'top',
+      totalViews: 1234,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      links: [
+        {
+          id: 'demo-1',
+          title: '🌐 Official Website',
+          url: 'https://librelinks.me',
+          archived: false,
+          order: 1,
+          isSocial: false,
+          isFeatured: true,
+          clicks: 789
+        },
+        {
+          id: 'demo-2',
+          title: '📱 Mobile App',
+          url: 'https://librelinks.me/app',
+          archived: false,
+          order: 2,
+          isSocial: false,
+          isFeatured: true,
+          clicks: 456
+        },
+        {
+          id: 'demo-3',
+          title: '📖 Documentation',
+          url: 'https://docs.librelinks.me',
+          archived: false,
+          order: 3,
+          isSocial: false,
+          isFeatured: false,
+          clicks: 123
+        }
+      ],
+      announcements: [
+        {
+          id: 'demo-announcement',
+          content: '🎉 Welcome to our demo profile! Explore all the features LibreLinks has to offer.',
+          active: true,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }
+      ],
+      contactInfo: {
+        email: 'demo@librelinks.me',
+        phone: '+1 (555) 123-4567',
+        location: 'San Francisco, CA',
+        website: 'https://librelinks.me'
+      },
+      socialLinks: [
+        {
+          id: 'demo-social-1',
+          platform: 'twitter',
+          username: 'librelinks',
+          url: 'https://twitter.com/librelinks'
+        },
+        {
+          id: 'demo-social-2',
+          platform: 'github',
+          username: 'librelinks',
+          url: 'https://github.com/librelinks'
+        },
+        {
+          id: 'demo-social-3',
+          platform: 'linkedin',
+          username: 'librelinks',
+          url: 'https://linkedin.com/company/librelinks'
+        }
+      ]
+    };
+
+    return res.status(200).json(demoProfile);
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+} 

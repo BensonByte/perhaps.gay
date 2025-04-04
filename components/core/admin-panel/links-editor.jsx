@@ -1,0 +1,361 @@
+import { Plus } from 'lucide-react';
+import * as Dialog from '@radix-ui/react-dialog';
+import AddLinkModal from '../../shared/modals/add-new-link';
+import { motion } from 'framer-motion';
+import Image from 'next/image';
+import Link from './link';
+import useCurrentUser from '@/hooks/useCurrentUser';
+import {
+  DndContext,
+  closestCenter,
+  useSensor,
+  useSensors,
+  MouseSensor,
+  TouchSensor,
+  KeyboardSensor,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
+import useLinks from '@/hooks/useLinks';
+import React, { useState, useEffect } from 'react';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
+import axios from 'axios';
+import { signalIframe } from '@/utils/helpers';
+import toast from 'react-hot-toast';
+import LinkSkeleton from './link-skeleton';
+import { BsTrash } from 'react-icons/bs';
+import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
+
+const LinksEditor = () => {
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const { data: currentUser } = useCurrentUser();
+  const userId = currentUser?.id ? currentUser.id : null;
+  const [newAnnouncement, setNewAnnouncement] = useState('');
+  const [announcements, setAnnouncements] = useState([]);
+  const [isProModalOpen, setIsProModalOpen] = useState(false);
+
+  // Fetch existing announcements
+  useEffect(() => {
+    const fetchAnnouncements = async () => {
+      try {
+        const response = await axios.get('/api/announcements');
+        setAnnouncements(response.data);
+      } catch (error) {
+        console.error('Error fetching announcements:', error);
+      }
+    };
+    fetchAnnouncements();
+  }, []);
+
+  const handleAddAnnouncement = async () => {
+    if (!newAnnouncement.trim()) return;
+
+    try {
+      // Delete any existing announcements first
+      if (announcements.length > 0) {
+        await Promise.all(announcements.map(a => 
+          axios.delete(`/api/announcements/${a.id}`)
+        ));
+      }
+
+      // Add the new announcement
+      const response = await axios.post('/api/announcements', {
+        content: newAnnouncement
+      });
+
+      setAnnouncements([response.data]);
+      setNewAnnouncement('');
+      toast.success('Shout updated successfully');
+    } catch (error) {
+      toast.error('Failed to update shout');
+    }
+  };
+
+  const handleDeleteAnnouncement = async (id) => {
+    try {
+      await axios.delete(`/api/announcements/${id}`);
+      setAnnouncements(announcements.filter(a => a.id !== id));
+      toast.success('Shout deleted successfully');
+    } catch (error) {
+      toast.error('Failed to delete shout');
+    }
+  };
+
+  const mouseSensor = useSensor(MouseSensor);
+  const touchSensor = useSensor(TouchSensor);
+  const keyboardSensor = useSensor(KeyboardSensor);
+
+  const sensors = useSensors(mouseSensor, touchSensor, keyboardSensor);
+
+  const { data: userLinks, isLoading } = useLinks(userId);
+  const queryClient = useQueryClient();
+
+  const updateLinksOrderMutation = useMutation(
+    async (newLinks) => {
+      // Only send IDs and their new order positions
+      const orderUpdates = newLinks.map((link, index) => ({
+        id: link.id,
+        order: index
+      }));
+      
+      await axios.put(`/api/links`, {
+        links: orderUpdates
+      });
+    },
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries(['links', currentUser?.id]);
+        signalIframe();
+      },
+    }
+  );
+
+  const handleDragEnd = async (event) => {
+    const { active, over } = event;
+    if (active.id !== over.id) {
+      const activeIndex = userLinks.findIndex((link) => link.id === active.id);
+      const overIndex = userLinks.findIndex((link) => link.id === over.id);
+      const newLinks = arrayMove(userLinks, activeIndex, overIndex);
+
+      // Optimistically update the UI
+      queryClient.setQueryData(['links', currentUser?.id], () => newLinks);
+      
+      // Send the update to the server
+      await toast.promise(updateLinksOrderMutation.mutateAsync(newLinks), {
+        loading: 'Syncing changes',
+        success: 'Changes synced',
+        error: 'An error occurred',
+      });
+    }
+  };
+
+  const nonSocialLinks = userLinks?.filter(link => !link.isSocial && !link.archived) || [];
+
+  return (
+    <>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+        modifiers={[restrictToVerticalAxis]}
+      >
+        <div className="max-w-[640px] mx-auto my-10">
+          {/* Add Link Button */}
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="bg-slate-900 w-full font-medium flex justify-center gap-1 
+                      items-center h-12 px-8 rounded-3xl text-white hover:bg-slate-700"
+          >
+            <Plus /> Add link
+          </button>
+
+          <AddLinkModal isOpen={isAddModalOpen} setIsOpen={setIsAddModalOpen} />
+
+          <div className="my-10 space-y-8">
+            {/* Social Links Section */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xl font-semibold">Social Links</h3>
+                  <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                    Appears as icons at the top
+                  </div>
+                </div>
+                {!currentUser?.isPro ? (
+                  <div className="text-sm">
+                    <span className={`font-medium ${userLinks?.filter(link => link.isSocial && !link.archived).length >= 5 ? 'text-red-500' : 'text-gray-600'}`}>
+                      {userLinks?.filter(link => link.isSocial && !link.archived).length}
+                    </span>
+                    <span className="text-gray-500"> / </span>
+                    <span className={`${userLinks?.filter(link => link.isSocial && !link.archived).length >= 5 ? 'text-red-500' : 'text-gray-500'}`}>5</span>
+                  </div>
+                ) : (
+                  <div className="text-sm">
+                    <span className="font-medium text-gray-600">
+                      {userLinks?.filter(link => link.isSocial && !link.archived).length}
+                    </span>
+                    <span className="text-gray-500"> / </span>
+                    <span className="text-gray-500">∞</span>
+                  </div>
+                )}
+              </div>
+              <div className="space-y-3">
+                {!isLoading
+                  ? userLinks?.filter(link => link.isSocial).map(({ id, ...userLink }) => (
+                      <React.Fragment key={id}>
+                        <motion.div
+                          key={id}
+                          initial={{ opacity: 0, y: -20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -20 }}
+                          transition={{ duration: 0.5 }}
+                        >
+                          <SortableContext
+                            items={userLinks && userLinks}
+                            strategy={verticalListSortingStrategy}
+                          >
+                            <Link key={id} id={id} {...userLink} />
+                          </SortableContext>
+                        </motion.div>
+                      </React.Fragment>
+                    ))
+                  : Array.from({ length: 2 }).map((_, i) => <LinkSkeleton key={`social-${i}`} />)}
+              </div>
+              {!currentUser?.isPro && userLinks?.filter(link => link.isSocial && !link.archived).length >= 5 && (
+                <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200">
+                  <p className="text-sm text-gray-600">
+                    You've reached the maximum number of free social links. 
+                    <button 
+                      onClick={() => setIsProModalOpen(true)}
+                      className="text-blue-600 hover:text-blue-800 font-medium ml-1"
+                    >
+                      Upgrade to PRO
+                    </button>
+                    {' '}for unlimited social links!
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Regular Links Section */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xl font-semibold">Regular Links</h3>
+                </div>
+                {!currentUser?.isPro ? (
+                  <div className="text-sm">
+                    <span className={`font-medium ${userLinks?.filter(link => !link.isSocial && !link.archived).length >= 5 ? 'text-red-500' : 'text-gray-600'}`}>
+                      {userLinks?.filter(link => !link.isSocial && !link.archived).length}
+                    </span>
+                    <span className="text-gray-500"> / </span>
+                    <span className={`${userLinks?.filter(link => !link.isSocial && !link.archived).length >= 5 ? 'text-red-500' : 'text-gray-500'}`}>5</span>
+                  </div>
+                ) : (
+                  <div className="text-sm">
+                    <span className="font-medium text-gray-600">
+                      {userLinks?.filter(link => !link.isSocial && !link.archived).length}
+                    </span>
+                    <span className="text-gray-500"> / </span>
+                    <span className="text-gray-500">∞</span>
+                  </div>
+                )}
+              </div>
+              <div className="space-y-3">
+                {!isLoading
+                  ? userLinks?.filter(link => !link.isSocial).map(({ id, ...userLink }) => (
+                      <React.Fragment key={id}>
+                        <motion.div
+                          key={id}
+                          initial={{ opacity: 0, y: -20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -20 }}
+                          transition={{ duration: 0.5 }}
+                        >
+                          <SortableContext
+                            items={userLinks && userLinks}
+                            strategy={verticalListSortingStrategy}
+                          >
+                            <Link key={id} id={id} {...userLink} />
+                          </SortableContext>
+                        </motion.div>
+                      </React.Fragment>
+                    ))
+                  : Array.from({ length: 2 }).map((_, i) => <LinkSkeleton key={`regular-${i}`} />)}
+              </div>
+              {!currentUser?.isPro && userLinks?.filter(link => !link.isSocial && !link.archived).length >= 5 && (
+                <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200">
+                  <p className="text-sm text-gray-600">
+                    You've reached the maximum number of free regular links. 
+                    <button 
+                      onClick={() => setIsProModalOpen(true)}
+                      className="text-blue-600 hover:text-blue-800 font-medium ml-1"
+                    >
+                      Upgrade to PRO
+                    </button>
+                    {' '}for unlimited links!
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {!isLoading && userLinks?.length === 0 && (
+              <div className="mt-4 w-[245px] h-auto flex flex-col mx-auto">
+                <Image
+                  className="object-cover"
+                  width="220"
+                  height="220"
+                  alt="not-found"
+                  src="/assets/not-found.png"
+                />
+                <h3 className="font-bold text-lg mt-3 text-[#222]">
+                  You don&apos;t have any links yet
+                </h3>
+                <p className="text-sm text-[#555] text-center px-3">
+                  Please click on the button above to add your first link 🚀
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Shout Section */}
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-4">
+              <h3 className="text-xl font-semibold">Current Shout</h3>
+              <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                Appears at the top of your profile
+              </div>
+            </div>
+            <div className="rounded-xl border bg-white p-4">
+              <div className="flex flex-col gap-4">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newAnnouncement}
+                    onChange={(e) => setNewAnnouncement(e.target.value)}
+                    placeholder="What do you want to shout about?"
+                    className="flex-grow px-4 py-3 rounded-xl border bg-gray-50 text-gray-900 placeholder:text-gray-500 focus:border-slate-900 transition-colors"
+                  />
+                  <button
+                    onClick={handleAddAnnouncement}
+                    className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium transition-colors"
+                  >
+                    {announcements.length > 0 ? 'Update' : 'Add'}
+                  </button>
+                </div>
+                {announcements.length > 0 && (
+                  <motion.div 
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex items-center justify-between p-4 rounded-xl bg-gray-50 border"
+                  >
+                    <p className="text-gray-900">{announcements[0].content}</p>
+                    <button
+                      onClick={() => handleDeleteAnnouncement(announcements[0].id)}
+                      className="p-2 text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                    >
+                      <BsTrash />
+                    </button>
+                  </motion.div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="h-[40px] mb-12" />
+        </div>
+      </DndContext>
+
+      <ProSubscriptionModal 
+        isOpen={isProModalOpen}
+        onClose={() => setIsProModalOpen(false)}
+      />
+    </>
+  );
+};
+
+export default LinksEditor;

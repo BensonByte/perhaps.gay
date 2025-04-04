@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+  relationMode = "prisma"
+
+}
+
+model User {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  name           String?
+  username       String?
+  bio            String?
+  email          String?   @unique
+  emailVerified  DateTime?
+  image          String?
+  handle         String?   @unique
+  hashedPassword String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  isAdultContent Boolean   @default(false)
+  isVerified     Boolean   @default(false)
+  isCompany      Boolean   @default(false)
+  isPro          Boolean   @default(false)
+  hasPurchasedPro Boolean  @default(false)
+  companyName    String?
+  accounts       Account[]
+  links          Link[]
+  linksLocation  String?   @default("top")
+  themePalette   Json?     @default("{\"name\": \"Light\", \"palette\": [\"#FFFFFF\", \"#F2F2F2\", \"#1F2937\", \"#6170F8\"]}")
+  buttonStyle    String    @default("rounded-md")
+  totalViews     Int       @default(0)
+  announcements  Announcement[]
+  contactInfo    ContactInfo?
+  socialLinks    SocialLink[]
+
+  @@unique([handle, email], name: "handle_email_unique")
+}
+
+model Announcement {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  content   String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+}
+
+model ContactInfo {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  email       String?
+  phone       String?
+  location    String?
+  website     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  userId      String   @db.ObjectId @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SocialLink {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  platform  String   // e.g., "twitter", "instagram", "linkedin"
+  username  String
+  url       String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                 String  @id @default(cuid()) @map("_id")
+  userId             String  @db.ObjectId
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?
+  access_token       String?
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token          String?
+  session_state     String?
+  oauth_token_secret String?
+  oauth_token       String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Link {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  title       String
+  url         String
+  archived    Boolean  @default(false)
+  order       Int
+  isSocial    Boolean @default(false)
+  isFeatured  Boolean @default(false)  // New field for featured links
+  clicks      Int     @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+}
+
+
