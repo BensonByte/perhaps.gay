@@ -39,7 +39,7 @@ const ButtonSelector = () => {
   );
 
   const handleChangeBtn = async (buttonCSS, proOnly) => {
-    if (proOnly && !currentUser?.isPro) {
+    if (proOnly && !currentUser?.hasPurchasedPro) {
       setIsProModalOpen(true);
       return;
     }

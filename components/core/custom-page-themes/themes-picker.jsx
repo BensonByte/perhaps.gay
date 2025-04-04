@@ -45,7 +45,7 @@ const ThemesPicker = () => {
   );
 
   const handleThemeSelect = async (theme) => {
-    if (theme.proOnly && !currentUser?.isPro) {
+    if (theme.proOnly && !currentUser?.hasPurchasedPro) {
       setIsProModalOpen(true);
       return;
     }
@@ -76,7 +76,7 @@ const ThemesPicker = () => {
             <div
               key={theme.name}
               className={`rounded-2xl overflow-hidden cursor-pointer relative z-0 duration-200 w-full border-2 ${
-                theme.proOnly && !currentUser?.isPro ? 'opacity-60 cursor-not-allowed' : ''
+                theme.proOnly && !currentUser?.hasPurchasedPro ? 'opacity-60 cursor-not-allowed' : ''
               } ${
                 selectedTheme?.name === theme.name
                   ? 'border-[2.5px] border-blue-500'
