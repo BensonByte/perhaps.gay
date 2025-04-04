@@ -3,23 +3,47 @@ import serverAuth from '@/lib/serverAuth';
 
 export default async function handler(req, res) {
   try {
-    const { currentUser } = await serverAuth(req, res);
-
     if (req.method === 'GET') {
-      const announcements = await db.announcement.findMany({
-        where: {
-          userId: currentUser.id,
-          active: true
-        },
-        orderBy: {
-          createdAt: 'desc'
-        }
-      });
+      // Check if userId is provided in query params (for public profile viewing)
+      const { userId } = req.query;
 
-      return res.status(200).json(announcements);
+      if (userId) {
+        // Public request - get announcements for a specific user
+        const announcements = await db.announcement.findMany({
+          where: {
+            userId: userId,
+            active: true
+          },
+          orderBy: {
+            createdAt: 'desc'
+          }
+        });
+
+        return res.status(200).json(announcements);
+      } else {
+        // Private request - get current user's announcements
+        try {
+          const { currentUser } = await serverAuth(req, res);
+          const announcements = await db.announcement.findMany({
+            where: {
+              userId: currentUser.id,
+              active: true
+            },
+            orderBy: {
+              createdAt: 'desc'
+            }
+          });
+
+          return res.status(200).json(announcements);
+        } catch (authError) {
+          return res.status(401).json({ error: 'Unauthorized' });
+        }
+      }
     }
 
+    // For POST requests, require authentication
     if (req.method === 'POST') {
+      const { currentUser } = await serverAuth(req, res);
       const { content } = req.body;
 
       if (!content || typeof content !== 'string') {
