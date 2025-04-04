@@ -280,4 +280,29 @@ export const PREMIUM_HANDLES = [
   'potus48',
   'potus49',
   'potus50',
+];
+
+// Staff handles that should display the staff badge
+export const STAFF_HANDLES = [
+    'trackly',
+    'demo',
+
+];
+
+// Partner handles
+export const PARTNER_HANDLES = [
+    'trackly',
+    'demo',
+];
+
+// Early supporter handles (first X users)
+export const EARLY_SUPPORTER_HANDLES = [
+    'trackly',
+    'demo',
+];
+
+// Verified handles that should display the verified badge
+export const VERIFIED_HANDLES = [
+    'trackly',
+    'demo',
 ]; 

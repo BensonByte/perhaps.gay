@@ -19,9 +19,10 @@ import { AlertTriangle } from 'lucide-react';
 import Image from 'next/image';
 import Announcements from '@/components/core/user-profile/announcements';
 import ContactInfo from '@/components/core/user-profile/contact-info';
-import { BsGlobe, BsCheckCircleFill } from 'react-icons/bs';
+import { BsGlobe, BsCheckCircleFill, BsShieldFill, BsStarFill, BsAwardFill } from 'react-icons/bs';
 import AdultContentModal from '@/components/core/user-profile/adult-content-modal';
 import PromoBanner from '@/components/core/user-profile/promo-banner';
+import { STAFF_HANDLES, PARTNER_HANDLES, EARLY_SUPPORTER_HANDLES, VERIFIED_HANDLES } from '@/utils/constants';
 
 // Fetch functions
 const fetchUser = async (handle) => {
@@ -181,7 +182,52 @@ const ProfilePage = () => {
                 {fetchedUser.name || fetchedUser.handle}
               </h1>
               <div className="flex items-center gap-2">
-                {fetchedUser.isVerified && (
+                {STAFF_HANDLES.includes(handle) && fetchedUser.isStaff && (
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: 0.3, type: "spring" }}
+                    className="relative group"
+                  >
+                    <BsShieldFill 
+                      className="text-blue-500 text-2xl" 
+                    />
+                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
+                      Official Perhaps.Gay Staff
+                    </div>
+                  </motion.div>
+                )}
+                {PARTNER_HANDLES.includes(handle) && fetchedUser.isPartner && (
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: 0.3, type: "spring" }}
+                    className="relative group"
+                  >
+                    <BsStarFill 
+                      className="text-purple-500 text-2xl" 
+                    />
+                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
+                      Perhaps.Gay Partner
+                    </div>
+                  </motion.div>
+                )}
+                {EARLY_SUPPORTER_HANDLES.includes(handle) && fetchedUser.isEarlySupporter && (
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: 0.3, type: "spring" }}
+                    className="relative group"
+                  >
+                    <BsAwardFill 
+                      className="text-amber-500 text-2xl" 
+                    />
+                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
+                      Early Supporter
+                    </div>
+                  </motion.div>
+                )}
+                {VERIFIED_HANDLES.includes(handle) && fetchedUser.isVerified && (
                   <motion.div
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
@@ -192,7 +238,7 @@ const ProfilePage = () => {
                       className="text-blue-500 text-2xl" 
                     />
                     <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/80 text-white text-sm px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                      This user has verified their profile.
+                      Verified Profile
                     </div>
                   </motion.div>
                 )}

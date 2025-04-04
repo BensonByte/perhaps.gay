@@ -5,7 +5,7 @@ import ButtonSelector from '@/components/core/custom-buttons/buttons-selector';
 import ThemesPicker from '@/components/core/custom-page-themes/themes-picker';
 import Head from 'next/head';
 import * as Switch from '@radix-ui/react-switch';
-import { BsCheckCircleFill, BsBuilding } from 'react-icons/bs';
+import { BsCheckCircleFill, BsBuilding, BsGlobe, BsShieldFill, BsStarFill, BsAwardFill } from 'react-icons/bs';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
@@ -14,24 +14,31 @@ import { signalIframe } from '@/utils/helpers';
 import { AlertTriangle, Crown } from 'lucide-react';
 import ProDowngradeModal from '@/components/shared/modals/pro-downgrade-modal';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
+import { STAFF_HANDLES, PARTNER_HANDLES, EARLY_SUPPORTER_HANDLES, VERIFIED_HANDLES } from '@/utils/constants';
 
 const Customize = () => {
   const { data: currentUser } = useCurrentUser();
   const [isCompany, setIsCompany] = useState(currentUser?.isCompany || false);
   const [companyName, setCompanyName] = useState(currentUser?.companyName || '');
   const [isAdultContent, setIsAdultContent] = useState(currentUser?.isAdultContent || false);
+  const [isStaffVisible, setIsStaffVisible] = useState(currentUser?.isStaff || false);
+  const [isPartnerVisible, setIsPartnerVisible] = useState(currentUser?.isPartner || false);
+  const [isEarlySupporterVisible, setIsEarlySupporterVisible] = useState(currentUser?.isEarlySupporter || false);
   const [isProDowngradeModalOpen, setIsProDowngradeModalOpen] = useState(false);
   const [isProUpgradeModalOpen, setIsProUpgradeModalOpen] = useState(false);
   const queryClient = useQueryClient();
 
   const editMutation = useMutation(
-    async ({ isVerified, isCompany, companyName, isAdultContent, isPro }) => {
+    async ({ isVerified, isCompany, companyName, isAdultContent, isPro, isStaff, isPartner, isEarlySupporter }) => {
       await axios.patch('/api/edit', {
         isVerified,
         isCompany,
         companyName,
         isAdultContent,
-        isPro
+        isPro,
+        isStaff,
+        isPartner,
+        isEarlySupporter
       });
     },
     {
@@ -93,6 +100,88 @@ const Customize = () => {
       toast.success(checked ? 'PRO badge enabled' : 'PRO badge hidden');
     } catch (error) {
       toast.error('Failed to update badge visibility');
+    }
+  };
+
+  const handleStaffToggle = async (checked) => {
+    try {
+      setIsStaffVisible(checked);
+      await editMutation.mutateAsync({
+        isStaff: checked,
+        isCompany,
+        companyName,
+        isAdultContent,
+        isPro: currentUser?.isPro,
+        isVerified: currentUser?.isVerified,
+        isPartner: isPartnerVisible,
+        isEarlySupporter: isEarlySupporterVisible
+      });
+      toast.success(checked ? 'Staff badge enabled' : 'Staff badge hidden');
+    } catch (error) {
+      setIsStaffVisible(!checked);
+      toast.error('Failed to update staff badge');
+    }
+  };
+
+  const handlePartnerToggle = async (checked) => {
+    try {
+      setIsPartnerVisible(checked);
+      await editMutation.mutateAsync({
+        isPartner: checked,
+        isCompany,
+        companyName,
+        isAdultContent,
+        isPro: currentUser?.isPro,
+        isVerified: currentUser?.isVerified,
+        isStaff: isStaffVisible,
+        isEarlySupporter: isEarlySupporterVisible
+      });
+      toast.success(checked ? 'Partner badge enabled' : 'Partner badge hidden');
+    } catch (error) {
+      setIsPartnerVisible(!checked);
+      toast.error('Failed to update partner badge');
+    }
+  };
+
+  const handleEarlySupporterToggle = async (checked) => {
+    try {
+      setIsEarlySupporterVisible(checked);
+      await editMutation.mutateAsync({
+        isEarlySupporter: checked,
+        isCompany,
+        companyName,
+        isAdultContent,
+        isPro: currentUser?.isPro,
+        isVerified: currentUser?.isVerified,
+        isStaff: isStaffVisible,
+        isPartner: isPartnerVisible
+      });
+      toast.success(checked ? 'Early supporter badge enabled' : 'Early supporter badge hidden');
+    } catch (error) {
+      setIsEarlySupporterVisible(!checked);
+      toast.error('Failed to update early supporter badge');
+    }
+  };
+
+  const handleVerifiedToggle = async (checked) => {
+    try {
+      if (checked && !VERIFIED_HANDLES.includes(currentUser?.handle)) {
+        toast.error('Your profile is not eligible for verification');
+        return;
+      }
+      await editMutation.mutateAsync({
+        isVerified: checked,
+        isCompany,
+        companyName,
+        isAdultContent,
+        isPro: currentUser?.isPro,
+        isStaff: isStaffVisible,
+        isPartner: isPartnerVisible,
+        isEarlySupporter: isEarlySupporterVisible
+      });
+      toast.success(checked ? 'Profile verified' : 'Profile unverified');
+    } catch (error) {
+      toast.error('Failed to update verification status');
     }
   };
 
@@ -179,6 +268,72 @@ const Customize = () => {
                   )}
                 </div>
 
+                {/* Staff Badge Toggle */}
+                {STAFF_HANDLES.includes(currentUser?.handle) && (
+                  <div className="p-4 border rounded-xl bg-gray-50 hover:bg-gray-100/80 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <BsShieldFill className="w-5 h-5 text-blue-500" />
+                        <div>
+                          <h4 className="font-medium">Staff Badge</h4>
+                          <p className="text-sm text-gray-600">Show or hide your staff badge</p>
+                        </div>
+                      </div>
+                      <Switch.Root
+                        checked={isStaffVisible}
+                        onCheckedChange={handleStaffToggle}
+                        className="relative h-[25px] w-[42px] cursor-pointer rounded-full outline-none bg-gray-300 data-[state=checked]:bg-blue-500"
+                      >
+                        <Switch.Thumb className="block h-[21px] w-[21px] translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform data-[state=checked]:translate-x-[19px]" />
+                      </Switch.Root>
+                    </div>
+                  </div>
+                )}
+
+                {/* Partner Badge Toggle */}
+                {PARTNER_HANDLES.includes(currentUser?.handle) && (
+                  <div className="p-4 border rounded-xl bg-gray-50 hover:bg-gray-100/80 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <BsStarFill className="w-5 h-5 text-purple-500" />
+                        <div>
+                          <h4 className="font-medium">Partner Badge</h4>
+                          <p className="text-sm text-gray-600">Show or hide your partner badge</p>
+                        </div>
+                      </div>
+                      <Switch.Root
+                        checked={isPartnerVisible}
+                        onCheckedChange={handlePartnerToggle}
+                        className="relative h-[25px] w-[42px] cursor-pointer rounded-full outline-none bg-gray-300 data-[state=checked]:bg-purple-500"
+                      >
+                        <Switch.Thumb className="block h-[21px] w-[21px] translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform data-[state=checked]:translate-x-[19px]" />
+                      </Switch.Root>
+                    </div>
+                  </div>
+                )}
+
+                {/* Early Supporter Badge Toggle */}
+                {EARLY_SUPPORTER_HANDLES.includes(currentUser?.handle) && (
+                  <div className="p-4 border rounded-xl bg-gray-50 hover:bg-gray-100/80 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <BsAwardFill className="w-5 h-5 text-amber-500" />
+                        <div>
+                          <h4 className="font-medium">Early Supporter Badge</h4>
+                          <p className="text-sm text-gray-600">Show or hide your early supporter badge</p>
+                        </div>
+                      </div>
+                      <Switch.Root
+                        checked={isEarlySupporterVisible}
+                        onCheckedChange={handleEarlySupporterToggle}
+                        className="relative h-[25px] w-[42px] cursor-pointer rounded-full outline-none bg-gray-300 data-[state=checked]:bg-amber-500"
+                      >
+                        <Switch.Thumb className="block h-[21px] w-[21px] translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform data-[state=checked]:translate-x-[19px]" />
+                      </Switch.Root>
+                    </div>
+                  </div>
+                )}
+
                 {/* Verified Profile Toggle */}
                 <div className="p-4 border rounded-xl bg-gray-50 hover:bg-gray-100/80 transition-colors">
                   <div className="flex items-center justify-between">
@@ -191,19 +346,22 @@ const Customize = () => {
                     </div>
                     <Switch.Root
                       checked={currentUser?.isVerified}
-                      onCheckedChange={async (checked) => {
-                        try {
-                          await editMutation.mutateAsync({ isVerified: checked });
-                          toast.success(checked ? 'Profile verified' : 'Profile unverified');
-                        } catch (error) {
-                          toast.error('Failed to update verification status');
-                        }
-                      }}
+                      onCheckedChange={handleVerifiedToggle}
                       className="relative h-[25px] w-[42px] cursor-pointer rounded-full outline-none bg-gray-300 data-[state=checked]:bg-blue-500"
                     >
                       <Switch.Thumb className="block h-[21px] w-[21px] translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform data-[state=checked]:translate-x-[19px]" />
                     </Switch.Root>
                   </div>
+                  {!VERIFIED_HANDLES.includes(currentUser?.handle) && (
+                    <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
+                        <div className="text-sm text-yellow-700">
+                          <p className="font-medium mb-1">You do not meet the requirements to enable this feature.</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* PRO Badge Toggle */}

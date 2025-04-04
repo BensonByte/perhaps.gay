@@ -11,7 +11,21 @@ export default async function handler(req, res) {
     const { currentUser } = await serverAuth(req, res);
 
     if (req.method === 'PATCH') {
-      const { username, bio, image, handle, isAdultContent, isCompany, companyName, isVerified, isPro, hasPurchasedPro } = req.body;
+      const { 
+        username, 
+        bio, 
+        image, 
+        handle, 
+        isAdultContent, 
+        isCompany, 
+        companyName, 
+        isVerified, 
+        isPro, 
+        hasPurchasedPro,
+        isStaff,
+        isPartner,
+        isEarlySupporter
+      } = req.body;
 
       // Validate handle format if provided
       if (handle) {
@@ -88,7 +102,10 @@ export default async function handler(req, res) {
         ...(typeof companyName !== 'undefined' && { companyName }),
         ...(typeof isVerified !== 'undefined' && { isVerified }),
         ...(typeof isPro !== 'undefined' && { isPro }),
-        ...(typeof hasPurchasedPro !== 'undefined' && { hasPurchasedPro })
+        ...(typeof hasPurchasedPro !== 'undefined' && { hasPurchasedPro }),
+        ...(typeof isStaff !== 'undefined' && { isStaff }),
+        ...(typeof isPartner !== 'undefined' && { isPartner }),
+        ...(typeof isEarlySupporter !== 'undefined' && { isEarlySupporter })
       };
 
       const updatedUser = await db.user.update({
