@@ -38,8 +38,8 @@ export default async function handler(req, res) {
           quantity: 1,
         },
       ],
-      success_url: `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/admin/settings?success=true&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/admin/settings?canceled=true`,
+      success_url: `https://perhaps.gay/admin/settings?success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `https://perhaps.gay/admin/settings?canceled=true`,
       customer_email: session.user.email,
       metadata: {
         userId: session.user.id,

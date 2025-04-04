@@ -21,6 +21,7 @@ import Announcements from '@/components/core/user-profile/announcements';
 import ContactInfo from '@/components/core/user-profile/contact-info';
 import { BsGlobe, BsCheckCircleFill } from 'react-icons/bs';
 import AdultContentModal from '@/components/core/user-profile/adult-content-modal';
+import PromoBanner from '@/components/core/user-profile/promo-banner';
 
 // Fetch functions
 const fetchUser = async (handle) => {
@@ -66,13 +67,6 @@ const ProfilePage = () => {
     enabled: !!handle,
   });
 
-  // Show adult content modal when user data is loaded
-  useEffect(() => {
-    if (fetchedUser?.isAdultContent && !hasConsented) {
-      setShowAdultModal(true);
-    }
-  }, [fetchedUser, hasConsented]);
-
   // Get user's links using the existing useLinks hook
   const { data: userLinks } = useLinks(fetchedUser?.id);
 
@@ -112,9 +106,17 @@ const ProfilePage = () => {
     }
   };
 
-  // If adult content and no consent, only show the modal
+  // If adult content and no consent, show the modal
   if (fetchedUser.isAdultContent && !hasConsented) {
-    return <AdultContentModal onAccept={() => setHasConsented(true)} />;
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <AdultContentModal 
+          isOpen={true}
+          onClose={() => router.back()}
+          onConfirm={() => setHasConsented(true)}
+        />
+      </div>
+    );
   }
 
   const theme = fetchedUser.themePalette || {
@@ -130,38 +132,20 @@ const ProfilePage = () => {
   return (
     <>
       <Head>
-        <title>{fetchedUser.name || fetchedUser.handle} - Perhaps.Gay Profile</title>
+        <title>{fetchedUser?.name || fetchedUser?.handle} | Perhaps.gay</title>
         <meta name="description" content={fetchedUser.bio || `Check out ${fetchedUser.name || fetchedUser.handle}'s links`} />
         <meta property="og:image" content={fetchedUser.image || '/default-avatar.png'} />
       </Head>
 
-      <div 
-        className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900"
-        style={{
-          background: theme.name === 'Dark' 
-            ? 'linear-gradient(to bottom right, #1a1a1a, #000000, #1a1a1a)'
-            : `linear-gradient(to bottom right, ${theme.palette[0]}, ${theme.palette[1]})`
-        }}
-      >
-        <div className="max-w-4xl mx-auto px-4 py-8">
-          {/* Adult Content Warning Banner */}
-          {fetchedUser.isAdultContent && (
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="mb-8 p-4 rounded-lg bg-red-500/10 border-2 border-red-500"
-            >
-              <div className="flex items-center gap-3">
-                <AlertTriangle className="w-6 h-6 text-red-500" />
-                <div>
-                  <h4 className="font-medium text-red-500">Adult Content (18+)</h4>
-                  <p className="text-sm text-red-400">This profile contains mature content intended for adults only.</p>
-                </div>
-              </div>
-            </motion.div>
-          )}
+      {/* Grid Background */}
+      <div
+        className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center 
+                 [mask-image:linear-gradient(180deg,rgba(255,255,255,0))] bg-repeat"
+      />
 
+      {/* Main Content */}
+      <div className="relative min-h-screen" style={{ backgroundColor: theme.palette[0] }}>
+        <div className="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
           {/* Profile Header */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -276,6 +260,11 @@ const ProfilePage = () => {
               </motion.div>
             )}
           </motion.div>
+
+          {/* Show promo banner for non-PRO accounts */}
+          {!fetchedUser.isPro && (
+            <PromoBanner theme={theme} />
+          )}
 
           {/* Shouts (formerly Announcements) */}
           {announcements?.length > 0 && (
