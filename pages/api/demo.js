@@ -11,13 +11,13 @@ export default async function handler(req, res) {
       id: 'demo',
       name: 'Demo Profile',
       username: 'demo_user',
-      bio: 'Welcome to LibreLinks! This is a demo profile showcasing all the amazing features you can use to create your own link-in-bio page. 🚀',
+      bio: 'Welcome to Perhaps.Gay! This is a demo profile showcasing all the amazing features you can use to create your own link-in-bio page. 🚀',
       image: '/demo-avatar.png',
       handle: 'demo',
       isAdultContent: false,
       isVerified: true,
       isCompany: true,
-      companyName: 'LibreLinks Demo',
+      companyName: 'Perhaps.Gay Demo',
       themePalette: {
         name: 'Ocean',
         palette: ['#EFF6FF', '#DBEAFE', '#1E40AF', '#3B82F6']
@@ -31,7 +31,7 @@ export default async function handler(req, res) {
         {
           id: 'demo-1',
           title: '🌐 Official Website',
-          url: 'https://librelinks.me',
+          url: 'https://perhaps.gay',
           archived: false,
           order: 1,
           isSocial: false,
@@ -41,7 +41,7 @@ export default async function handler(req, res) {
         {
           id: 'demo-2',
           title: '📱 Mobile App',
-          url: 'https://librelinks.me/app',
+          url: 'https://perhaps.gay/app', 
           archived: false,
           order: 2,
           isSocial: false,
@@ -51,7 +51,7 @@ export default async function handler(req, res) {
         {
           id: 'demo-3',
           title: '📖 Documentation',
-          url: 'https://docs.librelinks.me',
+          url: 'https://docs.perhaps.gay',
           archived: false,
           order: 3,
           isSocial: false,
@@ -62,36 +62,36 @@ export default async function handler(req, res) {
       announcements: [
         {
           id: 'demo-announcement',
-          content: '🎉 Welcome to our demo profile! Explore all the features LibreLinks has to offer.',
+          content: '🎉 Welcome to our demo profile! Explore all the features Perhaps.Gay has to offer.',
           active: true,
           createdAt: new Date(),
           updatedAt: new Date()
         }
       ],
       contactInfo: {
-        email: 'demo@librelinks.me',
+        email: 'demo@perhaps.gay',
         phone: '+1 (555) 123-4567',
         location: 'San Francisco, CA',
-        website: 'https://librelinks.me'
+        website: 'https://perhaps.gay'  
       },
       socialLinks: [
         {
           id: 'demo-social-1',
           platform: 'twitter',
-          username: 'librelinks',
-          url: 'https://twitter.com/librelinks'
+          username: 'inactiveben',
+          url: 'https://twitter.com/inactiveben'
         },
         {
           id: 'demo-social-2',
           platform: 'github',
-          username: 'librelinks',
-          url: 'https://github.com/librelinks'
+          username: 'inactiveben',
+          url: 'https://github.com/inactiveben'
         },
         {
           id: 'demo-social-3',
           platform: 'linkedin',
-          username: 'librelinks',
-          url: 'https://linkedin.com/company/librelinks'
+          username: 'inactiveben',
+          url: 'https://linkedin.com/company/inactiveben'
         }
       ]
     };

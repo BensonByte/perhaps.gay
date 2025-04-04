@@ -17,7 +17,7 @@ export default async function handler(req, res) {
 
     // Create a product first
     const product = await stripe.products.create({
-      name: 'LibreLinks PRO',
+      name: 'Perhaps PRO',
       description: 'Lifetime access to PRO features and badge',
     });
 
