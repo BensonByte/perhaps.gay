@@ -129,3 +129,19 @@ export const getSocialMediaName = (url) => {
   // Default return for unknown platforms
   return { name: 'link', icon: '🔗' };
 };
+
+// List of known adult content domains
+const ADULT_CONTENT_DOMAINS = [
+  'onlyfans.com',
+  'pornhub.com',
+  'xnxx.com'
+];
+
+export const isAdultContentUrl = (url) => {
+  try {
+    const domain = new URL(url).hostname.toLowerCase();
+    return ADULT_CONTENT_DOMAINS.some(adultDomain => domain.includes(adultDomain));
+  } catch (error) {
+    return false;
+  }
+};

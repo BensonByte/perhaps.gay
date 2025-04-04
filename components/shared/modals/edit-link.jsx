@@ -4,7 +4,7 @@ import closeSVG from '@/public/close_button.svg';
 import Image from 'next/image';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
-import { isValidUrl, signalIframe } from '@/utils/helpers';
+import { isValidUrl, signalIframe, isAdultContentUrl } from '@/utils/helpers';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,17 +19,24 @@ const EditLinkModal = ({ id, title, url, isOpen, setIsOpen }) => {
 
   const editMutation = useMutation(
     async ({ newTitle, newUrl }) => {
-      await axios.patch(`/api/links/${id}`, {
+      const response = await axios.patch(`/api/links/${id}`, {
         newTitle,
         newUrl,
       });
+      
+      if (response.data.isAdultContent) {
+        toast.success('Link updated. Adult content detected - profile updated accordingly.');
+      } else {
+        toast.success('Link updated successfully');
+      }
+
+      return response.data;
     },
     {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['links', currentUser?.id] });
         signalIframe();
         setIsOpen(false);
-        toast.success('Link updated successfully');
       },
       onError: () => {
         toast.error('Failed to update link');
@@ -54,6 +61,14 @@ const EditLinkModal = ({ id, title, url, isOpen, setIsOpen }) => {
     const urlValue = event.target.value;
     setNewUrl(urlValue);
     setUrlError(!isValidUrl(urlValue));
+
+    // Show warning if adult content is detected
+    if (isValidUrl(urlValue) && isAdultContentUrl(urlValue)) {
+      toast('Adult content detected - this will enable age restriction on your profile', {
+        icon: '⚠️',
+        duration: 5000
+      });
+    }
   };
 
   return (

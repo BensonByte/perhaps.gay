@@ -1,4 +1,6 @@
 import { db } from '@/lib/db';
+import { isAdultContentUrl } from '@/utils/helpers';
+import serverAuth from '@/lib/serverAuth';
 
 export default async function handler(req, res) {
   // if (req.method !== "PATCH" && req.method !== "DELETE") {
@@ -13,7 +15,19 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PATCH') {
+      const { currentUser } = await serverAuth(req, res);
       const { newTitle, newUrl, archived } = req.body;
+
+      // Check if URL is from an adult content domain
+      if (newUrl && isAdultContentUrl(newUrl)) {
+        // Update user's adult content setting if not already set
+        if (!currentUser.isAdultContent) {
+          await db.user.update({
+            where: { id: currentUser.id },
+            data: { isAdultContent: true }
+          });
+        }
+      }
 
       const updatedLink = await db.link.update({
         where: {
@@ -26,7 +40,10 @@ export default async function handler(req, res) {
         },
       });
 
-      return res.status(200).json(updatedLink);
+      return res.status(200).json({
+        ...updatedLink,
+        isAdultContent: newUrl ? isAdultContentUrl(newUrl) : false
+      });
     } else if (req.method === 'DELETE') {
       await db.link.delete({
         where: {

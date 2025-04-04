@@ -193,7 +193,7 @@ const ProfilePage = () => {
                       className="text-blue-500 text-2xl" 
                     />
                     <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
-                      Official Perhaps.Gay Staff
+                    Staff
                     </div>
                   </motion.div>
                 )}
@@ -208,7 +208,7 @@ const ProfilePage = () => {
                       className="text-purple-500 text-2xl" 
                     />
                     <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
-                      Perhaps.Gay Partner
+                    Partner
                     </div>
                   </motion.div>
                 )}

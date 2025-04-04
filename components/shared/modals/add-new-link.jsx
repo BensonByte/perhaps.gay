@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 import Image from 'next/image';
 import closeSVG from '@/public/close_button.svg';
-import { isValidUrl, signalIframe, getSocialMediaName } from '@/utils/helpers';
+import { isValidUrl, signalIframe, getSocialMediaName, isAdultContentUrl } from '@/utils/helpers';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -31,6 +31,12 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
       if (data.status === 'LIMIT_REACHED') {
         return { limitReached: true, message: data.message };
       }
+
+      if (data.isAdultContent) {
+        toast.success('Link added. Adult content detected - profile updated accordingly.');
+      } else {
+        toast.success('Link added successfully');
+      }
       
       return data.data;
     },
@@ -50,11 +56,10 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
         setIsSocial(false);
         signalIframe();
         setIsOpen(false);
-        toast.success('Link added successfully');
       },
       onError: () => {
         toast.error('Failed to add link');
-      },
+      }
     }
   );
 
@@ -97,6 +102,14 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
     const urlValue = event.target.value;
     setUrl(urlValue);
     setUrlError(!isValidUrl(urlValue));
+
+    // Show warning if adult content is detected
+    if (isValidUrl(urlValue) && isAdultContentUrl(urlValue)) {
+      toast('Adult content detected - this will enable age restriction on your profile', {
+        icon: '⚠️',
+        duration: 5000
+      });
+    }
   };
 
   // Add helper text for social links when toggle is on

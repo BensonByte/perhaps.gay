@@ -1,5 +1,6 @@
 import serverAuth from '@/lib/serverAuth';
 import { db } from '@/lib/db';
+import { isAdultContentUrl } from '@/utils/helpers';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST' && req.method !== 'GET' && req.method !== 'PUT') {
@@ -11,12 +12,23 @@ export default async function handler(req, res) {
       const { currentUser } = await serverAuth(req, res);
       const { title, url, isSocial } = req.body;
 
+      // Check if URL is from an adult content domain
+      if (isAdultContentUrl(url)) {
+        // Update user's adult content setting if not already set
+        if (!currentUser.isAdultContent) {
+          await db.user.update({
+            where: { id: currentUser.id },
+            data: { isAdultContent: true }
+          });
+        }
+      }
+
       // Check links limit for free users
       if (!currentUser.isPro) {
         const linksCount = await db.link.count({
           where: {
             userId: currentUser.id,
-            isSocial: isSocial, // Count based on the type being added
+            isSocial: isSocial,
             archived: false
           }
         });
@@ -50,7 +62,8 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         status: 'SUCCESS',
-        data: link
+        data: link,
+        isAdultContent: isAdultContentUrl(url)
       });
     }
 
