@@ -14,5 +14,5 @@ export const siteConfig = {
     linkedin: 'https://linkedin.com',
   },
   themeTagline:
-    'Personalize your Librelinks profile by modifying the background with colors, gradients, etc. Select a button design, and explore additional customization options.',
+    'Personalize your profile by modifying the background with colors, gradients, etc. Select a button design, and explore additional customization options.',
 };
