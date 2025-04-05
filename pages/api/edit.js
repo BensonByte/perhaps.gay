@@ -1,6 +1,10 @@
 import { db } from '@/lib/db';
 import serverAuth from '@/lib/serverAuth';
-import { RESTRICTED_HANDLES, TRADEMARKED_HANDLES, PREMIUM_HANDLES } from '@/utils/constants';
+import {
+  RESTRICTED_HANDLES,
+  TRADEMARKED_HANDLES,
+  PREMIUM_HANDLES,
+} from '@/utils/constants';
 
 export default async function handler(req, res) {
   if (req.method !== 'PATCH' && req.method !== 'DELETE') {
@@ -11,37 +15,39 @@ export default async function handler(req, res) {
     const { currentUser } = await serverAuth(req, res);
 
     if (req.method === 'PATCH') {
-      const { 
-        username, 
-        bio, 
-        image, 
-        handle, 
-        isAdultContent, 
-        isCompany, 
-        companyName, 
-        isVerified, 
-        isPro, 
+      const {
+        username,
+        bio,
+        image,
+        handle,
+        pronouns,
+        isAdultContent,
+        isCompany,
+        companyName,
+        isVerified,
+        isPro,
         hasPurchasedPro,
         isStaff,
         isPartner,
-        isEarlySupporter
+        isEarlySupporter,
+        linksLayout,
       } = req.body;
 
       // Validate handle format if provided
       if (handle) {
         // Check handle format (alphanumeric and underscores only)
         if (!/^[a-zA-Z0-9_]+$/.test(handle)) {
-          return res.status(400).json({ 
+          return res.status(400).json({
             error: 'Handle can only contain letters, numbers, and underscores',
-            type: 'format'
+            type: 'format',
           });
         }
 
         // Check handle length
         if (handle.length < 3 || handle.length > 30) {
-          return res.status(400).json({ 
+          return res.status(400).json({
             error: 'Handle must be between 3 and 30 characters',
-            type: 'length'
+            type: 'length',
           });
         }
 
@@ -50,24 +56,27 @@ export default async function handler(req, res) {
         // Check if handle is restricted (system reserved)
         if (RESTRICTED_HANDLES.includes(lowerHandle)) {
           return res.status(403).json({
-            error: 'This handle is reserved for system use and cannot be claimed.',
-            type: 'restricted'
+            error:
+              'This handle is reserved for system use and cannot be claimed.',
+            type: 'restricted',
           });
         }
 
         // Check if handle is trademarked
         if (TRADEMARKED_HANDLES.includes(lowerHandle)) {
           return res.status(403).json({
-            error: 'This handle represents a trademark. If you are the trademark owner or authorized representative, please contact us to verify your identity and claim this handle.',
-            type: 'trademark'
+            error:
+              'This handle represents a trademark. If you are the trademark owner or authorized representative, please contact us to verify your identity and claim this handle.',
+            type: 'trademark',
           });
         }
 
         // Check if handle is premium
         if (PREMIUM_HANDLES.includes(lowerHandle)) {
           return res.status(403).json({
-            error: 'This handle is reserved for verified political figures. If you are the person or their authorized representative, please contact us to verify your identity.',
-            type: 'premium'
+            error:
+              'This handle is reserved for verified political figures. If you are the person or their authorized representative, please contact us to verify your identity.',
+            type: 'premium',
           });
         }
 
@@ -76,18 +85,18 @@ export default async function handler(req, res) {
           where: {
             handle: {
               equals: lowerHandle,
-              mode: 'insensitive'
+              mode: 'insensitive',
             },
             id: {
-              not: currentUser.id
-            }
-          }
+              not: currentUser.id,
+            },
+          },
         });
 
         if (existingUser) {
           return res.status(400).json({
             error: 'This handle is already taken',
-            type: 'taken'
+            type: 'taken',
           });
         }
       }
@@ -97,6 +106,7 @@ export default async function handler(req, res) {
         ...(bio && { bio }),
         ...(image && { image }),
         ...(handle && { handle: handle.toLowerCase() }),
+        ...(pronouns && { pronouns }),
         ...(typeof isAdultContent !== 'undefined' && { isAdultContent }),
         ...(typeof isCompany !== 'undefined' && { isCompany }),
         ...(typeof companyName !== 'undefined' && { companyName }),
@@ -105,12 +115,13 @@ export default async function handler(req, res) {
         ...(typeof hasPurchasedPro !== 'undefined' && { hasPurchasedPro }),
         ...(typeof isStaff !== 'undefined' && { isStaff }),
         ...(typeof isPartner !== 'undefined' && { isPartner }),
-        ...(typeof isEarlySupporter !== 'undefined' && { isEarlySupporter })
+        ...(typeof isEarlySupporter !== 'undefined' && { isEarlySupporter }),
+        ...(typeof linksLayout !== 'undefined' && { linksLayout }),
       };
 
       const updatedUser = await db.user.update({
         where: { id: currentUser.id },
-        data: updateData
+        data: updateData,
       });
 
       return res.status(200).json(updatedUser);
@@ -118,7 +129,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'DELETE') {
       await db.user.delete({
-        where: { id: currentUser.id }
+        where: { id: currentUser.id },
       });
 
       return res.status(200).end();

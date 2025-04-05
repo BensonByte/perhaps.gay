@@ -29,7 +29,7 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
     async (newLink) => {
       const { data } = await axios.post('/api/links', newLink);
       
-      if (data.status === 'LIMIT_REACHED') {
+      if (data.status === 'LIMIT_REACHED' && !currentUser?.hasPurchasedPro) {
         return { limitReached: true, message: data.message };
       }
 
@@ -43,8 +43,8 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
     },
     {
       onSuccess: (response) => {
-        // Check if we hit the limit
-        if (response.limitReached) {
+        // Check if we hit the limit and user hasn't purchased pro
+        if (response.limitReached && !currentUser?.hasPurchasedPro) {
           setIsProModalOpen(true);
           toast.error(response.message);
           return;

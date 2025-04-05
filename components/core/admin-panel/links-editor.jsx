@@ -165,7 +165,7 @@ const LinksEditor = () => {
                     Appears as icons at the top
                   </div>
                 </div>
-                {!currentUser?.isPro ? (
+                {!currentUser?.hasPurchasedPro ? (
                   <div className="text-sm">
                     <span className={`font-medium ${userLinks?.filter(link => link.isSocial && !link.archived).length >= 5 ? 'text-red-500' : 'text-gray-600'}`}>
                       {userLinks?.filter(link => link.isSocial && !link.archived).length}
@@ -205,7 +205,7 @@ const LinksEditor = () => {
                     ))
                   : Array.from({ length: 2 }).map((_, i) => <LinkSkeleton key={`social-${i}`} />)}
               </div>
-              {!currentUser?.isPro && userLinks?.filter(link => link.isSocial && !link.archived).length >= 5 && (
+              {!currentUser?.hasPurchasedPro && userLinks?.filter(link => link.isSocial && !link.archived).length >= 5 && (
                 <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200">
                   <p className="text-sm text-gray-600">
                     You've reached the maximum number of free social links. 
@@ -227,7 +227,7 @@ const LinksEditor = () => {
                 <div className="flex items-center gap-2">
                   <h3 className="text-xl font-semibold">Regular Links</h3>
                 </div>
-                {!currentUser?.isPro ? (
+                {!currentUser?.hasPurchasedPro ? (
                   <div className="text-sm">
                     <span className={`font-medium ${userLinks?.filter(link => !link.isSocial && !link.archived).length >= 5 ? 'text-red-500' : 'text-gray-600'}`}>
                       {userLinks?.filter(link => !link.isSocial && !link.archived).length}
@@ -267,7 +267,7 @@ const LinksEditor = () => {
                     ))
                   : Array.from({ length: 2 }).map((_, i) => <LinkSkeleton key={`regular-${i}`} />)}
               </div>
-              {!currentUser?.isPro && userLinks?.filter(link => !link.isSocial && !link.archived).length >= 5 && (
+              {!currentUser?.hasPurchasedPro && userLinks?.filter(link => !link.isSocial && !link.archived).length >= 5 && (
                 <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200">
                   <p className="text-sm text-gray-600">
                     You've reached the maximum number of free regular links. 

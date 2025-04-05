@@ -2,12 +2,16 @@ import {useRouter} from 'next/router';
 import Preview from '../shared/profile-preview/preview';
 import PreviewBtn from '../shared/profile-preview/preview-btn';
 import Navbar from './navbar/navbar';
+import { useSession } from 'next-auth/react';
+import UserAlert from '../alerts/UserAlert';
 
 const Layout = ({children}) => {
   const router = useRouter();
+  const { data: session } = useSession();
 
   return (
-    <>
+    <div className="min-h-screen bg-slate-50">
+      {session && <UserAlert />}
       <section className="fixed overflow-hidden">
         <Navbar showName={false} isHomePage={false} />
         <main className="bg-[#F9FAFB] flex flex-row h-screen z-0 ">
@@ -21,7 +25,7 @@ const Layout = ({children}) => {
           <PreviewBtn />
         </main>
       </section>
-    </>
+    </div>
   );
 };
 

@@ -97,6 +97,12 @@ const ProfilePage = () => {
     return <NotFound handle={handle} />;
   }
 
+  // Redirect to suspended page if account is suspended
+  if (fetchedUser.isSuspended) {
+    router.push(`/suspended?handle=${handle}`);
+    return null;
+  }
+
   const handleRegisterClick = async (linkId) => {
     try {
       await axios.post(`/api/links/${linkId}/click`);
@@ -173,7 +179,7 @@ const ProfilePage = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.2 }}
-              className="flex items-center justify-center gap-2 mb-2"
+              className="flex items-center justify-center gap-2"
             >
               <h1
                 className="text-3xl font-bold"
@@ -259,6 +265,20 @@ const ProfilePage = () => {
                 )}
               </div>
             </motion.div>
+            
+            {fetchedUser.pronouns && 
+             fetchedUser.pronouns !== 'prefer_not_to_say' && 
+             !fetchedUser.isCompany && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.2 }}
+                className="text-lg mb-2"
+                style={{ color: `${theme.palette[2]}99` }}
+              >
+                {fetchedUser.pronouns}
+              </motion.p>
+            )}
             
             {fetchedUser.isCompany && fetchedUser.companyName && (
               <motion.p

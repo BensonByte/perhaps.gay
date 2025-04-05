@@ -18,26 +18,26 @@ export default async function handler(req, res) {
         if (!currentUser.isAdultContent) {
           await db.user.update({
             where: { id: currentUser.id },
-            data: { isAdultContent: true }
+            data: { isAdultContent: true },
           });
         }
       }
 
       // Check links limit for free users
-      if (!currentUser.isPro) {
+      if (!currentUser.hasPurchasedPro) {
         const linksCount = await db.link.count({
           where: {
             userId: currentUser.id,
             isSocial: isSocial,
-            archived: false
-          }
+            archived: false,
+          },
         });
 
         if (linksCount >= 5) {
           const linkType = isSocial ? 'social' : 'regular';
-          return res.status(200).json({ 
+          return res.status(200).json({
             status: 'LIMIT_REACHED',
-            message: `Free users can only have up to 5 ${linkType} links. Upgrade to PRO for unlimited links!` 
+            message: `Free users can only have up to 5 ${linkType} links. Upgrade to PRO for unlimited links!`,
           });
         }
       }
@@ -63,7 +63,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         status: 'SUCCESS',
         data: link,
-        isAdultContent: isAdultContentUrl(url)
+        isAdultContent: isAdultContentUrl(url),
       });
     }
 
@@ -94,7 +94,10 @@ export default async function handler(req, res) {
       const { links } = req.body;
 
       // Validate the links array
-      if (!Array.isArray(links) || !links.every(link => link.id && typeof link.order === 'number')) {
+      if (
+        !Array.isArray(links) ||
+        !links.every((link) => link.id && typeof link.order === 'number')
+      ) {
         return res.status(400).json({ error: 'Invalid links data' });
       }
 
@@ -104,14 +107,16 @@ export default async function handler(req, res) {
           db.link.update({
             where: {
               id,
-              userId: currentUser.id // Ensure user can only update their own links
+              userId: currentUser.id, // Ensure user can only update their own links
             },
-            data: { order }
+            data: { order },
           })
         )
       );
 
-      return res.status(200).json({ message: 'Links order updated successfully' });
+      return res
+        .status(200)
+        .json({ message: 'Links order updated successfully' });
     }
   } catch (error) {
     console.log(error);

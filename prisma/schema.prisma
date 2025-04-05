@@ -14,6 +14,7 @@ model User {
   name           String?
   username       String?
   bio            String?
+  pronouns       String?
   email          String?   @unique
   emailVerified  DateTime?
   image          String?
@@ -29,16 +30,19 @@ model User {
   isStaff        Boolean   @default(false)
   isPartner      Boolean   @default(false)
   isEarlySupporter Boolean @default(false)
+  isSuspended    Boolean   @default(false)
   companyName    String?
   accounts       Account[]
   links          Link[]
   linksLocation  String?   @default("top")
+  linksLayout    String    @default("list")
   themePalette   Json?     @default("{\"name\": \"Light\", \"palette\": [\"#FFFFFF\", \"#F2F2F2\", \"#1F2937\", \"#6170F8\"]}")
   buttonStyle    String    @default("rounded-md")
   totalViews     Int       @default(0)
   announcements  Announcement[]
   contactInfo    ContactInfo?
   socialLinks    SocialLink[]
+  alerts         UserAlert[]
 
   @@unique([handle, email], name: "handle_email_unique")
 }
@@ -115,6 +119,18 @@ model Link {
   userId      String   @db.ObjectId
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
+  @@index([userId])
+}
+
+model UserAlert {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  type      String   // 'warning', 'info', 'violation'
+  message   String
+  createdAt DateTime @default(now())
+  dismissed Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
 }
 

@@ -5,7 +5,7 @@ import ButtonSelector from '@/components/core/custom-buttons/buttons-selector';
 import ThemesPicker from '@/components/core/custom-page-themes/themes-picker';
 import Head from 'next/head';
 import * as Switch from '@radix-ui/react-switch';
-import { BsCheckCircleFill, BsBuilding, BsGlobe, BsShieldFill, BsStarFill, BsAwardFill } from 'react-icons/bs';
+import { BsCheckCircleFill, BsBuilding, BsGlobe, BsShieldFill, BsStarFill, BsAwardFill, BsGrid, BsListUl } from 'react-icons/bs';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
@@ -28,6 +28,7 @@ const Customize = () => {
   const [isEarlySupporterVisible, setIsEarlySupporterVisible] = useState(false);
   const [isProDowngradeModalOpen, setIsProDowngradeModalOpen] = useState(false);
   const [isProUpgradeModalOpen, setIsProUpgradeModalOpen] = useState(false);
+  const [isGridLayout, setIsGridLayout] = useState(false);
   const queryClient = useQueryClient();
 
   // Sync states with currentUser data when it changes
@@ -39,11 +40,12 @@ const Customize = () => {
       setIsStaffVisible(currentUser.isStaff || false);
       setIsPartnerVisible(currentUser.isPartner || false);
       setIsEarlySupporterVisible(currentUser.isEarlySupporter || false);
+      setIsGridLayout(currentUser.linksLayout === 'grid' || false);
     }
   }, [currentUser]);
 
   const editMutation = useMutation(
-    async ({ isVerified, isCompany, companyName, isAdultContent, isPro, isStaff, isPartner, isEarlySupporter }) => {
+    async ({ isVerified, isCompany, companyName, isAdultContent, isPro, isStaff, isPartner, isEarlySupporter, linksLayout }) => {
       await axios.patch('/api/edit', {
         isVerified,
         isCompany,
@@ -52,7 +54,8 @@ const Customize = () => {
         isPro,
         isStaff,
         isPartner,
-        isEarlySupporter
+        isEarlySupporter,
+        linksLayout
       });
     },
     {
@@ -66,6 +69,22 @@ const Customize = () => {
       }
     }
   );
+
+  const handleLayoutToggle = async (checked) => {
+    try {
+      setIsGridLayout(checked);
+      await editMutation.mutateAsync({ 
+        linksLayout: checked ? 'grid' : 'list',
+        isCompany,
+        companyName,
+        isAdultContent
+      });
+      toast.success(checked ? 'Grid layout enabled' : 'List layout enabled');
+    } catch (error) {
+      setIsGridLayout(!checked);
+      toast.error('Failed to update layout');
+    }
+  };
 
   const handleCompanyToggle = async (checked) => {
     try {
@@ -221,6 +240,30 @@ const Customize = () => {
             <h3 className="text-xl font-semibold">Profile Features</h3>
             <div className="mt-4 rounded-2xl border bg-white p-6 w-full">
               <div className="flex flex-col gap-4">
+                {/* Layout Toggle */}
+                <div className="p-4 border rounded-xl bg-gray-50 hover:bg-gray-100/80 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      {isGridLayout ? (
+                        <BsGrid className="w-5 h-5 text-gray-500" />
+                      ) : (
+                        <BsListUl className="w-5 h-5 text-gray-500" />
+                      )}
+                      <div>
+                        <h4 className="font-medium">Links Layout</h4>
+                        <p className="text-sm text-gray-600">Choose between grid or list layout for your links</p>
+                      </div>
+                    </div>
+                    <Switch.Root
+                      checked={isGridLayout}
+                      onCheckedChange={handleLayoutToggle}
+                      className="w-[42px] h-[25px] bg-gray-300 rounded-full relative data-[state=checked]:bg-slate-900 outline-none cursor-default"
+                    >
+                      <Switch.Thumb className="block w-[21px] h-[21px] bg-white rounded-full transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[19px]" />
+                    </Switch.Root>
+                  </div>
+                </div>
+
                 {/* Business Profile Toggle */}
                 <div className="p-4 border rounded-xl bg-gray-50 hover:bg-gray-100/80 transition-colors">
                   <div className="flex items-center justify-between">

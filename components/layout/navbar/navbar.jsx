@@ -31,11 +31,6 @@ const items = [
     href: '/admin/settings',
     icon: <Settings2 color="black" size={18} />,
   },
-  {
-    title: 'Changelogs',
-    href: '/changelogs',
-    icon: <History color="black" size={18} />,
-  },
 ];
 
 const Navbar = ({ showName = false, isHomePage = true }) => {

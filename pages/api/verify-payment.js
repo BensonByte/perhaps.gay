@@ -11,49 +11,59 @@ export default async function handler(req, res) {
   try {
     // Get user from session
     const session = await getServerSession(req, res, authOptions);
+    console.log('User session:', session);
+
     if (!session?.user?.email) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
     const { sessionId } = req.body;
+    console.log('Verifying session ID:', sessionId);
+
     if (!sessionId) {
       return res.status(400).json({ error: 'Session ID is required' });
     }
 
-    // First verify the specific checkout session
+    // Verify the specific checkout session
     const checkoutSession = await stripe.checkout.sessions.retrieve(sessionId);
-    
-    // If the session is not paid, check transaction history
-    if (checkoutSession.payment_status !== 'paid') {
-      // Search for any successful payments from this email
-      const payments = await stripe.paymentIntents.search({
-        query: `email:'${session.user.email}' AND status:'succeeded'`,
+    console.log('Checkout session:', {
+      id: checkoutSession.id,
+      customer_email: checkoutSession.customer_email,
+      payment_status: checkoutSession.payment_status,
+      amount_total: checkoutSession.amount_total,
+    });
+
+    // Verify this session belongs to this user
+    if (checkoutSession.customer_email !== session.user.email) {
+      console.log('Email mismatch:', {
+        session_email: session.user.email,
+        customer_email: checkoutSession.customer_email,
       });
-
-      // If we find successful payments, verify the amount matches our PRO price
-      const validPayment = payments.data.some(payment => 
-        payment.amount === 499 && // $4.99 in cents
-        payment.currency.toLowerCase() === 'usd'
-      );
-
-      if (!validPayment) {
-        return res.status(400).json({ error: 'No valid payment found' });
-      }
+      return res
+        .status(403)
+        .json({ error: 'Session does not belong to this user' });
     }
-    
-    // If we get here, either the session was paid or we found a valid payment
+
+    // Verify the payment status
+    if (checkoutSession.payment_status !== 'paid') {
+      console.log('Payment not completed:', checkoutSession.payment_status);
+      return res.status(400).json({ error: 'Payment not completed' });
+    }
+
+    // If we get here, the payment was successful
     // Update user's PRO status and mark as purchased
+    console.log('Updating user PRO status for ID:', session.user.id);
     await prisma.user.update({
       where: { id: session.user.id },
-      data: { 
+      data: {
         isPro: true,
-        hasPurchasedPro: true 
+        hasPurchasedPro: true,
       },
     });
-    
+
     return res.status(200).json({ success: true });
   } catch (error) {
     console.error('Error verifying payment:', error);
     return res.status(500).json({ error: 'Failed to verify payment' });
   }
-} 
+}

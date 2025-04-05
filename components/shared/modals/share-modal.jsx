@@ -13,7 +13,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 const ShareModal = ({ isOpen, setIsOpen }) => {
   const { data: currentUser } = useCurrentUser();
   const baseURL = getCurrentBaseURL();
-  const userProfileLink = `${baseURL}/${currentUser?.handle}`;
+  const [selectedDomain, setSelectedDomain] = useState('perhaps.gay');
+  const userProfileLink = `https://${selectedDomain}/${currentUser?.handle}`;
   const [isCopied, setIsCopied] = useState(false);
   const goTo = siteConfig.redirects;
 
@@ -118,8 +119,18 @@ const ShareModal = ({ isOpen, setIsOpen }) => {
                               className="flex flex-col gap-4"
                             >
                               <div className="flex flex-col gap-3">
-                                <div className="rounded-xl border bg-gray-50 p-3 text-center">
-                                  <span className="text-sm text-gray-600">{userProfileLink}</span>
+                                <div className="flex gap-2">
+                                  <select 
+                                    className="flex-shrink-0 rounded-lg border bg-gray-50 p-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-slate-500"
+                                    onChange={(e) => setSelectedDomain(e.target.value)}
+                                    value={selectedDomain}
+                                  >
+                                    <option value="perhaps.gay">perhaps.gay</option>
+                                    <option value="trackly.me">trackly.me</option>
+                                  </select>
+                                  <div className="flex-grow rounded-lg border bg-gray-50 p-3 text-center">
+                                    <span className="text-sm text-gray-600">{selectedDomain}/{currentUser?.handle}</span>
+                                  </div>
                                 </div>
                                 <button
                                   onClick={handleCopyLink}

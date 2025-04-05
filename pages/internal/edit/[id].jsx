@@ -1,0 +1,540 @@
+import { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/router';
+import axios from 'axios';
+import toast from 'react-hot-toast';
+import Layout from '@/components/layout/Layout';
+import Head from 'next/head';
+import { ADMIN_EMAILS } from '@/utils/constants';
+
+export default function EditUser() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const { id } = router.query;
+  const [userData, setUserData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [showSuspensionInput, setShowSuspensionInput] = useState(false);
+  const [suspensionReason, setSuspensionReason] = useState('');
+
+  // Handle sending alerts
+  const handleSendAlert = async () => {
+    try {
+      console.log('Sending alert:', {
+        type: userData.alertType,
+        message: userData.alertMessage
+      });
+
+      const response = await axios.post(`/api/internal/alerts/${id}`, {
+        type: userData.alertType || 'warning',
+        message: userData.alertMessage || ''
+      });
+
+      if (response.data) {
+        toast.success('Alert sent successfully');
+        setUserData(prev => ({
+          ...prev,
+          alertType: 'warning',
+          alertMessage: ''
+        }));
+      }
+    } catch (error) {
+      console.error('Alert error:', error.response?.data || error.message);
+      toast.error(error.response?.data?.message || 'Failed to send alert');
+    }
+  };
+
+  // Handle content moderation
+  const handleRemoveLinks = async () => {
+    if (!confirm('Are you sure you want to remove all links from the bio?')) return;
+    try {
+      await axios.post(`/api/internal/moderate/${id}/remove-links`);
+      toast.success('Links removed from bio');
+      // Refresh user data
+      const response = await axios.get(`/api/internal/users/${id}`);
+      setUserData(response.data);
+    } catch (error) {
+      toast.error('Failed to remove links');
+    }
+  };
+
+  const handleDeleteShout = async () => {
+    if (!confirm('Are you sure you want to delete this user\'s shout?')) return;
+    try {
+      await axios.delete(`/api/internal/moderate/${id}/shout`);
+      toast.success('Shout deleted');
+      // Refresh user data
+      const response = await axios.get(`/api/internal/users/${id}`);
+      setUserData(response.data);
+    } catch (error) {
+      toast.error('Failed to delete shout');
+    }
+  };
+
+  // Show loading state while session is being fetched
+  if (status === 'loading') {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-slate-900"></div>
+        </div>
+      </Layout>
+    );
+  }
+
+  // Show access denied if not an admin
+  if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-red-600 mb-2">Access Denied</h1>
+            <p className="text-gray-600">You don't have permission to view this page.</p>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      if (!id) return;
+      
+      try {
+        const response = await axios.get(`/api/internal/users/${id}`);
+        setUserData(response.data);
+      } catch (error) {
+        toast.error('Failed to fetch user data');
+        router.push('/internal');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, [id, router]);
+
+  const handleInputChange = (field) => (e) => {
+    setUserData(prev => ({
+      ...prev,
+      [field]: e.target.value
+    }));
+  };
+
+  const handleCheckboxChange = (field) => async (e) => {
+    const checked = e.target.checked;
+    const updates = { ...userData };
+    updates[field] = checked;
+
+    // Special handling for suspension
+    if (field === 'isSuspended') {
+      if (checked) {
+        // Show reason input instead of immediately suspending
+        setShowSuspensionInput(true);
+        return;
+      } else {
+        // Unsuspending doesn't need a reason
+        try {
+          await axios.post(`/api/internal/suspend/${userData.id}`, {
+            suspended: false
+          });
+          toast.success('User has been unsuspended');
+          router.push('/internal');
+          return;
+        } catch (error) {
+          toast.error('Failed to update suspension status');
+          return;
+        }
+      }
+    }
+
+    try {
+      setUserData(updates);
+      await axios.patch(`/api/internal/users/${id}`, updates);
+      toast.success('Changes saved successfully');
+    } catch (error) {
+      toast.error('Failed to save changes');
+      setUserData((prev) => ({
+        ...prev,
+        [field]: !checked
+      }));
+    }
+  };
+
+  const handleSuspend = async () => {
+    if (!suspensionReason.trim()) {
+      toast.error('Please provide a reason for suspension');
+      return;
+    }
+
+    try {
+      await axios.post(`/api/internal/suspend/${userData.id}`, {
+        suspended: true,
+        reason: suspensionReason
+      });
+      toast.success('User has been suspended');
+      setShowSuspensionInput(false);
+      setSuspensionReason('');
+      router.push('/internal');
+    } catch (error) {
+      toast.error('Failed to suspend user');
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+
+    try {
+      await axios.patch(`/api/internal/users/${id}`, userData);
+      toast.success('User updated successfully');
+      router.push('/internal');
+    } catch (error) {
+      toast.error('Failed to update user');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-slate-900"></div>
+        </div>
+      </Layout>
+    );
+  }
+
+  return (
+    <>
+      <Head>
+        <title>Edit User | Internal Admin</title>
+      </Head>
+      <Layout>
+        <div className="max-w-4xl mx-auto px-4 py-8 min-h-screen overflow-y-auto">
+          <div className="bg-white rounded-2xl border p-6 mb-8">
+            <div className="flex items-center justify-between mb-6">
+              <h1 className="text-2xl font-bold">Edit User</h1>
+              <button
+                onClick={() => router.push('/internal')}
+                className="px-4 py-2 text-slate-600 hover:text-slate-900"
+              >
+                Back to Admin
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Basic Information */}
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold">Basic Information</h2>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Name
+                  </label>
+                  <input
+                    type="text"
+                    value={userData.name || ''}
+                    onChange={handleInputChange('name')}
+                    className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Handle
+                  </label>
+                  <input
+                    type="text"
+                    value={userData.handle || ''}
+                    onChange={handleInputChange('handle')}
+                    className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Bio
+                  </label>
+                  <textarea
+                    value={userData.bio || ''}
+                    onChange={handleInputChange('bio')}
+                    className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50 min-h-[100px]"
+                  />
+                </div>
+              </div>
+
+              {/* User Alerts Section */}
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold">User Alerts</h2>
+                <div className="border-2 border-purple-200 rounded-xl p-4 bg-purple-50">
+                  <h3 className="font-medium text-purple-900 mb-2">Send Alert Message</h3>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-sm font-medium text-purple-700 mb-1">
+                        Alert Type
+                      </label>
+                      <select
+                        value={userData.alertType || 'warning'}
+                        onChange={handleInputChange('alertType')}
+                        className="w-full px-4 py-2 rounded-lg border-2 border-purple-200 bg-white"
+                      >
+                        <option value="warning">Warning</option>
+                        <option value="info">Information</option>
+                        <option value="violation">Policy Violation</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-purple-700 mb-1">
+                        Alert Message
+                      </label>
+                      <textarea
+                        value={userData.alertMessage || ''}
+                        onChange={handleInputChange('alertMessage')}
+                        placeholder="Enter the alert message that the user will see..."
+                        className="w-full px-4 py-2 rounded-lg border-2 border-purple-200 bg-white min-h-[100px]"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSendAlert}
+                      className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
+                    >
+                      Send Alert
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Content Moderation */}
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold">Content Moderation</h2>
+                <div className="border-2 border-orange-200 rounded-xl p-4 bg-orange-50">
+                  <h3 className="font-medium text-orange-900 mb-2">Content Actions</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={handleRemoveLinks}
+                        className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 mr-2"
+                      >
+                        Remove All Links from Bio
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDeleteShout}
+                        className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700"
+                      >
+                        Delete Shout
+                      </button>
+                    </div>
+                    <div className="text-sm text-orange-700">
+                      These actions cannot be undone. Use with caution.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Status Toggles */}
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold">Account Status</h2>
+                
+                {/* Pro Status Section */}
+                <div className="border-2 border-amber-200 rounded-xl p-4 bg-amber-50 mb-4">
+                  <h3 className="font-medium text-amber-900 mb-2">Pro Status Management</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="isPro"
+                        checked={userData.isPro || false}
+                        onChange={handleCheckboxChange('isPro')}
+                        className="h-4 w-4 text-amber-600 rounded border-gray-300"
+                      />
+                      <label htmlFor="isPro" className="ml-2 text-sm text-amber-700">
+                        Pro User (Current Pro Status)
+                      </label>
+                    </div>
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="hasPurchasedPro"
+                        checked={userData.hasPurchasedPro || false}
+                        onChange={handleCheckboxChange('hasPurchasedPro')}
+                        className="h-4 w-4 text-amber-600 rounded border-gray-300"
+                      />
+                      <label htmlFor="hasPurchasedPro" className="ml-2 text-sm text-amber-700">
+                        Has Purchased Pro (Lifetime Access)
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Verification & Special Status */}
+                <div className="border-2 border-blue-200 rounded-xl p-4 bg-blue-50 mb-4">
+                  <h3 className="font-medium text-blue-900 mb-2">Verification & Special Status</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="isVerified"
+                        checked={userData.isVerified || false}
+                        onChange={handleCheckboxChange('isVerified')}
+                        className="h-4 w-4 text-blue-600 rounded border-gray-300"
+                      />
+                      <label htmlFor="isVerified" className="ml-2 text-sm text-blue-700">
+                        Verified User
+                      </label>
+                    </div>
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="isStaff"
+                        checked={userData.isStaff || false}
+                        onChange={handleCheckboxChange('isStaff')}
+                        className="h-4 w-4 text-blue-600 rounded border-gray-300"
+                      />
+                      <label htmlFor="isStaff" className="ml-2 text-sm text-blue-700">
+                        Staff Member
+                      </label>
+                    </div>
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="isPartner"
+                        checked={userData.isPartner || false}
+                        onChange={handleCheckboxChange('isPartner')}
+                        className="h-4 w-4 text-blue-600 rounded border-gray-300"
+                      />
+                      <label htmlFor="isPartner" className="ml-2 text-sm text-blue-700">
+                        Partner Status
+                      </label>
+                    </div>
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="isEarlySupporter"
+                        checked={userData.isEarlySupporter || false}
+                        onChange={handleCheckboxChange('isEarlySupporter')}
+                        className="h-4 w-4 text-blue-600 rounded border-gray-300"
+                      />
+                      <label htmlFor="isEarlySupporter" className="ml-2 text-sm text-blue-700">
+                        Early Supporter Badge
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Profile Type */}
+                <div className="border-2 border-gray-200 rounded-xl p-4 bg-gray-50">
+                  <h3 className="font-medium text-gray-900 mb-2">Profile Type</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="isCompany"
+                        checked={userData.isCompany || false}
+                        onChange={handleCheckboxChange('isCompany')}
+                        className="h-4 w-4 text-gray-600 rounded border-gray-300"
+                      />
+                      <label htmlFor="isCompany" className="ml-2 text-sm text-gray-700">
+                        Company Profile
+                      </label>
+                    </div>
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id="isAdultContent"
+                        checked={userData.isAdultContent || false}
+                        onChange={handleCheckboxChange('isAdultContent')}
+                        className="h-4 w-4 text-gray-600 rounded border-gray-300"
+                      />
+                      <label htmlFor="isAdultContent" className="ml-2 text-sm text-gray-700">
+                        Adult Content
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Account Suspension */}
+              <div className="space-y-4 mt-8">
+                <h2 className="text-lg font-semibold text-red-600">Danger Zone</h2>
+                <div className="border-2 border-red-200 rounded-xl p-4 bg-red-50">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-medium text-red-900">Account Suspension</h3>
+                      <p className="text-sm text-red-700 mt-1">
+                        Suspended accounts cannot be accessed and will redirect to a suspension page.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={userData.isSuspended || showSuspensionInput}
+                          onChange={handleCheckboxChange('isSuspended')}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-red-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-600"></div>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Suspension Reason Input */}
+                  {showSuspensionInput && (
+                    <div className="mt-4 space-y-3">
+                      <div>
+                        <label className="block text-sm font-medium text-red-700 mb-1">
+                          Suspension Reason
+                        </label>
+                        <textarea
+                          value={suspensionReason}
+                          onChange={(e) => setSuspensionReason(e.target.value)}
+                          placeholder="Enter the reason for suspension (this will be shown to the user)"
+                          className="w-full px-4 py-2 rounded-lg border-2 border-red-200 bg-white min-h-[100px] text-sm"
+                        />
+                      </div>
+                      <div className="flex justify-end space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowSuspensionInput(false);
+                            setSuspensionReason('');
+                            setUserData(prev => ({ ...prev, isSuspended: false }));
+                          }}
+                          className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSuspend}
+                          className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                        >
+                          Suspend Account
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Submit Button */}
+              <div className="pt-4">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="w-full px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50"
+                >
+                  {saving ? 'Saving Changes...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </Layout>
+    </>
+  );
+} 

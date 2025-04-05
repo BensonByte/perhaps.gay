@@ -7,6 +7,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import UploadModal from '@/components/shared/modals/upload-modal';
 import { TinyLoader } from '@/components/utils/tiny-loader';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Layout from '@/components/layout/Layout';
 import { UserAvatarSetting } from '@/components/utils/avatar';
@@ -81,6 +82,50 @@ const ProfileSection = React.memo(({
             <p className="text-sm text-gray-500">
               This is your public display name.
             </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="pronouns" className="text-sm font-medium text-gray-700">
+              Pronouns
+            </Label>
+            {currentUser?.isCompany ? (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl mb-4">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5" />
+                  <div>
+                    <h4 className="font-medium text-amber-900">Not Available for Company Profiles</h4>
+                    <p className="text-sm text-amber-700">
+                      Pronouns are only available for individual profiles. You may disable listing yourself as a company by <Link href="/admin/customize" className="underline">clicking here</Link>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                <select
+                  id="pronouns"
+                  value={formData.pronouns}
+                  onChange={handleInputChange('pronouns')}
+                  className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50 text-black focus:border-slate-900"
+                >
+                  <option value="">Select your pronouns</option>
+                  <option value="he/him">He/Him</option>
+                  <option value="she/her">She/Her</option>
+                  <option value="they/them">They/Them</option>
+                  <option value="he/they">He/They</option>
+                  <option value="she/they">She/They</option>
+                  <option value="he/she">He/She</option>
+                  <option value="she/he">She/He</option>
+                  <option value="ze/hir">Ze/Hir</option>
+                  <option value="ze/zir">Ze/Zir</option>
+                  <option value="any">Any pronouns</option>
+                  <option value="prefer_not_to_say">Prefer not to say</option>
+                </select>
+                <p className="text-sm text-gray-500">
+                  Select your preferred pronouns to display on your profile.
+                </p>
+              </>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -306,6 +351,7 @@ const Settings = () => {
     bio: '',
     image: '',
     handle: '',
+    pronouns: '',
   });
   const [handleError, setHandleError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -327,6 +373,7 @@ const Settings = () => {
         bio: currentUser.bio || '',
         image: currentUser.image || '',
         handle: currentUser.handle || '',
+        pronouns: currentUser.pronouns || '',
       });
     }
   }, [currentUser]);
@@ -423,11 +470,15 @@ const Settings = () => {
     setHandleError('');
     
     try {
-      const response = await axios.patch('/api/edit', {
+      // Clear pronouns if it's a company profile
+      const updateData = {
         bio: formData.bio,
         username: formData.username,
         handle: formData.handle,
-      });
+        pronouns: currentUser?.isCompany ? '' : formData.pronouns,
+      };
+
+      const response = await axios.patch('/api/edit', updateData);
       
       if (response.status === 200) {
         queryClient.invalidateQueries('users');
@@ -453,7 +504,7 @@ const Settings = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [formData, queryClient]);
+  }, [formData, queryClient, currentUser]);
 
   const handleImageUpdate = useCallback(async (newImage) => {
     try {

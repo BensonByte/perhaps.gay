@@ -16,17 +16,18 @@ export default async function handler(req, res) {
     const lowerHandle = handle.toLowerCase();
 
     const user = await db.user.findFirst({
-      where: { 
+      where: {
         handle: {
           equals: lowerHandle,
-          mode: 'insensitive' // Add case-insensitive mode
-        }
+          mode: 'insensitive', // Add case-insensitive mode
+        },
       },
       select: {
         id: true,
         name: true,
         username: true,
         bio: true,
+        pronouns: true,
         image: true,
         handle: true,
         isAdultContent: true,
@@ -38,14 +39,15 @@ export default async function handler(req, res) {
         isStaff: true,
         isPartner: true,
         isEarlySupporter: true,
+        isSuspended: true,
         themePalette: true,
         buttonStyle: true,
         linksLocation: true,
         totalViews: true,
         createdAt: true,
         updatedAt: true,
-        contactInfo: true
-      }
+        contactInfo: true,
+      },
     });
 
     if (!user) {

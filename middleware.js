@@ -32,5 +32,10 @@ export default async function middleware(req) {
   } else if (session && (path === '/login' || path === '/register')) {
     return NextResponse.redirect(new URL('/admin', req.url));
   }
+
   return NextResponse.next();
 }
+
+export const config = {
+  matcher: ['/admin/:path*', '/login', '/register', '/onboarding'],
+};

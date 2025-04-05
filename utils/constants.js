@@ -8,10 +8,10 @@ export const RESTRICTED_HANDLES = [
   'settings',
   '404',
   '500',
-  
+
   // API paths
   'api',
-  
+
   // Common reserved words
   'dashboard',
   'profile',
@@ -22,7 +22,7 @@ export const RESTRICTED_HANDLES = [
   'privacy',
   'about',
   'contact',
-  
+
   // System usernames
   'system',
   'administrator',
@@ -30,13 +30,13 @@ export const RESTRICTED_HANDLES = [
   'mod',
   'staff',
   'team',
-  
+
   // Special characters and patterns
   'undefined',
   'null',
   'true',
   'false',
-  
+
   // Common attack vectors
   'script',
   'style',
@@ -171,7 +171,7 @@ export const PREMIUM_HANDLES = [
   'clinton',
   'georgewbush',
   'gwbush',
-  
+
   // Current and Former Vice Presidents
   'kamalaharris',
   'harris',
@@ -183,7 +183,7 @@ export const PREMIUM_HANDLES = [
   'quayle',
   'jdvance',
   'vance',
-  
+
   // Current Leadership
   'mikejohnson',
   'speakerjohnson',
@@ -191,7 +191,7 @@ export const PREMIUM_HANDLES = [
   'grassley',
   'marcorubio',
   'rubio',
-  
+
   // Supreme Court
   'johnroberts',
   'chiefjusticeroberts',
@@ -202,7 +202,7 @@ export const PREMIUM_HANDLES = [
   'souter',
   'stephenbreyer',
   'breyer',
-  
+
   // Government Institutions
   'congress',
   'senate',
@@ -215,7 +215,7 @@ export const PREMIUM_HANDLES = [
   'nsa',
   'pentagon',
   'statedept',
-  
+
   // Political Terms
   'president',
   'vicepresident',
@@ -283,26 +283,16 @@ export const PREMIUM_HANDLES = [
 ];
 
 // Staff handles that should display the staff badge
-export const STAFF_HANDLES = [
-    'trackly',
-    'demo',
-
-];
+export const STAFF_HANDLES = ['trackly', 'demo'];
 
 // Partner handles
-export const PARTNER_HANDLES = [
-    'trackly',
-    'demo',
-];
+export const PARTNER_HANDLES = ['trackly', 'demo'];
 
 // Early supporter handles (first X users)
-export const EARLY_SUPPORTER_HANDLES = [
-    'trackly',
-    'demo',
-];
+export const EARLY_SUPPORTER_HANDLES = ['trackly', 'demo'];
 
 // Verified handles that should display the verified badge
-export const VERIFIED_HANDLES = [
-    'trackly',
-    'demo',
-]; 
+export const VERIFIED_HANDLES = ['trackly', 'demo'];
+
+// Admin emails that have access to internal tools
+export const ADMIN_EMAILS = ['bentrimmeryt@gmail.com'];
