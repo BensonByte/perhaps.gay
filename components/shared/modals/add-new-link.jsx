@@ -17,6 +17,7 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [isSocial, setIsSocial] = useState(false);
+  const [isInstantRedirect, setIsInstantRedirect] = useState(false);
   const [urlError, setUrlError] = useState(false);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   const [showPlatforms, setShowPlatforms] = useState(false);
@@ -82,6 +83,25 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
     if (isBlockedDomain(url)) {
       setUrlError('This domain is blocked for security reasons');
       return;
+    }
+
+    // If it's an instant redirect, update the user's redirectUrl instead of creating a link
+    if (isInstantRedirect) {
+      try {
+        await axios.patch('/api/edit', {
+          redirectUrl: url
+        });
+        queryClient.invalidateQueries(['currentUser']);
+        queryClient.invalidateQueries(['users']); // Also invalidate any user queries
+        toast.success('Instant redirect URL set');
+        signalIframe();
+        setIsOpen(false);
+        return;
+      } catch (error) {
+        console.error('Failed to set redirect URL:', error);
+        toast.error('Failed to set redirect URL');
+        return;
+      }
     }
 
     // Validate social links
@@ -243,27 +263,61 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
                           )}
                         </div>
 
-                        {/* Social Media Toggle */}
+                        {/* Instant Redirect Toggle */}
                         <div className="flex items-center justify-between p-4 rounded-xl bg-gray-50">
                           <div className="flex flex-col">
                             <span className="text-sm font-medium text-gray-700">
-                              Display as Social Icon
+                              Make this an Instant Redirect
                             </span>
                             <span className="text-xs text-gray-500">
-                              Shows as an icon at the top of your profile
+                              Visitors will be instantly redirected to this URL
                             </span>
-                            <AnimatePresence>
-                              {getSocialLinksHelperText()}
-                            </AnimatePresence>
+                            {isInstantRedirect && (
+                              <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="mt-2 text-xs text-amber-600"
+                              >
+                                ⚠️ Visitors will see a warning before being redirected
+                              </motion.div>
+                            )}
                           </div>
                           <Switch.Root
-                            checked={isSocial}
-                            onCheckedChange={setIsSocial}
-                            className="w-[42px] h-[25px] bg-gray-200 rounded-full relative focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 data-[state=checked]:bg-slate-900"
+                            checked={isInstantRedirect}
+                            onCheckedChange={(checked) => {
+                              setIsInstantRedirect(checked);
+                              if (checked) setIsSocial(false);
+                            }}
+                            className="w-[42px] h-[25px] bg-gray-200 rounded-full relative focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 data-[state=checked]:bg-amber-500"
                           >
                             <Switch.Thumb className="block w-[21px] h-[21px] bg-white rounded-full shadow-lg transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[19px]" />
                           </Switch.Root>
                         </div>
+
+                        {/* Social Media Toggle - Only show if not instant redirect */}
+                        {!isInstantRedirect && (
+                          <div className="flex items-center justify-between p-4 rounded-xl bg-gray-50">
+                            <div className="flex flex-col">
+                              <span className="text-sm font-medium text-gray-700">
+                                Display as Social Icon
+                              </span>
+                              <span className="text-xs text-gray-500">
+                                Shows as an icon at the top of your profile
+                              </span>
+                              <AnimatePresence>
+                                {getSocialLinksHelperText()}
+                              </AnimatePresence>
+                            </div>
+                            <Switch.Root
+                              checked={isSocial}
+                              onCheckedChange={setIsSocial}
+                              className="w-[42px] h-[25px] bg-gray-200 rounded-full relative focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 data-[state=checked]:bg-slate-900"
+                            >
+                              <Switch.Thumb className="block w-[21px] h-[21px] bg-white rounded-full shadow-lg transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[19px]" />
+                            </Switch.Root>
+                          </div>
+                        )}
 
                         {/* Submit Button */}
                         <button
@@ -273,7 +327,7 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
                                    transition-all hover:bg-slate-800 disabled:opacity-70 disabled:hover:bg-slate-900
                                    focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
                         >
-                          {addLinkMutation.isLoading ? 'Adding...' : 'Add Link'}
+                          {addLinkMutation.isLoading ? 'Adding...' : (isInstantRedirect ? 'Set Redirect URL' : 'Add Link')}
                         </button>
                       </form>
                     </div>

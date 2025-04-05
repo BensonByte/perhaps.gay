@@ -150,6 +150,33 @@ const ProfileSection = React.memo(({
             </p>
           </div>
 
+          {/* New Instant Redirect Section */}
+          <div className="space-y-2">
+            <Label htmlFor="redirectUrl" className="text-sm font-medium text-gray-700">
+              Instant Redirect Link
+            </Label>
+            <Input
+              id="redirectUrl"
+              value={formData.redirectUrl || ''}
+              onChange={handleInputChange('redirectUrl')}
+              placeholder="https://your-redirect-url.com"
+              type="url"
+              className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50 text-black focus:border-slate-900"
+            />
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl mt-2">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5" />
+                <div>
+                  <h4 className="font-medium text-amber-900">Warning: Instant Redirect</h4>
+                  <p className="text-sm text-amber-700">
+                    Setting this URL will make your profile page instantly redirect visitors to this link. 
+                    Your profile content won't be visible. Leave empty to show your normal profile.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="bio" className="text-sm font-medium text-gray-700">
               Bio
@@ -360,7 +387,8 @@ const Settings = () => {
   const [formData, setFormData] = useState({
     name: '',
     bio: '',
-    pronouns: ''
+    pronouns: '',
+    redirectUrl: ''
   });
 
   // Define mutations first
@@ -416,6 +444,7 @@ const Settings = () => {
         name: currentUser.name || '',
         bio: currentUser.bio || '',
         pronouns: currentUser.pronouns || '',
+        redirectUrl: currentUser.redirectUrl || ''
       });
     }
   }, [currentUser]);
@@ -475,6 +504,7 @@ const Settings = () => {
         username: formData.name,
         bio: formData.bio,
         pronouns: currentUser?.isCompany ? '' : formData.pronouns,
+        redirectUrl: formData.redirectUrl
       };
 
       await editMutation.mutateAsync(updateData);

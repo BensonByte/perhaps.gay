@@ -23,6 +23,8 @@ import { BsGlobe, BsCheckCircleFill, BsShieldFill, BsStarFill, BsAwardFill } fro
 import AdultContentModal from '@/components/core/user-profile/adult-content-modal';
 import PromoBanner from '@/components/core/user-profile/promo-banner';
 import { STAFF_HANDLES, PARTNER_HANDLES, EARLY_SUPPORTER_HANDLES, VERIFIED_HANDLES } from '@/utils/constants';
+import CustomAlert from '@/components/shared/alerts/custom-alert';
+import * as AlertDialog from '@radix-ui/react-alert-dialog';
 
 // Fetch functions
 const fetchUser = async (handle) => {
@@ -46,6 +48,7 @@ const ProfilePage = () => {
   const [mounted, setMounted] = useState(false);
   const [hasConsented, setHasConsented] = useState(false);
   const [showAdultModal, setShowAdultModal] = useState(false);
+  const [showRedirectWarning, setShowRedirectWarning] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -67,6 +70,33 @@ const ProfilePage = () => {
     },
     enabled: !!handle,
   });
+
+  // Show redirect warning if user has a redirectUrl set
+  useEffect(() => {
+    if (fetchedUser?.redirectUrl) {
+      setShowRedirectWarning(true);
+    } else {
+      setShowRedirectWarning(false);
+    }
+  }, [fetchedUser]);
+
+  const handleRedirectConfirm = () => {
+    setShowRedirectWarning(false);
+    // Small delay to show "Redirecting..." message
+    setTimeout(() => {
+      if (fetchedUser?.redirectUrl) {
+        window.location.href = fetchedUser.redirectUrl;
+      }
+    }, 500);
+  };
+
+  const handleRedirectCancel = () => {
+    window.close();
+    // Fallback in case window.close() is blocked by the browser
+    setTimeout(() => {
+      router.push('/');
+    }, 100);
+  };
 
   // Get user's links using the existing useLinks hook
   const { data: userLinks } = useLinks(fetchedUser?.id);
@@ -91,10 +121,34 @@ const ProfilePage = () => {
       </div>
     );
   }
-  
+
   // Show NotFound with handle for non-existent users
   if (!fetchedUser) {
     return <NotFound handle={handle} />;
+  }
+
+  // Show redirect warning if there's a redirect URL
+  if (fetchedUser?.redirectUrl) {
+    return (
+      <div className="fixed inset-0 bg-black/90 flex items-center justify-center">
+        <div className="text-center">
+          {showRedirectWarning ? (
+            <AlertDialog.Root open={showRedirectWarning}>
+              <AlertDialog.Trigger />
+              <CustomAlert
+                title="External Redirect Warning"
+                desc={`${fetchedUser.name || fetchedUser.handle} has set their profile to redirect to:\n\n${fetchedUser.redirectUrl}`}
+                action={handleRedirectConfirm}
+                confirmMsg="Continue to Site"
+                close={handleRedirectCancel}
+              />
+            </AlertDialog.Root>
+          ) : (
+            <p className="text-white mt-4 text-lg">Redirecting...</p>
+          )}
+        </div>
+      </div>
+    );
   }
 
   // Redirect to suspended page if account is suspended

@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import AddLinkModal from '../../shared/modals/add-new-link';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import Link from './link';
 import useCurrentUser from '@/hooks/useCurrentUser';
@@ -29,6 +29,7 @@ import toast from 'react-hot-toast';
 import LinkSkeleton from './link-skeleton';
 import { BsTrash } from 'react-icons/bs';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
+import { AlertTriangle } from 'lucide-react';
 
 const LinksEditor = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -198,27 +199,86 @@ const LinksEditor = () => {
                             items={userLinks && userLinks}
                             strategy={verticalListSortingStrategy}
                           >
-                            <Link key={id} id={id} {...userLink} />
+                            <Link id={id} {...userLink} />
                           </SortableContext>
                         </motion.div>
                       </React.Fragment>
                     ))
-                  : Array.from({ length: 2 }).map((_, i) => <LinkSkeleton key={`social-${i}`} />)}
+                  : Array.from({ length: 3 }).map((_, index) => (
+                      <LinkSkeleton key={index} />
+                    ))}
               </div>
-              {!currentUser?.hasPurchasedPro && userLinks?.filter(link => link.isSocial && !link.archived).length >= 5 && (
-                <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200">
-                  <p className="text-sm text-gray-600">
-                    You've reached the maximum number of free social links. 
-                    <button 
-                      onClick={() => setIsProModalOpen(true)}
-                      className="text-blue-600 hover:text-blue-800 font-medium ml-1"
-                    >
-                      Upgrade to PRO
-                    </button>
-                    {' '}for unlimited social links!
-                  </p>
+            </div>
+
+            {/* Instant Redirect Section */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xl font-semibold">Instant Redirect</h3>
+                  <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                    Redirects visitors instantly
+                  </div>
                 </div>
-              )}
+                <div className="text-sm">
+                  <span className="font-medium text-gray-600">
+                    {currentUser?.redirectUrl ? '1' : '0'}
+                  </span>
+                  <span className="text-gray-500"> / </span>
+                  <span className="text-gray-500">1</span>
+                </div>
+              </div>
+              <div className="space-y-3">
+                <AnimatePresence mode="wait">
+                  {currentUser?.redirectUrl ? (
+                    <motion.div
+                      key="redirect-active"
+                      initial={{ opacity: 0, y: -20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -20 }}
+                      transition={{ duration: 0.5 }}
+                    >
+                      <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-gray-900 truncate">Instant Redirect</span>
+                            <span className="text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">Active</span>
+                          </div>
+                          <div className="text-sm text-gray-500 truncate">{currentUser.redirectUrl}</div>
+                        </div>
+                        <button
+                          onClick={async () => {
+                            try {
+                              await axios.patch('/api/edit', { redirectUrl: null });
+                              queryClient.invalidateQueries(['currentUser']);
+                              queryClient.invalidateQueries(['users']);
+                              toast.success('Redirect URL removed');
+                              signalIframe();
+                            } catch (error) {
+                              console.error('Failed to remove redirect URL:', error);
+                              toast.error('Failed to remove redirect URL');
+                            }
+                          }}
+                          className="p-2 text-gray-400 hover:text-gray-500"
+                        >
+                          <BsTrash />
+                        </button>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="redirect-empty"
+                      initial={{ opacity: 0, y: -20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -20 }}
+                      transition={{ duration: 0.5 }}
+                    >
+                      <div className="text-sm text-gray-500 text-center p-4 rounded-xl border-2 border-dashed border-gray-200">
+                        No instant redirect set. Add one using the "Add Link" button above.
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
 
             {/* Regular Links Section */}

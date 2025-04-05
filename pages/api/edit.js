@@ -31,6 +31,7 @@ export default async function handler(req, res) {
         isPartner,
         isEarlySupporter,
         linksLayout,
+        redirectUrl,
       } = req.body;
 
       // Validate handle format if provided
@@ -117,6 +118,7 @@ export default async function handler(req, res) {
         ...(typeof isPartner !== 'undefined' && { isPartner }),
         ...(typeof isEarlySupporter !== 'undefined' && { isEarlySupporter }),
         ...(typeof linksLayout !== 'undefined' && { linksLayout }),
+        ...(typeof redirectUrl !== 'undefined' && { redirectUrl }),
       };
 
       const updatedUser = await db.user.update({

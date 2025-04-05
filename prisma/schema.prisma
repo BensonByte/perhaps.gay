@@ -32,6 +32,7 @@ model User {
   isEarlySupporter Boolean @default(false)
   isSuspended    Boolean   @default(false)
   companyName    String?
+  redirectUrl    String?
   accounts       Account[]
   links          Link[]
   linksLocation  String?   @default("top")
