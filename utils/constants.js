@@ -288,7 +288,12 @@ export const STAFF_HANDLES = ['ben', 'demo'];
 export const PARTNER_HANDLES = ['ben', 'demo'];
 
 // Early supporter handles (first X users)
-export const EARLY_SUPPORTER_HANDLES = ['ben', 'demo', 'diseasewhy'];
+export const EARLY_SUPPORTER_HANDLES = [
+  'ben',
+  'demo',
+  'diseasewhy',
+  'jackiecantwin',
+];
 
 // Verified handles that should display the verified badge
 export const VERIFIED_HANDLES = ['ben', 'demo', 'diseasewhy'];
