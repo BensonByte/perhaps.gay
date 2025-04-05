@@ -34,6 +34,7 @@ model User {
   companyName    String?
   redirectUrl    String?
   backgroundImage String?  // Custom background image URL from Imgur
+  musicUrl       String?   // YouTube music URL for autoplay
   accounts       Account[]
   links          Link[]
   linksLocation  String?   @default("top")

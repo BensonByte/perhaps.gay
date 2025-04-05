@@ -8,7 +8,7 @@ export default async function handler(req, res) {
 
   try {
     const { currentUser } = await serverAuth(req, res);
-    const { buttonStyle, themePalette, backgroundImage } = req.body;
+    const { buttonStyle, themePalette, backgroundImage, musicUrl } = req.body;
 
     // Validate imgur URL if provided
     if (
@@ -17,12 +17,23 @@ export default async function handler(req, res) {
         /^https?:\/\/(?:i\.)?imgur\.com\/[a-zA-Z0-9]{7}\.[a-zA-Z]{3,4}$/
       )
     ) {
-      return res
-        .status(400)
-        .json({
-          error:
-            'Invalid Imgur URL format. Please use a direct image link from Imgur.',
-        });
+      return res.status(400).json({
+        error:
+          'Invalid Imgur URL format. Please use a direct image link from Imgur.',
+      });
+    }
+
+    // Validate YouTube URL if provided
+    if (
+      musicUrl &&
+      !musicUrl.match(
+        /^https?:\/\/(?:www\.)?youtube\.com\/watch\?v=[a-zA-Z0-9_-]{11}$/
+      )
+    ) {
+      return res.status(400).json({
+        error:
+          'Invalid YouTube URL format. Please use a full YouTube video URL.',
+      });
     }
 
     const updatedCustomizations = await db.user.update({
@@ -33,6 +44,7 @@ export default async function handler(req, res) {
         buttonStyle,
         themePalette,
         backgroundImage,
+        musicUrl,
       },
     });
 

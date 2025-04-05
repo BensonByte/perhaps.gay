@@ -49,6 +49,7 @@ export default async function handler(req, res) {
         contactInfo: true,
         redirectUrl: true,
         backgroundImage: true,
+        musicUrl: true,
       },
     });
 

@@ -19,7 +19,7 @@ import { AlertTriangle } from 'lucide-react';
 import Image from 'next/image';
 import Announcements from '@/components/core/user-profile/announcements';
 import ContactInfo from '@/components/core/user-profile/contact-info';
-import { BsGlobe, BsCheckCircleFill, BsShieldFill, BsStarFill, BsAwardFill } from 'react-icons/bs';
+import { BsGlobe, BsCheckCircleFill, BsShieldFill, BsStarFill, BsAwardFill, BsVolumeUp, BsVolumeMute } from 'react-icons/bs';
 import AdultContentModal from '@/components/core/user-profile/adult-content-modal';
 import PromoBanner from '@/components/core/user-profile/promo-banner';
 import { STAFF_HANDLES, PARTNER_HANDLES, EARLY_SUPPORTER_HANDLES, VERIFIED_HANDLES } from '@/utils/constants';
@@ -49,6 +49,8 @@ const ProfilePage = () => {
   const [hasConsented, setHasConsented] = useState(false);
   const [showAdultModal, setShowAdultModal] = useState(false);
   const [showRedirectWarning, setShowRedirectWarning] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [playerReady, setPlayerReady] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -107,6 +109,11 @@ const ProfilePage = () => {
     () => fetchAnnouncements(fetchedUser?.id),
     { enabled: !!fetchedUser?.id }
   );
+
+  // Function to handle mute toggle
+  const handleMuteToggle = () => {
+    setIsMuted(!isMuted);
+  };
 
   if (!mounted) return null;
   
@@ -197,6 +204,37 @@ const ProfilePage = () => {
         <meta name="description" content={fetchedUser.bio || `Check out ${fetchedUser.name || fetchedUser.handle}'s links`} />
         <meta property="og:image" content={fetchedUser.image || '/default-avatar.png'} />
       </Head>
+
+      {/* YouTube Player */}
+      {fetchedUser.musicUrl && (
+        <>
+          <div className="fixed opacity-0 pointer-events-none" style={{ zIndex: -1 }}>
+            <iframe
+              width="1"
+              height="1"
+              src={`${fetchedUser.musicUrl.replace('watch?v=', 'embed/')}?autoplay=1&controls=0&mute=${isMuted ? 1 : 0}&enablejsapi=1`}
+              allow="autoplay"
+              title="Background Music"
+              onLoad={() => setPlayerReady(true)}
+            />
+          </div>
+          
+          {/* Music Control Button */}
+          {playerReady && (
+            <button
+              onClick={handleMuteToggle}
+              className="fixed bottom-4 right-4 z-50 bg-black/80 text-white p-3 rounded-full shadow-lg hover:bg-black/90 transition-all duration-200 backdrop-blur-sm"
+              aria-label={isMuted ? "Unmute music" : "Mute music"}
+            >
+              {isMuted ? (
+                <BsVolumeMute className="w-5 h-5" />
+              ) : (
+                <BsVolumeUp className="w-5 h-5" />
+              )}
+            </button>
+          )}
+        </>
+      )}
 
       <div 
         className="min-h-screen w-full relative"
