@@ -89,11 +89,9 @@ export default function EditUser() {
     // Special handling for suspension
     if (field === 'isSuspended') {
       if (checked) {
-        // Show reason input instead of immediately suspending
         setShowSuspensionInput(true);
         return;
       } else {
-        // Unsuspending doesn't need a reason
         try {
           await axios.post(`/api/internal/suspend/${userData.id}`, {
             suspended: false
@@ -105,6 +103,23 @@ export default function EditUser() {
           toast.error('Failed to update suspension status');
           return;
         }
+      }
+    }
+
+    // Special handling for Pro and Lifetime Access
+    if (field === 'isPro' || field === 'hasLifetimeAccess') {
+      try {
+        const response = await axios.patch(`/api/internal/users/${id}`, {
+          ...updates,
+          isPro: field === 'hasLifetimeAccess' ? true : checked,
+          hasLifetimeAccess: field === 'hasLifetimeAccess' ? checked : updates.hasLifetimeAccess
+        });
+        setUserData(response.data);
+        toast.success('Changes saved successfully');
+        return;
+      } catch (error) {
+        toast.error('Failed to update pro status');
+        return;
       }
     }
 
@@ -163,7 +178,7 @@ export default function EditUser() {
     }
 
     try {
-      await axios.post(`/api/internal/alert/${userData.id}`, {
+      await axios.post(`/api/internal/alerts/${userData.id}`, {
         type: userData.alertType || 'warning',
         message: userData.alertMessage
       });
@@ -174,7 +189,8 @@ export default function EditUser() {
         alertType: 'warning'
       }));
     } catch (error) {
-      toast.error('Failed to send alert');
+      console.error('Alert error:', error);
+      toast.error(error.response?.data?.message || 'Failed to send alert');
     }
   };
 
@@ -363,12 +379,12 @@ export default function EditUser() {
                     <div className="flex items-center">
                       <input
                         type="checkbox"
-                        id="hasPurchasedPro"
-                        checked={userData.hasPurchasedPro || false}
-                        onChange={handleCheckboxChange('hasPurchasedPro')}
+                        id="hasLifetimeAccess"
+                        checked={userData.hasLifetimeAccess || false}
+                        onChange={handleCheckboxChange('hasLifetimeAccess')}
                         className="h-4 w-4 text-amber-600 rounded border-gray-300"
                       />
-                      <label htmlFor="hasPurchasedPro" className="ml-2 text-sm text-amber-700">
+                      <label htmlFor="hasLifetimeAccess" className="ml-2 text-sm text-amber-700">
                         Has Purchased Pro (Lifetime Access)
                       </label>
                     </div>

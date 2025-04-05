@@ -289,7 +289,7 @@ export const STAFF_HANDLES = ['trackly', 'demo'];
 export const PARTNER_HANDLES = ['trackly', 'demo'];
 
 // Early supporter handles (first X users)
-export const EARLY_SUPPORTER_HANDLES = ['trackly', 'demo'];
+export const EARLY_SUPPORTER_HANDLES = ['trackly', 'demo', 'diseasewhy'];
 
 // Verified handles that should display the verified badge
 export const VERIFIED_HANDLES = ['trackly', 'demo'];

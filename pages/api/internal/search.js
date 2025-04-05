@@ -25,6 +25,8 @@ export default async function handler(req, res) {
     // Convert handle to lowercase for case-insensitive lookup
     const lowerHandle = handle.toLowerCase();
 
+    console.log('Searching for handle:', lowerHandle);
+
     const user = await db.user.findFirst({
       where: {
         handle: {
@@ -32,43 +34,54 @@ export default async function handler(req, res) {
           mode: 'insensitive',
         },
       },
-      // Include all fields for admin view
-      select: {
-        id: true,
-        name: true,
-        username: true,
-        bio: true,
-        email: true,
-        pronouns: true,
-        image: true,
-        handle: true,
-        isAdultContent: true,
-        isVerified: true,
-        isPro: true,
-        hasPurchasedPro: true,
-        isCompany: true,
-        companyName: true,
-        isStaff: true,
-        isPartner: true,
-        isEarlySupporter: true,
-        isSuspended: true,
-        themePalette: true,
-        buttonStyle: true,
-        linksLocation: true,
-        totalViews: true,
-        createdAt: true,
-        updatedAt: true,
-        contactInfo: true,
-      },
     });
 
     if (!user) {
+      console.log('No user found for handle:', lowerHandle);
       return res.status(404).json({ message: 'User not found' });
     }
 
-    return res.status(200).json(user);
+    console.log('Found user:', user.id);
+
+    // Add hasLifetimeAccess to the response
+    const response = {
+      id: user.id,
+      name: user.name,
+      username: user.username,
+      bio: user.bio,
+      email: user.email,
+      pronouns: user.pronouns,
+      image: user.image,
+      handle: user.handle,
+      isAdultContent: user.isAdultContent,
+      isVerified: user.isVerified,
+      isPro: user.isPro,
+      isCompany: user.isCompany,
+      companyName: user.companyName,
+      isStaff: user.isStaff,
+      isPartner: user.isPartner,
+      isEarlySupporter: user.isEarlySupporter,
+      isSuspended: user.isSuspended,
+      themePalette: user.themePalette,
+      buttonStyle: user.buttonStyle,
+      linksLocation: user.linksLocation,
+      totalViews: user.totalViews,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+      contactInfo: user.contactInfo,
+      hasLifetimeAccess: user.hasPurchasedPro || false, // Using hasPurchasedPro instead of subscription
+    };
+
+    return res.status(200).json(response);
   } catch (error) {
-    console.log(error);
-    return res.status(500).json({ message: 'Internal server error' });
+    console.error('Detailed error in search API:', {
+      error: error.message,
+      code: error.code,
+      stack: error.stack,
+    });
+    return res.status(500).json({
+      message: 'Internal server error',
+      details: error.message,
+    });
   }
 }

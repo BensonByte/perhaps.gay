@@ -23,7 +23,11 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      return res.status(200).json(user);
+      // Add hasLifetimeAccess to the response based on hasPurchasedPro
+      return res.status(200).json({
+        ...user,
+        hasLifetimeAccess: user.hasPurchasedPro || false,
+      });
     }
 
     if (req.method === 'PATCH') {
@@ -32,6 +36,7 @@ export default async function handler(req, res) {
         handle,
         bio,
         isPro,
+        hasLifetimeAccess, // we'll map this to hasPurchasedPro
         isVerified,
         isStaff,
         isPartner,
@@ -47,6 +52,7 @@ export default async function handler(req, res) {
           handle,
           bio,
           isPro,
+          hasPurchasedPro: hasLifetimeAccess, // map hasLifetimeAccess to hasPurchasedPro
           isVerified,
           isStaff,
           isPartner,
@@ -56,7 +62,11 @@ export default async function handler(req, res) {
         },
       });
 
-      return res.status(200).json(updatedUser);
+      // Return with hasLifetimeAccess mapped from hasPurchasedPro
+      return res.status(200).json({
+        ...updatedUser,
+        hasLifetimeAccess: updatedUser.hasPurchasedPro || false,
+      });
     }
 
     return res.status(405).json({ error: 'Method not allowed' });
