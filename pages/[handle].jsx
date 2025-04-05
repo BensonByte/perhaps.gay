@@ -3,7 +3,7 @@ import LinkCard from '@/components/core/user-profile/links-card';
 import * as Avatar from '@radix-ui/react-avatar';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -50,7 +50,10 @@ const ProfilePage = () => {
   const [showAdultModal, setShowAdultModal] = useState(false);
   const [showRedirectWarning, setShowRedirectWarning] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  const [volume, setVolume] = useState(100);
+  const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
+  const playerRef = useRef(null);
 
   useEffect(() => {
     setMounted(true);
@@ -110,9 +113,37 @@ const ProfilePage = () => {
     { enabled: !!fetchedUser?.id }
   );
 
+  // Function to handle volume change
+  const handleVolumeChange = (newVolume) => {
+    setVolume(newVolume);
+    // If volume is 0, mute the player, otherwise unmute
+    setIsMuted(newVolume === 0);
+    // Update YouTube player volume
+    if (playerRef.current?.contentWindow) {
+      playerRef.current.contentWindow.postMessage(
+        JSON.stringify({
+          event: 'command',
+          func: 'setVolume',
+          args: [newVolume]
+        }),
+        '*'
+      );
+    }
+  };
+
   // Function to handle mute toggle
   const handleMuteToggle = () => {
     setIsMuted(!isMuted);
+    if (playerRef.current?.contentWindow) {
+      playerRef.current.contentWindow.postMessage(
+        JSON.stringify({
+          event: 'command',
+          func: isMuted ? 'unMute' : 'mute',
+          args: []
+        }),
+        '*'
+      );
+    }
   };
 
   if (!mounted) return null;
@@ -208,30 +239,154 @@ const ProfilePage = () => {
       {/* YouTube Player */}
       {fetchedUser.musicUrl && (
         <>
+          <style jsx>{`
+            /* Custom slider styles */
+            input[type="range"] {
+              -webkit-appearance: none;
+              appearance: none;
+              background: transparent;
+              cursor: pointer;
+              width: 100px;
+              margin: 0;
+            }
+
+            /* Track styles */
+            input[type="range"]::-webkit-slider-runnable-track {
+              background: rgba(255, 255, 255, 0.2);
+              height: 3px;
+              border-radius: 1.5px;
+            }
+
+            input[type="range"]::-moz-range-track {
+              background: rgba(255, 255, 255, 0.2);
+              height: 3px;
+              border-radius: 1.5px;
+            }
+
+            /* Thumb styles */
+            input[type="range"]::-webkit-slider-thumb {
+              -webkit-appearance: none;
+              appearance: none;
+              margin-top: -5px;
+              background-color: white;
+              height: 12px;
+              width: 12px;
+              border-radius: 50%;
+              border: none;
+              transition: all 0.2s ease;
+            }
+
+            input[type="range"]::-moz-range-thumb {
+              border: none;
+              border-radius: 50%;
+              background-color: white;
+              height: 12px;
+              width: 12px;
+              transition: all 0.2s ease;
+            }
+
+            /* Hover effects */
+            input[type="range"]:hover::-webkit-slider-thumb {
+              box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.1);
+            }
+
+            input[type="range"]:hover::-moz-range-thumb {
+              box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.1);
+            }
+
+            /* Container for vertical slider */
+            .vertical-slider-container {
+              height: 120px;
+              width: 40px;
+              padding: 8px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              position: relative;
+            }
+
+            /* Vertical slider */
+            .vertical-slider {
+              width: 90px;
+              transform: rotate(-90deg);
+              transform-origin: center;
+              position: absolute;
+              left: 50%;
+              top: 50%;
+              margin: 0;
+              transform: translate(-50%, -50%) rotate(-90deg);
+            }
+          `}</style>
+
           <div className="fixed opacity-0 pointer-events-none" style={{ zIndex: -1 }}>
             <iframe
+              ref={playerRef}
               width="1"
               height="1"
-              src={`${fetchedUser.musicUrl.replace('watch?v=', 'embed/')}?autoplay=1&controls=0&mute=${isMuted ? 1 : 0}&enablejsapi=1`}
+              src={`${fetchedUser.musicUrl.replace('watch?v=', 'embed/')}?autoplay=1&controls=0&mute=${isMuted ? 1 : 0}&enablejsapi=1&loop=1&playlist=${fetchedUser.musicUrl.split('v=')[1].split('&')[0]}&origin=${encodeURIComponent(window.location.origin)}`}
               allow="autoplay"
               title="Background Music"
-              onLoad={() => setPlayerReady(true)}
+              onLoad={() => {
+                setPlayerReady(true);
+                // Initialize volume after player is ready
+                if (playerRef.current?.contentWindow) {
+                  playerRef.current.contentWindow.postMessage(
+                    JSON.stringify({
+                      event: 'command',
+                      func: 'setVolume',
+                      args: [volume]
+                    }),
+                    '*'
+                  );
+                }
+              }}
             />
           </div>
           
-          {/* Music Control Button */}
+          {/* Music Control Button with Volume Slider */}
           {playerReady && (
-            <button
-              onClick={handleMuteToggle}
-              className="fixed bottom-4 right-4 z-50 bg-black/80 text-white p-3 rounded-full shadow-lg hover:bg-black/90 transition-all duration-200 backdrop-blur-sm"
-              aria-label={isMuted ? "Unmute music" : "Mute music"}
-            >
-              {isMuted ? (
-                <BsVolumeMute className="w-5 h-5" />
-              ) : (
-                <BsVolumeUp className="w-5 h-5" />
-              )}
-            </button>
+            <div className="fixed bottom-4 right-4 z-50">
+              {/* Volume Slider */}
+              <div 
+                className={`absolute bottom-0 right-0 pb-14 transition-all duration-300 ease-in-out transform ${
+                  showVolumeSlider 
+                    ? 'opacity-100 translate-y-0' 
+                    : 'opacity-0 translate-y-4 pointer-events-none'
+                }`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="bg-black/80 backdrop-blur-sm rounded-full shadow-lg vertical-slider-container">
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={volume}
+                    onChange={(e) => handleVolumeChange(parseInt(e.target.value))}
+                    className="vertical-slider"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>
+              </div>
+
+              {/* Mute/Unmute Button */}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (e.target === e.currentTarget || e.target.tagName === 'svg' || e.target.tagName === 'path') {
+                    setShowVolumeSlider(!showVolumeSlider);
+                  }
+                  handleMuteToggle();
+                }}
+                className="bg-black/80 text-white p-3 rounded-full shadow-lg hover:bg-black/90 transition-all duration-200 backdrop-blur-sm"
+                aria-label={isMuted ? "Unmute music" : "Mute music"}
+              >
+                {isMuted ? (
+                  <BsVolumeMute className="w-5 h-5" />
+                ) : (
+                  <BsVolumeUp className="w-5 h-5" />
+                )}
+              </button>
+            </div>
           )}
         </>
       )}

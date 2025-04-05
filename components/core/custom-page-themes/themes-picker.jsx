@@ -99,7 +99,7 @@ const ThemesPicker = () => {
           <h3 className="text-xl font-semibold">Themes</h3>
           <button
             onClick={() => setShowAllThemes(!showAllThemes)}
-            className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+            className="text-sm text-gray-700 hover:text-gray-900 font-medium"
           >
             {showAllThemes ? 'Show less themes' : 'View all themes'}
           </button>
@@ -112,7 +112,7 @@ const ThemesPicker = () => {
                 theme.proOnly && !currentUser?.hasPurchasedPro ? 'opacity-60 cursor-not-allowed' : ''
               } ${
                 selectedTheme?.name === theme.name
-                  ? 'border-[2.5px] border-blue-500'
+                  ? 'border-[2.5px] border-gray-900'
                   : 'border-primary'
               }`}
               onClick={() => handleThemeSelect(theme)}

@@ -240,7 +240,7 @@ const ButtonSelector = () => {
           <h3 className="text-xl font-semibold">Buttons</h3>
           <button
             onClick={() => setShowAllButtons(!showAllButtons)}
-            className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+            className="text-sm text-gray-700 hover:text-gray-900 font-medium"
           >
             {showAllButtons ? 'Show less buttons' : 'View all buttons'}
           </button>
@@ -251,7 +251,7 @@ const ButtonSelector = () => {
               <div className="flex items-center gap-2 mb-2">
                 <p className="text-inherit">{category}</p>
                 {proOnly && (
-                  <span className="text-xs bg-black/80 text-white px-2 py-0.5 rounded">
+                  <span className="text-xs bg-gray-900 text-white px-2 py-0.5 rounded">
                     PRO
                   </span>
                 )}
