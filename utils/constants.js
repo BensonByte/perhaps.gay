@@ -282,16 +282,16 @@ export const PREMIUM_HANDLES = [
 ];
 
 // Staff handles that should display the staff badge
-export const STAFF_HANDLES = ['trackly', 'demo'];
+export const STAFF_HANDLES = ['ben', 'demo'];
 
 // Partner handles
-export const PARTNER_HANDLES = ['trackly', 'demo'];
+export const PARTNER_HANDLES = ['ben', 'demo'];
 
 // Early supporter handles (first X users)
-export const EARLY_SUPPORTER_HANDLES = ['trackly', 'demo', 'diseasewhy'];
+export const EARLY_SUPPORTER_HANDLES = ['ben', 'demo', 'diseasewhy'];
 
 // Verified handles that should display the verified badge
-export const VERIFIED_HANDLES = ['trackly', 'demo', 'diseasewhy'];
+export const VERIFIED_HANDLES = ['ben', 'demo', 'diseasewhy'];
 
 // Admin emails that have access to internal tools
 export const ADMIN_EMAILS = ['bentrimmeryt@gmail.com'];
