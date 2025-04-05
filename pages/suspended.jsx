@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 
 export default function SuspendedPage() {
   const router = useRouter();
@@ -52,12 +53,9 @@ export default function SuspendedPage() {
             </p>
 
             <div className="mt-8">
-              <a
-                href="/"
-                className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
-              >
+              <Link href="/" className="text-sm text-gray-600 hover:text-gray-900 transition-colors">
                 Return to Homepage
-              </a>
+              </Link>
             </div>
           </motion.div>
         </div>

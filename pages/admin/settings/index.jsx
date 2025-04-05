@@ -596,6 +596,20 @@ const Settings = () => {
     }
   };
 
+  useEffect(() => {
+    if (currentUser?.isPro && !isLoading) {
+      editMutation.mutate(
+        { userId: currentUser.id, data: { isPro: false } },
+        {
+          onSuccess: () => {
+            queryClient.invalidateQueries(['user']);
+            router.push('/admin');
+          },
+        }
+      );
+    }
+  }, [currentUser, isLoading, editMutation, queryClient, router]);
+
   return (
     <>
       <Head>

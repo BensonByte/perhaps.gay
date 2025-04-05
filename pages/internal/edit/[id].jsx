@@ -16,6 +16,7 @@ export default function EditUser() {
   const [saving, setSaving] = useState(false);
   const [showSuspensionInput, setShowSuspensionInput] = useState(false);
   const [suspensionReason, setSuspensionReason] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
 
   // Handle sending alerts
   const handleSendAlert = async () => {
@@ -97,22 +98,27 @@ export default function EditUser() {
   }
 
   useEffect(() => {
-    const fetchUser = async () => {
-      if (!id) return;
-      
-      try {
-        const response = await axios.get(`/api/internal/users/${id}`);
-        setUserData(response.data);
-      } catch (error) {
-        toast.error('Failed to fetch user data');
-        router.push('/internal');
-      } finally {
-        setLoading(false);
-      }
-    };
+    if (id && !isLoading) {
+      const fetchUser = async () => {
+        try {
+          const response = await axios.get(`/api/internal/users/${id}`);
+          setUserData(response.data);
+        } catch (error) {
+          toast.error('Failed to fetch user data');
+          router.push('/internal');
+        } finally {
+          setLoading(false);
+          setIsLoading(false);
+        }
+      };
 
-    fetchUser();
-  }, [id, router]);
+      fetchUser();
+    }
+  }, [id, router, isLoading]);
+
+  if (!id) {
+    return <div>No ID provided</div>;
+  }
 
   const handleInputChange = (field) => (e) => {
     setUserData(prev => ({
