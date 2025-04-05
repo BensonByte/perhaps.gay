@@ -69,13 +69,13 @@ const ProfileSection = React.memo(({
         {/* Profile Information Form */}
         <form onSubmit={handleProfileUpdate} className="flex flex-col gap-6">
           <div className="space-y-2">
-            <Label htmlFor="username" className="text-sm font-medium text-gray-700">
+            <Label htmlFor="name" className="text-sm font-medium text-gray-700">
               Name
             </Label>
             <Input
-              id="username"
-              value={formData.username}
-              onChange={handleInputChange('username')}
+              id="name"
+              value={formData.name}
+              onChange={handleInputChange('name')}
               placeholder="Your name"
               className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50 text-black focus:border-slate-900"
             />
@@ -358,7 +358,7 @@ const Settings = () => {
     website: ''
   });
   const [formData, setFormData] = useState({
-    username: '',
+    name: '',
     bio: '',
     pronouns: ''
   });
@@ -413,7 +413,7 @@ const Settings = () => {
   useEffect(() => {
     if (currentUser) {
       setFormData({
-        username: currentUser.name || '',
+        name: currentUser.name || '',
         bio: currentUser.bio || '',
         pronouns: currentUser.pronouns || '',
       });
@@ -472,7 +472,7 @@ const Settings = () => {
     
     try {
       const updateData = {
-        name: formData.username,
+        username: formData.name,
         bio: formData.bio,
         pronouns: currentUser?.isCompany ? '' : formData.pronouns,
       };
