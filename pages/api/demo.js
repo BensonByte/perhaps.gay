@@ -11,16 +11,16 @@ export default async function handler(req, res) {
       id: 'demo',
       name: 'Demo Profile',
       username: 'demo_user',
-      bio: 'Welcome to Perhaps.Gay! This is a demo profile showcasing all the amazing features you can use to create your own link-in-bio page. 🚀',
+      bio: 'Welcome to vibez.lol! This is a demo profile showcasing all the amazing features you can use to create your own link-in-bio page. 🚀',
       image: '/demo-avatar.png',
       handle: 'demo',
       isAdultContent: false,
       isVerified: true,
       isCompany: true,
-      companyName: 'Perhaps.Gay Demo',
+      companyName: 'vibez.lol Demo',
       themePalette: {
         name: 'Ocean',
-        palette: ['#EFF6FF', '#DBEAFE', '#1E40AF', '#3B82F6']
+        palette: ['#EFF6FF', '#DBEAFE', '#1E40AF', '#3B82F6'],
       },
       buttonStyle: 'rounded-xl',
       linksLocation: 'top',
@@ -31,69 +31,70 @@ export default async function handler(req, res) {
         {
           id: 'demo-1',
           title: '🌐 Official Website',
-          url: 'https://perhaps.gay',
+          url: 'https://vibez.lol',
           archived: false,
           order: 1,
           isSocial: false,
           isFeatured: true,
-          clicks: 789
+          clicks: 789,
         },
         {
           id: 'demo-2',
           title: '📱 Mobile App',
-          url: 'https://perhaps.gay/app', 
+          url: 'https://vibez.lol/app',
           archived: false,
           order: 2,
           isSocial: false,
           isFeatured: true,
-          clicks: 456
+          clicks: 456,
         },
         {
           id: 'demo-3',
           title: '📖 Documentation',
-          url: 'https://docs.perhaps.gay',
+          url: 'https://docs.vibez.lol',
           archived: false,
           order: 3,
           isSocial: false,
           isFeatured: false,
-          clicks: 123
-        }
+          clicks: 123,
+        },
       ],
       announcements: [
         {
           id: 'demo-announcement',
-          content: '🎉 Welcome to our demo profile! Explore all the features Perhaps.Gay has to offer.',
+          content:
+            '🎉 Welcome to our demo profile! Explore all the features vibez.lol has to offer.',
           active: true,
           createdAt: new Date(),
-          updatedAt: new Date()
-        }
+          updatedAt: new Date(),
+        },
       ],
       contactInfo: {
-        email: 'demo@perhaps.gay',
+        email: 'demo@vibez.lol',
         phone: '+1 (555) 123-4567',
         location: 'San Francisco, CA',
-        website: 'https://perhaps.gay'  
+        website: 'https://vibez.lol',
       },
       socialLinks: [
         {
           id: 'demo-social-1',
           platform: 'twitter',
           username: 'inactiveben',
-          url: 'https://twitter.com/inactiveben'
+          url: 'https://twitter.com/inactiveben',
         },
         {
           id: 'demo-social-2',
           platform: 'github',
           username: 'inactiveben',
-          url: 'https://github.com/inactiveben'
+          url: 'https://github.com/inactiveben',
         },
         {
           id: 'demo-social-3',
           platform: 'linkedin',
           username: 'inactiveben',
-          url: 'https://linkedin.com/company/inactiveben'
-        }
-      ]
+          url: 'https://linkedin.com/company/inactiveben',
+        },
+      ],
     };
 
     return res.status(200).json(demoProfile);
@@ -101,4 +102,4 @@ export default async function handler(req, res) {
     console.log(error);
     return res.status(500).json({ message: 'Internal server error' });
   }
-} 
+}

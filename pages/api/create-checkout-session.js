@@ -40,7 +40,7 @@ export default async function handler(req, res) {
           price_data: {
             currency: 'usd',
             product_data: {
-              name: 'Perhaps.Gay PRO',
+              name: 'Account Upgrade PRO',
               description: 'Unlock premium features and customization options',
             },
             unit_amount: PRICE_AMOUNT,

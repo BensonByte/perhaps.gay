@@ -230,7 +230,7 @@ const Customize = () => {
   return (
     <>
       <Head>
-        <title>Perhaps.Gay | Customize</title>
+        <title>vibez.lol | Customize</title>
       </Head>
       <Layout>
         <div className="w-full lg:basis-3/5 pl-4 pr-4 border-r overflow-auto">

@@ -193,7 +193,7 @@ const ProfilePage = () => {
   return (
     <>
       <Head>
-        <title>{fetchedUser?.name || fetchedUser?.handle} | Perhaps.gay</title>
+        <title>{fetchedUser?.name || fetchedUser?.handle} | vibez.lol</title>
         <meta name="description" content={fetchedUser.bio || `Check out ${fetchedUser.name || fetchedUser.handle}'s links`} />
         <meta property="og:image" content={fetchedUser.image || '/default-avatar.png'} />
       </Head>
@@ -586,7 +586,7 @@ const ProfilePage = () => {
             className="text-center mt-12 pb-8"
           >
             <a
-              href="https://Perhaps.gay"
+              href="https://vibez.lol"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-sm transition-colors"

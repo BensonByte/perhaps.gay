@@ -31,7 +31,7 @@ const Admin = () => {
   return (
     <>
       <Head>
-        <title>Perhaps.Gay | Links</title>
+        <title>vibez.lol | Links</title>
       </Head>
       <Layout>
         <div className="w-full lg:basis-3/5 pl-4 pr-4 border-r overflow-scroll">

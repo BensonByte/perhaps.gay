@@ -10,7 +10,7 @@ export default function SuspendedPage() {
   return (
     <>
       <Head>
-        <title>Account Suspended | Perhaps.Gay</title>
+        <title>Account Suspended | vibez.lol</title>
       </Head>
 
       <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">

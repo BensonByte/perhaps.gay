@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 const ShareModal = ({ isOpen, setIsOpen }) => {
   const { data: currentUser } = useCurrentUser();
   const baseURL = getCurrentBaseURL();
-  const [selectedDomain, setSelectedDomain] = useState('perhaps.gay');
+  const [selectedDomain, setSelectedDomain] = useState('vibez.lol');
   const userProfileLink = `https://${selectedDomain}/${currentUser?.handle}`;
   const [isCopied, setIsCopied] = useState(false);
   const goTo = siteConfig.redirects;
@@ -125,8 +125,10 @@ const ShareModal = ({ isOpen, setIsOpen }) => {
                                     onChange={(e) => setSelectedDomain(e.target.value)}
                                     value={selectedDomain}
                                   >
+                                    <option value="vibez.lol">vibez.lol</option>
                                     <option value="perhaps.gay">perhaps.gay</option>
-                                    <option value="trackly.me">trackly.me</option>
+                                    <option value="linkhub.lol">linkhub.lol</option>
+                                    <option value="librelinks.bio">librelinks.bio</option>
                                   </select>
                                   <div className="flex-grow rounded-lg border bg-gray-50 p-3 text-center">
                                     <span className="text-sm text-gray-600">{selectedDomain}/{currentUser?.handle}</span>

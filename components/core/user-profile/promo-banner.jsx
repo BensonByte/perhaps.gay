@@ -37,7 +37,7 @@ const PromoBanner = ({ theme }) => {
               className="text-sm"
               style={{ color: `${theme.palette[2]}CC` }}
             >
-              Get your own customizable link page at perhaps.gay, completely free!
+              Get your own customizable link page at vibez.lol, completely free!
             </p>
           </div>
           <Link

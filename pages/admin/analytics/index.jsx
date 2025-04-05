@@ -7,7 +7,7 @@ const Analytics = () => {
   return (
     <>
       <Head>
-        <title>Perhaps.Gay | Analytics</title>
+        <title>vibez.lol | Analytics</title>
       </Head>
       <Layout>
         <div className="w-full lg:w-[100vw] pl-4 pr-4 overflow-auto">
