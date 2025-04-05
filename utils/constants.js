@@ -47,7 +47,6 @@ export const RESTRICTED_HANDLES = [
   'update',
 
   // Owner handles
-  'ben',
   'benson',
   'benji',
   'benjamin',
@@ -292,7 +291,7 @@ export const PARTNER_HANDLES = ['trackly', 'demo'];
 export const EARLY_SUPPORTER_HANDLES = ['trackly', 'demo', 'diseasewhy'];
 
 // Verified handles that should display the verified badge
-export const VERIFIED_HANDLES = ['trackly', 'demo'];
+export const VERIFIED_HANDLES = ['trackly', 'demo', 'diseasewhy'];
 
 // Admin emails that have access to internal tools
 export const ADMIN_EMAILS = ['bentrimmeryt@gmail.com'];
