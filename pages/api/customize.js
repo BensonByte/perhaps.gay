@@ -8,47 +8,43 @@ export default async function handler(req, res) {
 
   try {
     const { currentUser } = await serverAuth(req, res);
-    const { buttonStyle, themePalette, backgroundImage, musicUrl } = req.body;
+    const {
+      themePalette,
+      buttonStyle,
+      linksLocation,
+      linksLayout,
+      backgroundImage,
+      musicUrl,
+      profilePictureShape,
+      headingFont,
+      bodyFont,
+    } = req.body;
 
-    // Validate imgur URL if provided
-    if (
-      backgroundImage &&
-      !backgroundImage.match(
-        /^https?:\/\/(?:i\.)?imgur\.com\/[a-zA-Z0-9]{7}\.[a-zA-Z]{3,4}$/
-      )
-    ) {
-      return res.status(400).json({
-        error:
-          'Invalid Imgur URL format. Please use a direct image link from Imgur.',
-      });
+    // Check if trying to update fonts without PRO
+    if ((headingFont || bodyFont) && !currentUser.hasPurchasedPro) {
+      return res
+        .status(403)
+        .json({ error: 'Font customization requires PRO subscription' });
     }
 
-    // Validate YouTube URL if provided
-    if (
-      musicUrl &&
-      !musicUrl.match(
-        /^https?:\/\/(?:www\.)?youtube\.com\/watch\?v=[a-zA-Z0-9_-]{11}$/
-      )
-    ) {
-      return res.status(400).json({
-        error:
-          'Invalid YouTube URL format. Please use a full YouTube video URL.',
-      });
-    }
-
-    const updatedCustomizations = await db.user.update({
+    const updatedUser = await db.user.update({
       where: {
         id: currentUser.id,
       },
       data: {
-        buttonStyle,
-        themePalette,
-        backgroundImage,
-        musicUrl,
+        ...(themePalette && { themePalette }),
+        ...(buttonStyle && { buttonStyle }),
+        ...(linksLocation && { linksLocation }),
+        ...(linksLayout && { linksLayout }),
+        ...(backgroundImage && { backgroundImage }),
+        ...(musicUrl && { musicUrl }),
+        ...(profilePictureShape && { profilePictureShape }),
+        ...(headingFont && currentUser.hasPurchasedPro && { headingFont }),
+        ...(bodyFont && currentUser.hasPurchasedPro && { bodyFont }),
       },
     });
 
-    return res.status(200).json(updatedCustomizations);
+    return res.status(200).json(updatedUser);
   } catch (error) {
     console.log(error);
     return res.status(400).end();

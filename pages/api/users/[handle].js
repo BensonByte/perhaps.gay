@@ -50,6 +50,9 @@ export default async function handler(req, res) {
         redirectUrl: true,
         backgroundImage: true,
         musicUrl: true,
+        profilePictureShape: true,
+        headingFont: true,
+        bodyFont: true,
       },
     });
 

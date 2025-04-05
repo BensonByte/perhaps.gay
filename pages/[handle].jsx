@@ -65,6 +65,7 @@ const ProfilePage = () => {
     queryFn: async () => {
       try {
         const response = await axios.get(`/api/users/${handle}`);
+        console.log('User data:', response.data); // Debug log
         return response.data;
       } catch (error) {
         if (error.response?.status === 404) {
@@ -234,6 +235,8 @@ const ProfilePage = () => {
         <title>{fetchedUser?.name || fetchedUser?.handle} | vibez.lol</title>
         <meta name="description" content={fetchedUser.bio || `Check out ${fetchedUser.name || fetchedUser.handle}'s links`} />
         <meta property="og:image" content={fetchedUser.image || '/default-avatar.png'} />
+        {/* Load custom fonts */}
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Gochi+Hand&display=swap" rel="stylesheet" />
       </Head>
 
       {/* YouTube Player */}
@@ -429,13 +432,31 @@ const ProfilePage = () => {
                 transition={{ duration: 0.5 }}
                 className="relative w-32 h-32 mx-auto mb-4"
               >
-                <Image
-                  src={fetchedUser.image || '/default-avatar.png'}
-                  alt={fetchedUser.name || fetchedUser.handle}
-                  fill
-                  className="rounded-full object-cover border-4"
-                  style={{ borderColor: `${theme.palette[3]}40` }}
-                />
+                <style jsx global>{`
+                  .profile-image-container {
+                    width: 100%;
+                    height: 100%;
+                    position: relative;
+                    overflow: hidden;
+                  }
+                `}</style>
+                <div className="profile-image-container">
+                  <Image
+                    src={fetchedUser.image || '/default-avatar.png'}
+                    alt={fetchedUser.name || fetchedUser.handle}
+                    fill
+                    className={`object-cover border-4 ${
+                      fetchedUser.profilePictureShape === 'circle' ? 'rounded-full' :
+                      fetchedUser.profilePictureShape === 'square' ? 'rounded-none' :
+                      'rounded-full' // default to circle if not set
+                    }`}
+                    style={{ 
+                      borderColor: `${theme.palette[3]}40`,
+                      objectFit: 'cover',
+                      objectPosition: 'center',
+                    }}
+                  />
+                </div>
               </motion.div>
               
               <motion.div
@@ -446,7 +467,10 @@ const ProfilePage = () => {
               >
                 <h1
                   className="text-3xl font-bold"
-                  style={{ color: theme.palette[2] }}
+                  style={{ 
+                    color: theme.palette[2],
+                    fontFamily: fetchedUser.headingFont || 'Inter'
+                  }}
                 >
                   {fetchedUser.name || fetchedUser.handle}
                 </h1>
@@ -518,7 +542,10 @@ const ProfilePage = () => {
                       transition={{ delay: 0.4, type: "spring" }}
                       className="relative group"
                     >
-                      <div className="bg-gradient-to-r from-amber-400 to-yellow-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md hover:shadow-lg transition-shadow">
+                      <div 
+                        className="bg-gradient-to-r from-amber-400 to-yellow-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md hover:shadow-lg transition-shadow"
+                        style={{ fontFamily: `"${fetchedUser.headingFont}", sans-serif` }}
+                      >
                         PRO
                       </div>
                       <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
@@ -537,7 +564,10 @@ const ProfilePage = () => {
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.2 }}
                   className="text-lg mb-2"
-                  style={{ color: `${theme.palette[2]}99` }}
+                  style={{ 
+                    color: `${theme.palette[2]}99`,
+                    fontFamily: fetchedUser.bodyFont || 'Inter'
+                  }}
                 >
                   {Array.isArray(fetchedUser.pronouns) 
                     ? fetchedUser.pronouns.join(' • ')
@@ -551,7 +581,10 @@ const ProfilePage = () => {
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.2 }}
                   className="text-lg mb-2"
-                  style={{ color: `${theme.palette[2]}99` }}
+                  style={{ 
+                    color: `${theme.palette[2]}99`,
+                    fontFamily: fetchedUser.bodyFont || 'Inter'
+                  }}
                 >
                   {fetchedUser.companyName}
                 </motion.p>
@@ -563,7 +596,10 @@ const ProfilePage = () => {
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.3 }}
                   className="max-w-lg mx-auto mb-4"
-                  style={{ color: `${theme.palette[2]}CC` }}
+                  style={{ 
+                    color: `${theme.palette[2]}CC`,
+                    fontFamily: fetchedUser.bodyFont || 'Inter'
+                  }}
                 >
                   {fetchedUser.bio}
                 </motion.p>
@@ -607,7 +643,10 @@ const ProfilePage = () => {
               >
                 <h2 
                   className="text-2xl font-bold mb-4"
-                  style={{ color: theme.palette[2] }}
+                  style={{ 
+                    color: theme.palette[2],
+                    fontFamily: fetchedUser.headingFont || 'Inter'
+                  }}
                 >
                   Shouts
                 </h2>
@@ -621,7 +660,14 @@ const ProfilePage = () => {
                         border: `1px solid ${theme.palette[2]}20`
                       }}
                     >
-                      <p style={{ color: theme.palette[2] }}>{announcement.content}</p>
+                      <p 
+                        style={{ 
+                          color: theme.palette[2],
+                          fontFamily: fetchedUser.bodyFont || 'Inter'
+                        }}
+                      >
+                        {announcement.content}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -638,85 +684,19 @@ const ProfilePage = () => {
               >
                 <h2 
                   className="text-2xl font-bold mb-4"
-                  style={{ color: theme.palette[2] }}
+                  style={{ 
+                    color: theme.palette[2],
+                    fontFamily: fetchedUser.headingFont || 'Inter'
+                  }}
                 >
                   Contact
                 </h2>
-                <div className="grid gap-4">
-                  {fetchedUser.contactInfo.email && (
-                    <a
-                      href={`mailto:${fetchedUser.contactInfo.email}`}
-                      className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
-                      style={{ 
-                        backgroundColor: theme.palette[1],
-                        color: theme.palette[2],
-                        border: `1px solid ${theme.palette[2]}20`
-                      }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
-                          ✉️
-                        </div>
-                        <span className="font-medium">{fetchedUser.contactInfo.email}</span>
-                      </div>
-                    </a>
-                  )}
-                  {fetchedUser.contactInfo.phone && (
-                    <a
-                      href={`tel:${fetchedUser.contactInfo.phone}`}
-                      className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
-                      style={{ 
-                        backgroundColor: theme.palette[1],
-                        color: theme.palette[2],
-                        border: `1px solid ${theme.palette[2]}20`
-                      }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
-                          📞
-                        </div>
-                        <span className="font-medium">{fetchedUser.contactInfo.phone}</span>
-                      </div>
-                    </a>
-                  )}
-                  {fetchedUser.contactInfo.location && (
-                    <div
-                      className="flex items-center gap-3 p-4 rounded-xl"
-                      style={{ 
-                        backgroundColor: theme.palette[1],
-                        color: theme.palette[2],
-                        border: `1px solid ${theme.palette[2]}20`
-                      }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
-                          📍
-                        </div>
-                        <span className="font-medium">{fetchedUser.contactInfo.location}</span>
-                      </div>
-                    </div>
-                  )}
-                  {fetchedUser.contactInfo.website && (
-                    <a
-                      href={fetchedUser.contactInfo.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
-                      style={{ 
-                        backgroundColor: theme.palette[1],
-                        color: theme.palette[2],
-                        border: `1px solid ${theme.palette[2]}20`
-                      }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
-                          🌐
-                        </div>
-                        <span className="font-medium">{fetchedUser.contactInfo.website}</span>
-                      </div>
-                    </a>
-                  )}
-                </div>
+                <ContactInfo 
+                  contactInfo={fetchedUser.contactInfo} 
+                  theme={theme}
+                  headingFont={fetchedUser.headingFont}
+                  bodyFont={fetchedUser.bodyFont}
+                />
               </motion.div>
             )}
 
@@ -730,28 +710,25 @@ const ProfilePage = () => {
               >
                 <h2 
                   className="text-2xl font-bold mb-4"
-                  style={{ color: theme.palette[2] }}
+                  style={{ 
+                    color: theme.palette[2],
+                    fontFamily: fetchedUser.headingFont || 'Inter'
+                  }}
                 >
                   Featured
                 </h2>
-                <div className="grid gap-4">
-                  {featuredLinks.map((link, index) => (
-                    <LinkCard
-                      key={link.id}
-                      url={link.url}
-                      title={link.title}
-                      buttonStyle={buttonStyle}
-                      theme={{
-                        accent: theme.palette[2],
-                        secondary: theme.palette[1],
-                        neutral: theme.palette[3]
-                      }}
-                      registerClicks={() => handleRegisterClick(link.id)}
-                      index={index}
-                      isFeatured={true}
-                    />
-                  ))}
-                </div>
+                {featuredLinks.map((link, index) => (
+                  <LinkCard
+                    key={link.id}
+                    {...link}
+                    buttonStyle={buttonStyle}
+                    theme={theme}
+                    registerClicks={() => handleRegisterClick(link.id)}
+                    index={index}
+                    isFeatured={true}
+                    headingFont={fetchedUser.headingFont}
+                  />
+                ))}
               </motion.div>
             )}
 
@@ -761,32 +738,18 @@ const ProfilePage = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 }}
-                className="mb-8"
               >
-                <h2 
-                  className="text-2xl font-bold mb-4"
-                  style={{ color: theme.palette[2] }}
-                >
-                  Links
-                </h2>
-                <div className="grid gap-4">
-                  {regularLinks.map((link, index) => (
-                    <LinkCard
-                      key={link.id}
-                      url={link.url}
-                      title={link.title}
-                      buttonStyle={buttonStyle}
-                      theme={{
-                        accent: theme.palette[2],
-                        secondary: theme.palette[1],
-                        neutral: theme.palette[3]
-                      }}
-                      registerClicks={() => handleRegisterClick(link.id)}
-                      index={index}
-                      isFeatured={false}
-                    />
-                  ))}
-                </div>
+                {regularLinks.map((link, index) => (
+                  <LinkCard
+                    key={link.id}
+                    {...link}
+                    buttonStyle={buttonStyle}
+                    theme={theme}
+                    registerClicks={() => handleRegisterClick(link.id)}
+                    index={index}
+                    headingFont={fetchedUser.headingFont}
+                  />
+                ))}
               </motion.div>
             )}
 

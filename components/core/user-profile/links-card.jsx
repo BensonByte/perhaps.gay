@@ -31,7 +31,7 @@ export const isBlockedDomain = (url) => {
   }
 };
 
-const LinkCard = ({ url, title, buttonStyle, theme, registerClicks, index, isFeatured = false }) => {
+const LinkCard = ({ url, title, buttonStyle, theme, registerClicks, index, isFeatured = false, headingFont }) => {
   const isTransparent = buttonStyle?.includes('bg-transparent');
   const hasShadowProp = buttonStyle?.includes('shadow');
   const isGlass = buttonStyle?.includes('glass');
@@ -248,7 +248,7 @@ const LinkCard = ({ url, title, buttonStyle, theme, registerClicks, index, isFea
         </div>
         <div className="flex-grow">
           <h3 
-            style={{ color: theme?.accent || '#FFFFFF' }}
+            style={{ color: theme?.accent || '#FFFFFF', fontFamily: headingFont || 'Inter' }}
             className="text-lg font-semibold"
           >
             {title}

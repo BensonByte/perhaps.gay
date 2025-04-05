@@ -35,6 +35,9 @@ model User {
   redirectUrl    String?
   backgroundImage String?  // Custom background image URL from Imgur
   musicUrl       String?   // YouTube music URL for autoplay
+  profilePictureShape String @default("circle") // Shape of the profile picture: circle, square, heart, triangle
+  headingFont    String    @default("Inter") // Font for headings
+  bodyFont       String    @default("Inter") // Font for body text
   accounts       Account[]
   links          Link[]
   linksLocation  String?   @default("top")

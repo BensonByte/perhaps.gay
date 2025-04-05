@@ -33,6 +33,9 @@ const Customize = () => {
   const [backgroundImageError, setBackgroundImageError] = useState('');
   const [musicUrl, setMusicUrl] = useState('');
   const [musicUrlError, setMusicUrlError] = useState('');
+  const [profilePictureShape, setProfilePictureShape] = useState('circle');
+  const [headingFont, setHeadingFont] = useState('Inter');
+  const [bodyFont, setBodyFont] = useState('Inter');
   const queryClient = useQueryClient();
 
   // Sync states with currentUser data when it changes
@@ -47,6 +50,9 @@ const Customize = () => {
       setIsVerified(currentUser.isVerified || false);
       setBackgroundImage(currentUser.backgroundImage || '');
       setMusicUrl(currentUser.musicUrl || '');
+      setProfilePictureShape(currentUser.profilePictureShape || 'circle');
+      setHeadingFont(currentUser.headingFont || 'Inter');
+      setBodyFont(currentUser.bodyFont || 'Inter');
     }
   }, [currentUser]);
 
@@ -289,10 +295,82 @@ const Customize = () => {
     }
   };
 
+  const handleProfilePictureShapeChange = async (shape) => {
+    setProfilePictureShape(shape);
+    try {
+      await axios.patch('/api/customize', {
+        profilePictureShape: shape
+      });
+      queryClient.invalidateQueries('users');
+      toast.success('Profile picture shape updated');
+      signalIframe();
+    } catch (error) {
+      toast.error('Failed to update profile picture shape');
+      setProfilePictureShape(currentUser?.profilePictureShape || 'circle');
+    }
+  };
+
+  const handleFontChange = async (type, value) => {
+    try {
+      await axios.patch('/api/customize', {
+        [type]: value
+      });
+      
+      if (type === 'headingFont') {
+        setHeadingFont(value);
+      } else if (type === 'bodyFont') {
+        setBodyFont(value);
+      }
+
+      toast.success('Font updated successfully');
+    } catch (error) {
+      console.error('Error updating font:', error);
+      toast.error('Failed to update font');
+    }
+  };
+
   return (
     <>
       <Head>
         <title>vibez.lol | Customize</title>
+        {/* Load custom fonts */}
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Gochi+Hand&display=swap" rel="stylesheet" />
+        <style jsx global>{`
+          .heart-shape {
+            position: relative;
+            width: 32px;
+            height: 32px;
+            transform: rotate(45deg);
+          }
+          
+          .heart-shape::before,
+          .heart-shape::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: currentColor;
+          }
+          
+          .heart-shape::before {
+            left: 0;
+            bottom: 0;
+          }
+          
+          .heart-shape::after {
+            top: -16px;
+            right: 16px;
+          }
+
+          .triangle-shape {
+            width: 0;
+            height: 0;
+            border-left: 16px solid transparent;
+            border-right: 16px solid transparent;
+            border-bottom: 28px solid currentColor;
+          }
+        `}</style>
       </Head>
       <Layout>
         <div className="w-full lg:basis-3/5 pl-4 pr-4 border-r overflow-auto">
@@ -413,6 +491,95 @@ const Customize = () => {
                 <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
                   Customize your profile settings
                 </div>
+              </div>
+            </div>
+
+            {/* Profile Picture Shape */}
+            <div className="mb-6">
+              <div className="text-sm text-gray-700 mb-2 font-medium">Profile Picture Shape</div>
+              <div className="p-4 rounded-xl border-2 border-gray-200 bg-white">
+                <div className="flex items-center gap-4">
+                  {['circle', 'square'].map((shape) => (
+                    <button
+                      key={shape}
+                      onClick={() => handleProfilePictureShapeChange(shape)}
+                      className={`relative w-12 h-12 rounded-lg flex items-center justify-center border-2 transition-all ${
+                        profilePictureShape === shape 
+                          ? 'border-gray-900 bg-gray-50' 
+                          : 'border-gray-200 hover:border-gray-400'
+                      }`}
+                    >
+                      <div 
+                        className={`w-8 h-8 bg-gray-900 ${
+                          shape === 'circle' ? 'rounded-full' : 'rounded-none'
+                        }`}
+                      />
+                      {profilePictureShape === shape && (
+                        <div className="absolute -top-2 -right-2 w-4 h-4 bg-gray-900 rounded-full flex items-center justify-center">
+                          <BsCheckCircleFill className="w-4 h-4 text-white" />
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-sm text-gray-500 mt-2">
+                  Choose how your profile picture is displayed on your page
+                </p>
+              </div>
+            </div>
+
+            {/* Font Customization */}
+            <div className="mb-6">
+              <div className="text-sm text-gray-700 mb-2 font-medium">Font Style</div>
+              <div className="p-4 rounded-xl border-2 border-gray-200 bg-white">
+                <div className="grid grid-cols-2 gap-4">
+                  {['Inter', 'Roboto', 'Poppins', 'Montserrat', 'Open Sans', 'Gochi Hand'].map((font) => (
+                    <button
+                      key={font}
+                      onClick={async () => {
+                        if (currentUser?.hasPurchasedPro || font === 'Inter') {
+                          try {
+                            await axios.patch('/api/customize', {
+                              headingFont: font,
+                              bodyFont: font
+                            });
+                            setHeadingFont(font);
+                            setBodyFont(font);
+                            toast.success('Font updated successfully');
+                            queryClient.invalidateQueries('users');
+                          } catch (error) {
+                            console.error('Error updating font:', error);
+                            toast.error('Failed to update font');
+                          }
+                        } else {
+                          setIsProUpgradeModalOpen(true);
+                        }
+                      }}
+                      className={`relative p-4 rounded-lg flex items-center justify-center border-2 transition-all ${
+                        headingFont === font 
+                          ? 'border-gray-900 bg-gray-50' 
+                          : 'border-gray-200 hover:border-gray-400'
+                      }`}
+                    >
+                      <p style={{ fontFamily: `"${font}", sans-serif` }} className="text-lg">
+                        {font}
+                      </p>
+                      {headingFont === font && (
+                        <div className="absolute -top-2 -right-2 w-4 h-4 bg-gray-900 rounded-full flex items-center justify-center">
+                          <BsCheckCircleFill className="w-4 h-4 text-white" />
+                        </div>
+                      )}
+                      {!currentUser?.hasPurchasedPro && font !== 'Inter' && (
+                        <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/60">
+                          <p className="text-white text-sm font-medium">PRO</p>
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-sm text-gray-500 mt-4">
+                  Choose a font style for your profile
+                </p>
               </div>
             </div>
 
