@@ -13,11 +13,44 @@ const ThemesPicker = () => {
   const [showAllThemes, setShowAllThemes] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState(null);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
+  const [proThemes, setProThemes] = useState([]);
   const themeFromDB = currentUser?.themePalette.name;
 
-  const freeThemes = themes.filter(theme => !theme.proOnly).slice(0, 2); // Only Light and Dark
-  const proThemes = themes.filter(theme => theme.proOnly); // Black, Coffee, Forest, Ocean, Sunset
+  // Get free themes (always at top)
+  const freeThemes = themes.filter(theme => !theme.proOnly);
 
+  // Get pro themes and shuffle them
+  const shuffleArray = (array) => {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  };
+
+  // Initialize pro themes with saved order or shuffle new order
+  useEffect(() => {
+    const savedOrder = sessionStorage.getItem('proThemesOrder');
+    if (savedOrder) {
+      // If we have a saved order, use it to sort the pro themes
+      const orderMap = JSON.parse(savedOrder);
+      const sortedThemes = [...themes.filter(theme => theme.proOnly)]
+        .sort((a, b) => orderMap[a.name] - orderMap[b.name]);
+      setProThemes(sortedThemes);
+    } else {
+      // If no saved order, create a new shuffled order
+      const shuffledThemes = shuffleArray([...themes.filter(theme => theme.proOnly)]);
+      setProThemes(shuffledThemes);
+      // Save the order as a map of theme name to position
+      const orderMap = {};
+      shuffledThemes.forEach((theme, index) => {
+        orderMap[theme.name] = index;
+      });
+      sessionStorage.setItem('proThemesOrder', JSON.stringify(orderMap));
+    }
+  }, []); // Only run on mount
+
+  // Combine themes with free ones always at top
   const displayedThemes = showAllThemes ? [...freeThemes, ...proThemes] : freeThemes;
 
   const queryClient = useQueryClient();
