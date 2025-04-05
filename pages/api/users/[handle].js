@@ -48,6 +48,7 @@ export default async function handler(req, res) {
         updatedAt: true,
         contactInfo: true,
         redirectUrl: true,
+        backgroundImage: true,
       },
     });
 

@@ -5,7 +5,7 @@ import ButtonSelector from '@/components/core/custom-buttons/buttons-selector';
 import ThemesPicker from '@/components/core/custom-page-themes/themes-picker';
 import Head from 'next/head';
 import * as Switch from '@radix-ui/react-switch';
-import { BsCheckCircleFill, BsBuilding, BsGlobe, BsShieldFill, BsStarFill, BsAwardFill, BsGrid, BsListUl } from 'react-icons/bs';
+import { BsCheckCircleFill, BsBuilding, BsGlobe, BsShieldFill, BsStarFill, BsAwardFill, BsGrid, BsListUl, BsImage } from 'react-icons/bs';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
@@ -29,6 +29,8 @@ const Customize = () => {
   const [isProDowngradeModalOpen, setIsProDowngradeModalOpen] = useState(false);
   const [isProUpgradeModalOpen, setIsProUpgradeModalOpen] = useState(false);
   const [isGridLayout, setIsGridLayout] = useState(false);
+  const [backgroundImage, setBackgroundImage] = useState('');
+  const [backgroundImageError, setBackgroundImageError] = useState('');
   const queryClient = useQueryClient();
 
   // Sync states with currentUser data when it changes
@@ -41,6 +43,7 @@ const Customize = () => {
       setIsPartnerVisible(currentUser.isPartner || false);
       setIsEarlySupporterVisible(currentUser.isEarlySupporter || false);
       setIsGridLayout(currentUser.linksLayout === 'grid' || false);
+      setBackgroundImage(currentUser.backgroundImage || '');
     }
   }, [currentUser]);
 
@@ -227,6 +230,31 @@ const Customize = () => {
     }
   };
 
+  const handleBackgroundImageSubmit = async () => {
+    try {
+      setBackgroundImageError('');
+      
+      // Basic validation for Imgur URL
+      if (backgroundImage && !backgroundImage.match(/^https?:\/\/(?:i\.)?imgur\.com\/[a-zA-Z0-9]{7}\.[a-zA-Z]{3,4}$/)) {
+        setBackgroundImageError('Please enter a valid Imgur direct image link (e.g., https://i.imgur.com/abcd123.jpg)');
+        return;
+      }
+
+      await axios.patch('/api/customize', {
+        backgroundImage,
+        buttonStyle: currentUser?.buttonStyle,
+        themePalette: currentUser?.themePalette,
+      });
+
+      queryClient.invalidateQueries('users');
+      toast.success(backgroundImage ? 'Background image updated' : 'Background image removed');
+      signalIframe();
+    } catch (error) {
+      console.error('Failed to update background image:', error);
+      toast.error('Failed to update background image');
+    }
+  };
+
   return (
     <>
       <Head>
@@ -240,6 +268,66 @@ const Customize = () => {
             <h3 className="text-xl font-semibold">Profile Features</h3>
             <div className="mt-4 rounded-2xl border bg-white p-6 w-full">
               <div className="flex flex-col gap-4">
+                {/* Background Image Section */}
+                <div className="p-4 border rounded-xl bg-gray-50 hover:bg-gray-100/80 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <BsImage className="w-5 h-5 text-gray-500" />
+                      <div>
+                        <h4 className="font-medium">Background Image</h4>
+                        <p className="text-sm text-gray-600">Add a custom background image from Imgur</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-4 space-y-4">
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        value={backgroundImage}
+                        onChange={(e) => setBackgroundImage(e.target.value)}
+                        placeholder="https://i.imgur.com/example.jpg"
+                        className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50 text-black focus:border-slate-900"
+                      />
+                      {backgroundImageError && (
+                        <p className="text-sm text-red-500">{backgroundImageError}</p>
+                      )}
+                      <p className="text-sm text-gray-500">
+                        Upload your image to <a href="https://imgur.com/upload" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">Imgur</a> and paste the direct image link here.
+                      </p>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <button
+                        onClick={() => {
+                          setBackgroundImage('');
+                          handleBackgroundImageSubmit();
+                        }}
+                        className="text-red-500 hover:text-red-700 text-sm font-medium"
+                      >
+                        Remove Background
+                      </button>
+                      <button
+                        onClick={handleBackgroundImageSubmit}
+                        className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                      >
+                        Save Background
+                      </button>
+                    </div>
+                    {backgroundImage && (
+                      <div className="mt-4">
+                        <p className="text-sm font-medium text-gray-700 mb-2">Preview:</p>
+                        <div className="relative w-full h-40 rounded-md overflow-hidden">
+                          <img
+                            src={backgroundImage}
+                            alt="Background preview"
+                            className="w-full h-full object-cover"
+                            onError={() => setBackgroundImageError('Failed to load image. Please check the URL.')}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* Layout Toggle */}
                 <div className="p-4 border rounded-xl bg-gray-50 hover:bg-gray-100/80 transition-colors">
                   <div className="flex items-center justify-between">

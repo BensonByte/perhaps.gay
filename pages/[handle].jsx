@@ -198,405 +198,422 @@ const ProfilePage = () => {
         <meta property="og:image" content={fetchedUser.image || '/default-avatar.png'} />
       </Head>
 
-      {/* Grid Background */}
-      <div
-        className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center 
-                 [mask-image:linear-gradient(180deg,rgba(255,255,255,0))] bg-repeat"
-      />
+      <div 
+        className="min-h-screen w-full relative"
+        style={{
+          backgroundColor: theme.palette[0],
+          backgroundImage: fetchedUser.backgroundImage ? `url(${fetchedUser.backgroundImage})` : 'none',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          backgroundAttachment: 'fixed'
+        }}
+      >
+        {/* Add a semi-transparent overlay if background image exists */}
+        {fetchedUser.backgroundImage && (
+          <div 
+            className="absolute inset-0"
+            style={{
+              backgroundColor: `${theme.palette[0]}dd`, // Add semi-transparency to theme color
+              backdropFilter: 'blur(2px)'
+            }}
+          />
+        )}
 
-      {/* Main Content */}
-      <div className="relative min-h-screen" style={{ backgroundColor: theme.palette[0] }}>
-        <div className="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
-          {/* Profile Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-center mb-8"
-          >
+        {/* Main content container with relative positioning to appear above overlay */}
+        <div className="relative z-10">
+          <div className="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
+            {/* Profile Header */}
             <motion.div
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
-              className="relative w-32 h-32 mx-auto mb-4"
+              className="text-center mb-8"
             >
-              <Image
-                src={fetchedUser.image || '/default-avatar.png'}
-                alt={fetchedUser.name || fetchedUser.handle}
-                fill
-                className="rounded-full object-cover border-4"
-                style={{ borderColor: `${theme.palette[3]}40` }}
-              />
-            </motion.div>
-            
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="flex items-center justify-center gap-2"
-            >
-              <h1
-                className="text-3xl font-bold"
-                style={{ color: theme.palette[2] }}
+              <motion.div
+                initial={{ scale: 0.5, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.5 }}
+                className="relative w-32 h-32 mx-auto mb-4"
               >
-                {fetchedUser.name || fetchedUser.handle}
-              </h1>
-              <div className="flex items-center gap-2">
-                {STAFF_HANDLES.includes(handle) && fetchedUser.isStaff && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.3, type: "spring" }}
-                    className="relative group"
-                  >
-                    <BsShieldFill 
-                      className="text-blue-500 text-2xl" 
-                    />
-                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
-                    Staff
-                    </div>
-                  </motion.div>
-                )}
-                {PARTNER_HANDLES.includes(handle) && fetchedUser.isPartner && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.3, type: "spring" }}
-                    className="relative group"
-                  >
-                    <BsStarFill 
-                      className="text-purple-500 text-2xl" 
-                    />
-                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
-                    Partner
-                    </div>
-                  </motion.div>
-                )}
-                {EARLY_SUPPORTER_HANDLES.includes(handle) && fetchedUser.isEarlySupporter && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.3, type: "spring" }}
-                    className="relative group"
-                  >
-                    <BsAwardFill 
-                      className="text-amber-500 text-2xl" 
-                    />
-                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
-                      Early Supporter
-                    </div>
-                  </motion.div>
-                )}
-                {VERIFIED_HANDLES.includes(handle) && fetchedUser.isVerified && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.3, type: "spring" }}
-                    className="relative group"
-                  >
-                    <BsCheckCircleFill 
-                      className="text-blue-500 text-2xl" 
-                    />
-                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/80 text-white text-sm px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                      Verified Profile
-                    </div>
-                  </motion.div>
-                )}
-                {fetchedUser.isPro && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.4, type: "spring" }}
-                    className="relative group"
-                  >
-                    <div className="bg-gradient-to-r from-amber-400 to-yellow-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md hover:shadow-lg transition-shadow">
-                      PRO
-                    </div>
-                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
-                      This user is a Pro Member.
-                    </div>
-                  </motion.div>
-                )}
-              </div>
-            </motion.div>
-            
-            {fetchedUser.pronouns && 
-             fetchedUser.pronouns !== 'prefer_not_to_say' && 
-             !fetchedUser.isCompany && (
-              <motion.p
+                <Image
+                  src={fetchedUser.image || '/default-avatar.png'}
+                  alt={fetchedUser.name || fetchedUser.handle}
+                  fill
+                  className="rounded-full object-cover border-4"
+                  style={{ borderColor: `${theme.palette[3]}40` }}
+                />
+              </motion.div>
+              
+              <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.2 }}
-                className="text-lg mb-2"
-                style={{ color: `${theme.palette[2]}99` }}
+                className="flex items-center justify-center gap-2"
               >
-                {fetchedUser.pronouns}
-              </motion.p>
-            )}
-            
-            {fetchedUser.isCompany && fetchedUser.companyName && (
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.2 }}
-                className="text-lg mb-2"
-                style={{ color: `${theme.palette[2]}99` }}
-              >
-                {fetchedUser.companyName}
-              </motion.p>
-            )}
-            
-            {fetchedUser.bio && (
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.3 }}
-                className="max-w-lg mx-auto mb-4"
-                style={{ color: `${theme.palette[2]}CC` }}
-              >
-                {fetchedUser.bio}
-              </motion.p>
+                <h1
+                  className="text-3xl font-bold"
+                  style={{ color: theme.palette[2] }}
+                >
+                  {fetchedUser.name || fetchedUser.handle}
+                </h1>
+                <div className="flex items-center gap-2">
+                  {STAFF_HANDLES.includes(handle) && fetchedUser.isStaff && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.3, type: "spring" }}
+                      className="relative group"
+                    >
+                      <BsShieldFill 
+                        className="text-blue-500 text-2xl" 
+                      />
+                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
+                      Staff
+                      </div>
+                    </motion.div>
+                  )}
+                  {PARTNER_HANDLES.includes(handle) && fetchedUser.isPartner && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.3, type: "spring" }}
+                      className="relative group"
+                    >
+                      <BsStarFill 
+                        className="text-purple-500 text-2xl" 
+                      />
+                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
+                      Partner
+                      </div>
+                    </motion.div>
+                  )}
+                  {EARLY_SUPPORTER_HANDLES.includes(handle) && fetchedUser.isEarlySupporter && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.3, type: "spring" }}
+                      className="relative group"
+                    >
+                      <BsAwardFill 
+                        className="text-amber-500 text-2xl" 
+                      />
+                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
+                        Early Supporter
+                      </div>
+                    </motion.div>
+                  )}
+                  {VERIFIED_HANDLES.includes(handle) && fetchedUser.isVerified && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.3, type: "spring" }}
+                      className="relative group"
+                    >
+                      <BsCheckCircleFill 
+                        className="text-blue-500 text-2xl" 
+                      />
+                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/80 text-white text-sm px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                        Verified Profile
+                      </div>
+                    </motion.div>
+                  )}
+                  {fetchedUser.isPro && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.4, type: "spring" }}
+                      className="relative group"
+                    >
+                      <div className="bg-gradient-to-r from-amber-400 to-yellow-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md hover:shadow-lg transition-shadow">
+                        PRO
+                      </div>
+                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
+                        This user is a Pro Member.
+                      </div>
+                    </motion.div>
+                  )}
+                </div>
+              </motion.div>
+              
+              {fetchedUser.pronouns && 
+               fetchedUser.pronouns !== 'prefer_not_to_say' && 
+               !fetchedUser.isCompany && (
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className="text-lg mb-2"
+                  style={{ color: `${theme.palette[2]}99` }}
+                >
+                  {fetchedUser.pronouns}
+                </motion.p>
+              )}
+              
+              {fetchedUser.isCompany && fetchedUser.companyName && (
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className="text-lg mb-2"
+                  style={{ color: `${theme.palette[2]}99` }}
+                >
+                  {fetchedUser.companyName}
+                </motion.p>
+              )}
+              
+              {fetchedUser.bio && (
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                  className="max-w-lg mx-auto mb-4"
+                  style={{ color: `${theme.palette[2]}CC` }}
+                >
+                  {fetchedUser.bio}
+                </motion.p>
+              )}
+
+              {/* Social Links */}
+              {userLinks?.some(link => link.isSocial && !link.archived) && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.35 }}
+                  className="flex flex-wrap justify-center gap-3 mb-8"
+                >
+                  {userLinks
+                    .filter(link => link.isSocial && !link.archived)
+                    .map((link) => (
+                      <SocialCards
+                        key={link.id}
+                        title={link.title}
+                        url={link.url}
+                        color={theme.palette[2]}
+                        registerClicks={() => handleRegisterClick(link.id)}
+                      />
+                    ))}
+                </motion.div>
+              )}
+            </motion.div>
+
+            {/* Show promo banner for non-PRO accounts */}
+            {!fetchedUser.hasPurchasedPro && (
+              <PromoBanner theme={theme} />
             )}
 
-            {/* Social Links */}
-            {userLinks?.some(link => link.isSocial && !link.archived) && (
+            {/* Shouts (formerly Announcements) */}
+            {announcements?.length > 0 && (
               <motion.div
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.35 }}
-                className="flex flex-wrap justify-center gap-3 mb-8"
+                transition={{ duration: 0.5 }}
+                className="mb-8"
               >
-                {userLinks
-                  .filter(link => link.isSocial && !link.archived)
-                  .map((link) => (
-                    <SocialCards
-                      key={link.id}
-                      title={link.title}
-                      url={link.url}
-                      color={theme.palette[2]}
-                      registerClicks={() => handleRegisterClick(link.id)}
-                    />
+                <h2 
+                  className="text-2xl font-bold mb-4"
+                  style={{ color: theme.palette[2] }}
+                >
+                  Shouts
+                </h2>
+                <div className="space-y-4">
+                  {announcements.map((announcement) => (
+                    <div
+                      key={announcement.id}
+                      className="p-4 rounded-lg"
+                      style={{ 
+                        backgroundColor: `${theme.palette[1]}`,
+                        border: `1px solid ${theme.palette[2]}20`
+                      }}
+                    >
+                      <p style={{ color: theme.palette[2] }}>{announcement.content}</p>
+                    </div>
                   ))}
+                </div>
               </motion.div>
             )}
-          </motion.div>
 
-          {/* Show promo banner for non-PRO accounts */}
-          {!fetchedUser.hasPurchasedPro && (
-            <PromoBanner theme={theme} />
-          )}
-
-          {/* Shouts (formerly Announcements) */}
-          {announcements?.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="mb-8"
-            >
-              <h2 
-                className="text-2xl font-bold mb-4"
-                style={{ color: theme.palette[2] }}
+            {/* Contact Information Section */}
+            {fetchedUser?.contactInfo && (fetchedUser.contactInfo.email || fetchedUser.contactInfo.phone || fetchedUser.contactInfo.location || fetchedUser.contactInfo.website) && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.3 }}
+                className="mb-8"
               >
-                Shouts
-              </h2>
-              <div className="space-y-4">
-                {announcements.map((announcement) => (
-                  <div
-                    key={announcement.id}
-                    className="p-4 rounded-lg"
-                    style={{ 
-                      backgroundColor: `${theme.palette[1]}`,
-                      border: `1px solid ${theme.palette[2]}20`
-                    }}
-                  >
-                    <p style={{ color: theme.palette[2] }}>{announcement.content}</p>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
+                <h2 
+                  className="text-2xl font-bold mb-4"
+                  style={{ color: theme.palette[2] }}
+                >
+                  Contact
+                </h2>
+                <div className="grid gap-4">
+                  {fetchedUser.contactInfo.email && (
+                    <a
+                      href={`mailto:${fetchedUser.contactInfo.email}`}
+                      className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
+                      style={{ 
+                        backgroundColor: theme.palette[1],
+                        color: theme.palette[2],
+                        border: `1px solid ${theme.palette[2]}20`
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
+                          ✉️
+                        </div>
+                        <span className="font-medium">{fetchedUser.contactInfo.email}</span>
+                      </div>
+                    </a>
+                  )}
+                  {fetchedUser.contactInfo.phone && (
+                    <a
+                      href={`tel:${fetchedUser.contactInfo.phone}`}
+                      className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
+                      style={{ 
+                        backgroundColor: theme.palette[1],
+                        color: theme.palette[2],
+                        border: `1px solid ${theme.palette[2]}20`
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
+                          📞
+                        </div>
+                        <span className="font-medium">{fetchedUser.contactInfo.phone}</span>
+                      </div>
+                    </a>
+                  )}
+                  {fetchedUser.contactInfo.location && (
+                    <div
+                      className="flex items-center gap-3 p-4 rounded-xl"
+                      style={{ 
+                        backgroundColor: theme.palette[1],
+                        color: theme.palette[2],
+                        border: `1px solid ${theme.palette[2]}20`
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
+                          📍
+                        </div>
+                        <span className="font-medium">{fetchedUser.contactInfo.location}</span>
+                      </div>
+                    </div>
+                  )}
+                  {fetchedUser.contactInfo.website && (
+                    <a
+                      href={fetchedUser.contactInfo.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
+                      style={{ 
+                        backgroundColor: theme.palette[1],
+                        color: theme.palette[2],
+                        border: `1px solid ${theme.palette[2]}20`
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
+                          🌐
+                        </div>
+                        <span className="font-medium">{fetchedUser.contactInfo.website}</span>
+                      </div>
+                    </a>
+                  )}
+                </div>
+              </motion.div>
+            )}
 
-          {/* Contact Information Section */}
-          {fetchedUser?.contactInfo && (fetchedUser.contactInfo.email || fetchedUser.contactInfo.phone || fetchedUser.contactInfo.location || fetchedUser.contactInfo.website) && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="mb-8"
-            >
-              <h2 
-                className="text-2xl font-bold mb-4"
-                style={{ color: theme.palette[2] }}
+            {/* Featured Links */}
+            {featuredLinks?.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="mb-8"
               >
-                Contact
-              </h2>
-              <div className="grid gap-4">
-                {fetchedUser.contactInfo.email && (
-                  <a
-                    href={`mailto:${fetchedUser.contactInfo.email}`}
-                    className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
-                    style={{ 
-                      backgroundColor: theme.palette[1],
-                      color: theme.palette[2],
-                      border: `1px solid ${theme.palette[2]}20`
-                    }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
-                        ✉️
-                      </div>
-                      <span className="font-medium">{fetchedUser.contactInfo.email}</span>
-                    </div>
-                  </a>
-                )}
-                {fetchedUser.contactInfo.phone && (
-                  <a
-                    href={`tel:${fetchedUser.contactInfo.phone}`}
-                    className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
-                    style={{ 
-                      backgroundColor: theme.palette[1],
-                      color: theme.palette[2],
-                      border: `1px solid ${theme.palette[2]}20`
-                    }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
-                        📞
-                      </div>
-                      <span className="font-medium">{fetchedUser.contactInfo.phone}</span>
-                    </div>
-                  </a>
-                )}
-                {fetchedUser.contactInfo.location && (
-                  <div
-                    className="flex items-center gap-3 p-4 rounded-xl"
-                    style={{ 
-                      backgroundColor: theme.palette[1],
-                      color: theme.palette[2],
-                      border: `1px solid ${theme.palette[2]}20`
-                    }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
-                        📍
-                      </div>
-                      <span className="font-medium">{fetchedUser.contactInfo.location}</span>
-                    </div>
-                  </div>
-                )}
-                {fetchedUser.contactInfo.website && (
-                  <a
-                    href={fetchedUser.contactInfo.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
-                    style={{ 
-                      backgroundColor: theme.palette[1],
-                      color: theme.palette[2],
-                      border: `1px solid ${theme.palette[2]}20`
-                    }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg" style={{ backgroundColor: `${theme.palette[2]}10` }}>
-                        🌐
-                      </div>
-                      <span className="font-medium">{fetchedUser.contactInfo.website}</span>
-                    </div>
-                  </a>
-                )}
-              </div>
-            </motion.div>
-          )}
+                <h2 
+                  className="text-2xl font-bold mb-4"
+                  style={{ color: theme.palette[2] }}
+                >
+                  Featured
+                </h2>
+                <div className="grid gap-4">
+                  {featuredLinks.map((link, index) => (
+                    <LinkCard
+                      key={link.id}
+                      url={link.url}
+                      title={link.title}
+                      buttonStyle={buttonStyle}
+                      theme={{
+                        accent: theme.palette[2],
+                        secondary: theme.palette[1],
+                        neutral: theme.palette[3]
+                      }}
+                      registerClicks={() => handleRegisterClick(link.id)}
+                      index={index}
+                      isFeatured={true}
+                    />
+                  ))}
+                </div>
+              </motion.div>
+            )}
 
-          {/* Featured Links */}
-          {featuredLinks?.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="mb-8"
-            >
-              <h2 
-                className="text-2xl font-bold mb-4"
-                style={{ color: theme.palette[2] }}
+            {/* Regular Links */}
+            {regularLinks?.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="mb-8"
               >
-                Featured
-              </h2>
-              <div className="grid gap-4">
-                {featuredLinks.map((link, index) => (
-                  <LinkCard
-                    key={link.id}
-                    url={link.url}
-                    title={link.title}
-                    buttonStyle={buttonStyle}
-                    theme={{
-                      accent: theme.palette[2],
-                      secondary: theme.palette[1],
-                      neutral: theme.palette[3]
-                    }}
-                    registerClicks={() => handleRegisterClick(link.id)}
-                    index={index}
-                    isFeatured={true}
-                  />
-                ))}
-              </div>
-            </motion.div>
-          )}
+                <h2 
+                  className="text-2xl font-bold mb-4"
+                  style={{ color: theme.palette[2] }}
+                >
+                  Links
+                </h2>
+                <div className="grid gap-4">
+                  {regularLinks.map((link, index) => (
+                    <LinkCard
+                      key={link.id}
+                      url={link.url}
+                      title={link.title}
+                      buttonStyle={buttonStyle}
+                      theme={{
+                        accent: theme.palette[2],
+                        secondary: theme.palette[1],
+                        neutral: theme.palette[3]
+                      }}
+                      registerClicks={() => handleRegisterClick(link.id)}
+                      index={index}
+                      isFeatured={false}
+                    />
+                  ))}
+                </div>
+              </motion.div>
+            )}
 
-          {/* Regular Links */}
-          {regularLinks?.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="mb-8"
+            <motion.footer
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+              className="text-center mt-12 pb-8"
             >
-              <h2 
-                className="text-2xl font-bold mb-4"
-                style={{ color: theme.palette[2] }}
+              <a
+                href="https://vibez.lol"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm transition-colors"
+                style={{ 
+                  color: `${theme.palette[2]}99`,
+                  ':hover': { color: theme.palette[2] }
+                }}
               >
-                Links
-              </h2>
-              <div className="grid gap-4">
-                {regularLinks.map((link, index) => (
-                  <LinkCard
-                    key={link.id}
-                    url={link.url}
-                    title={link.title}
-                    buttonStyle={buttonStyle}
-                    theme={{
-                      accent: theme.palette[2],
-                      secondary: theme.palette[1],
-                      neutral: theme.palette[3]
-                    }}
-                    registerClicks={() => handleRegisterClick(link.id)}
-                    index={index}
-                    isFeatured={false}
-                  />
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-          <motion.footer
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="text-center mt-12 pb-8"
-          >
-            <a
-              href="https://vibez.lol"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm transition-colors"
-              style={{ 
-                color: `${theme.palette[2]}99`,
-                ':hover': { color: theme.palette[2] }
-              }}
-            >
-            </a>
-          </motion.footer>
+              </a>
+            </motion.footer>
+          </div>
         </div>
       </div>
     </>

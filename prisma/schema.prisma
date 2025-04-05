@@ -33,6 +33,7 @@ model User {
   isSuspended    Boolean   @default(false)
   companyName    String?
   redirectUrl    String?
+  backgroundImage String?  // Custom background image URL from Imgur
   accounts       Account[]
   links          Link[]
   linksLocation  String?   @default("top")
