@@ -16,64 +16,26 @@ export default function EditUser() {
   const [saving, setSaving] = useState(false);
   const [showSuspensionInput, setShowSuspensionInput] = useState(false);
   const [suspensionReason, setSuspensionReason] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
 
-  // Handle sending alerts
-  const handleSendAlert = async () => {
-    try {
-      console.log('Sending alert:', {
-        type: userData.alertType,
-        message: userData.alertMessage
-      });
-
-      const response = await axios.post(`/api/internal/alerts/${id}`, {
-        type: userData.alertType || 'warning',
-        message: userData.alertMessage || ''
-      });
-
-      if (response.data) {
-        toast.success('Alert sent successfully');
-        setUserData(prev => ({
-          ...prev,
-          alertType: 'warning',
-          alertMessage: ''
-        }));
+  useEffect(() => {
+    const fetchUser = async () => {
+      if (!id) return;
+      try {
+        const response = await axios.get(`/api/internal/users/${id}`);
+        setUserData(response.data);
+      } catch (error) {
+        toast.error('Failed to fetch user data');
+        router.push('/internal');
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      console.error('Alert error:', error.response?.data || error.message);
-      toast.error(error.response?.data?.message || 'Failed to send alert');
-    }
-  };
+    };
 
-  // Handle content moderation
-  const handleRemoveLinks = async () => {
-    if (!confirm('Are you sure you want to remove all links from the bio?')) return;
-    try {
-      await axios.post(`/api/internal/moderate/${id}/remove-links`);
-      toast.success('Links removed from bio');
-      // Refresh user data
-      const response = await axios.get(`/api/internal/users/${id}`);
-      setUserData(response.data);
-    } catch (error) {
-      toast.error('Failed to remove links');
-    }
-  };
-
-  const handleDeleteShout = async () => {
-    if (!confirm('Are you sure you want to delete this user\'s shout?')) return;
-    try {
-      await axios.delete(`/api/internal/moderate/${id}/shout`);
-      toast.success('Shout deleted');
-      // Refresh user data
-      const response = await axios.get(`/api/internal/users/${id}`);
-      setUserData(response.data);
-    } catch (error) {
-      toast.error('Failed to delete shout');
-    }
-  };
+    fetchUser();
+  }, [id, router]);
 
   // Show loading state while session is being fetched
-  if (status === 'loading') {
+  if (status === 'loading' || loading) {
     return (
       <Layout>
         <div className="flex items-center justify-center min-h-screen">
@@ -97,27 +59,19 @@ export default function EditUser() {
     );
   }
 
-  useEffect(() => {
-    if (id && !isLoading) {
-      const fetchUser = async () => {
-        try {
-          const response = await axios.get(`/api/internal/users/${id}`);
-          setUserData(response.data);
-        } catch (error) {
-          toast.error('Failed to fetch user data');
-          router.push('/internal');
-        } finally {
-          setLoading(false);
-          setIsLoading(false);
-        }
-      };
-
-      fetchUser();
-    }
-  }, [id, router, isLoading]);
-
   if (!id) {
     return <div>No ID provided</div>;
+  }
+
+  // Show loading state if userData is not yet loaded
+  if (!userData) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-slate-900"></div>
+        </div>
+      </Layout>
+    );
   }
 
   const handleInputChange = (field) => (e) => {
@@ -202,15 +156,59 @@ export default function EditUser() {
     }
   };
 
-  if (loading) {
-    return (
-      <Layout>
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-slate-900"></div>
-        </div>
-      </Layout>
-    );
-  }
+  const handleSendAlert = async () => {
+    if (!userData.alertMessage?.trim()) {
+      toast.error('Please enter an alert message');
+      return;
+    }
+
+    try {
+      await axios.post(`/api/internal/alert/${userData.id}`, {
+        type: userData.alertType || 'warning',
+        message: userData.alertMessage
+      });
+      toast.success('Alert sent successfully');
+      setUserData(prev => ({
+        ...prev,
+        alertMessage: '',
+        alertType: 'warning'
+      }));
+    } catch (error) {
+      toast.error('Failed to send alert');
+    }
+  };
+
+  const handleRemoveLinks = async () => {
+    if (!confirm('Are you sure you want to remove all links from this user\'s bio? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      await axios.post(`/api/internal/moderate/${userData.id}/remove-links`);
+      toast.success('Links removed from bio');
+      // Refresh user data
+      const response = await axios.get(`/api/internal/users/${id}`);
+      setUserData(response.data);
+    } catch (error) {
+      toast.error('Failed to remove links');
+    }
+  };
+
+  const handleDeleteShout = async () => {
+    if (!confirm('Are you sure you want to delete this user\'s shout? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      await axios.post(`/api/internal/moderate/${userData.id}/delete-shout`);
+      toast.success('Shout deleted successfully');
+      // Refresh user data
+      const response = await axios.get(`/api/internal/users/${id}`);
+      setUserData(response.data);
+    } catch (error) {
+      toast.error('Failed to delete shout');
+    }
+  };
 
   return (
     <>
@@ -241,7 +239,7 @@ export default function EditUser() {
                   </label>
                   <input
                     type="text"
-                    value={userData.name || ''}
+                    value={userData?.name || ''}
                     onChange={handleInputChange('name')}
                     className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50"
                   />
@@ -253,7 +251,7 @@ export default function EditUser() {
                   </label>
                   <input
                     type="text"
-                    value={userData.handle || ''}
+                    value={userData?.handle || ''}
                     onChange={handleInputChange('handle')}
                     className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50"
                   />
@@ -264,7 +262,7 @@ export default function EditUser() {
                     Bio
                   </label>
                   <textarea
-                    value={userData.bio || ''}
+                    value={userData?.bio || ''}
                     onChange={handleInputChange('bio')}
                     className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50 min-h-[100px]"
                   />

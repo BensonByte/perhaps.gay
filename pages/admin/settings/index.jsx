@@ -411,7 +411,7 @@ const Settings = () => {
           toast.error('Failed to verify payment. Please contact support.');
         });
     }
-  }, [success, session_id]);
+  }, [success, session_id, editMutation, queryClient, router]);
 
   const editMutation = useMutation(
     async (data) => {
