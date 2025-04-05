@@ -340,39 +340,80 @@ const DangerZone = React.memo(({ handleDeleteUser }) => {
 DangerZone.displayName = 'DangerZone';
 
 const Settings = () => {
-  const { data: currentUser } = useCurrentUser();
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { data: currentUser, isLoading: userLoading } = useCurrentUser();
   const { success, session_id } = router.query;
   const { isMobile } = useMediaQuery();
-  const queryClient = useQueryClient();
-
-  const [formData, setFormData] = useState({
-    username: '',
-    bio: '',
-    image: '',
-    handle: '',
-    pronouns: '',
-  });
-  const [handleError, setHandleError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [isHandleModalOpen, setIsHandleModalOpen] = useState(false);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
+  const [isDowngradeModalOpen, setIsDowngradeModalOpen] = useState(false);
   const [contactInfo, setContactInfo] = useState({
     email: '',
     phone: '',
     location: '',
     website: ''
   });
-  const [isHandleModalOpen, setIsHandleModalOpen] = useState(false);
-  const [isProDowngradeModalOpen, setIsProDowngradeModalOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    username: '',
+    bio: '',
+    pronouns: ''
+  });
 
+  // Define mutations first
+  const editMutation = useMutation({
+    mutationFn: async (data) => {
+      const response = await axios.patch('/api/users/edit', data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['currentUser']);
+      toast.success('Profile updated successfully');
+    },
+    onError: (error) => {
+      console.error('Error updating profile:', error);
+      toast.error(error.response?.data?.error || 'Failed to update profile');
+    }
+  });
+
+  const imageUpdateMutation = useMutation(
+    async (newImage) => {
+      await axios.patch('/api/edit', {
+        image: newImage
+      });
+    },
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries('users');
+        toast.success('Profile picture updated');
+        signalIframe();
+      },
+      onError: () => {
+        toast.error('Failed to update profile picture');
+      },
+    }
+  );
+
+  const deleteMutation = useMutation(
+    async () => {
+      await axios.delete('/api/edit');
+    },
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries('users');
+        router.push('/register');
+      },
+    }
+  );
+
+  // Then define effects that use the mutations
   useEffect(() => {
     if (currentUser) {
       setFormData({
         username: currentUser.name || '',
         bio: currentUser.bio || '',
-        image: currentUser.image || '',
-        handle: currentUser.handle || '',
         pronouns: currentUser.pronouns || '',
       });
     }
@@ -413,51 +454,19 @@ const Settings = () => {
     }
   }, [success, session_id, editMutation, queryClient, router]);
 
-  const editMutation = useMutation(
-    async (data) => {
-      await axios.patch('/api/edit', data);
-    },
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('users');
-        toast.success('Changes applied');
-        signalIframe();
-      },
-      onError: () => {
-        toast.error('An error occurred');
-      },
+  useEffect(() => {
+    if (currentUser?.isPro && !userLoading) {
+      editMutation.mutate(
+        { userId: currentUser.id, data: { isPro: false } },
+        {
+          onSuccess: () => {
+            queryClient.invalidateQueries(['user']);
+            router.push('/admin');
+          },
+        }
+      );
     }
-  );
-
-  const imageUpdateMutation = useMutation(
-    async (newImage) => {
-      await axios.patch('/api/edit', {
-        image: newImage
-      });
-    },
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('users');
-        toast.success('Profile picture updated');
-        signalIframe();
-      },
-      onError: () => {
-        toast.error('Failed to update profile picture');
-      },
-    }
-  );
-
-  const deleteMutation = useMutation(
-    async () => {
-      await axios.delete('/api/edit');
-    },
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries('users');
-        router.push('/register');
-      },
-    }
-  );
+  }, [currentUser, userLoading, editMutation, queryClient, router]);
 
   const handleInputChange = useCallback((field) => (e) => {
     const value = field === 'handle' ? e.target.value.trim() : e.target.value;
@@ -467,28 +476,23 @@ const Settings = () => {
   const handleProfileUpdate = useCallback(async (e) => {
     if (e) e.preventDefault();
     setIsLoading(true);
-    setHandleError('');
     
     try {
       // Clear pronouns if it's a company profile
       const updateData = {
         bio: formData.bio,
         username: formData.username,
-        handle: formData.handle,
         pronouns: currentUser?.isCompany ? '' : formData.pronouns,
       };
 
-      const response = await axios.patch('/api/edit', updateData);
+      await editMutation.mutateAsync(updateData);
       
-      if (response.status === 200) {
-        queryClient.invalidateQueries('users');
-        toast.success('Profile updated successfully');
-      }
+      queryClient.invalidateQueries('users');
+      toast.success('Profile updated successfully');
     } catch (error) {
       if (error.response?.data) {
         const errorType = error.response.data.type;
         const errorMessage = error.response.data.error;
-        setHandleError(errorMessage);
         
         const errorMessages = {
           restricted: 'This handle is reserved for system use',
@@ -550,7 +554,6 @@ const Settings = () => {
 
   const handleConfirmHandleChange = useCallback(async (newHandle) => {
     setIsLoading(true);
-    setHandleError('');
     
     try {
       const response = await axios.patch('/api/edit', {
@@ -566,7 +569,6 @@ const Settings = () => {
       if (error.response?.data) {
         const errorType = error.response.data.type;
         const errorMessage = error.response.data.error;
-        setHandleError(errorMessage);
         
         const errorMessages = {
           restricted: 'This handle is reserved for system use',
@@ -596,20 +598,6 @@ const Settings = () => {
     }
   };
 
-  useEffect(() => {
-    if (currentUser?.isPro && !isLoading) {
-      editMutation.mutate(
-        { userId: currentUser.id, data: { isPro: false } },
-        {
-          onSuccess: () => {
-            queryClient.invalidateQueries(['user']);
-            router.push('/admin');
-          },
-        }
-      );
-    }
-  }, [currentUser, isLoading, editMutation, queryClient, router]);
-
   return (
     <>
       <Head>
@@ -624,7 +612,7 @@ const Settings = () => {
             handleProfileUpdate={handleProfileUpdate}
             handleDeletePfp={handleDeletePfp}
             isLoading={isLoading}
-            handleError={handleError}
+            handleError={''}
             setIsUploadModalOpen={setIsUploadModalOpen}
             currentUser={currentUser}
             setIsHandleModalOpen={setIsHandleModalOpen}
@@ -653,7 +641,7 @@ const Settings = () => {
                     </p>
                   </div>
                   <button
-                    onClick={() => setIsProDowngradeModalOpen(true)}
+                    onClick={() => setIsDowngradeModalOpen(true)}
                     className="px-4 py-2 h-fit rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition-colors"
                   >
                     Downgrade
@@ -692,12 +680,12 @@ const Settings = () => {
         currentHandle={currentUser?.handle}
         onConfirm={handleConfirmHandleChange}
         isLoading={isLoading}
-        handleError={handleError}
+        handleError={''}
       />
 
       <ProDowngradeModal 
-        isOpen={isProDowngradeModalOpen}
-        onClose={() => setIsProDowngradeModalOpen(false)}
+        isOpen={isDowngradeModalOpen}
+        onClose={() => setIsDowngradeModalOpen(false)}
         onConfirm={handleDowngradeConfirm}
       />
     </>

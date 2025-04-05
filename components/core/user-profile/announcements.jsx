@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { BsVolumeFill } from 'react-icons/bs';
+import { BsVolumeUpFill } from 'react-icons/bs';
 
 const Announcements = ({ announcements }) => {
   if (!announcements?.length) return null;
@@ -20,7 +20,7 @@ const Announcements = ({ announcements }) => {
           className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 backdrop-blur-lg rounded-xl p-4 mb-4 border border-white/10"
         >
           <div className="flex items-center gap-3">
-            <BsVolumeFill className="text-purple-500 text-xl" />
+            <BsVolumeUpFill className="text-purple-500 text-xl" />
             <p className="text-gray-200 font-medium">{announcement.content}</p>
           </div>
         </motion.div>

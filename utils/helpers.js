@@ -1,5 +1,5 @@
 import ccTLDs from './constants/ccltds';
-import { SECOND_LEVEL_DOMAINS, SPECIAL_APEX_DOMAINS } from './constants';
+import { SECOND_LEVEL_DOMAINS, SPECIAL_APEX_DOMAINS } from './constants/index';
 import ms from 'ms';
 
 export const getApexDomain = (url) => {
@@ -17,10 +17,10 @@ export const getApexDomain = (url) => {
   if (SPECIAL_APEX_DOMAINS[domain]) return SPECIAL_APEX_DOMAINS[domain];
 
   const parts = domain.split('.');
-  
+
   // If we have less than 2 parts, return the domain as is
   if (parts.length < 2) return domain;
-  
+
   // For domains with more than 2 parts
   if (parts.length > 2) {
     // Check for second-level TLDs only if we have the necessary data
@@ -35,7 +35,7 @@ export const getApexDomain = (url) => {
     // otherwise, it's a subdomain, so we return the last 2 parts
     return parts.slice(-2).join('.');
   }
-  
+
   // if it's a normal domain (e.g. dub.sh), we return the domain
   return domain;
 };
@@ -144,16 +144,14 @@ export const getSocialMediaName = (url) => {
 };
 
 // List of known adult content domains
-const ADULT_CONTENT_DOMAINS = [
-  'onlyfans.com',
-  'pornhub.com',
-  'xnxx.com'
-];
+const ADULT_CONTENT_DOMAINS = ['onlyfans.com', 'pornhub.com', 'xnxx.com'];
 
 export const isAdultContentUrl = (url) => {
   try {
     const domain = new URL(url).hostname.toLowerCase();
-    return ADULT_CONTENT_DOMAINS.some(adultDomain => domain.includes(adultDomain));
+    return ADULT_CONTENT_DOMAINS.some((adultDomain) =>
+      domain.includes(adultDomain)
+    );
   } catch (error) {
     return false;
   }
