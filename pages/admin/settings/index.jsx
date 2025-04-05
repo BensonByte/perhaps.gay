@@ -26,6 +26,23 @@ import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-mo
 import HandleChangeModal from '@/components/shared/modals/handle-change-modal';
 import ProDowngradeModal from '@/components/shared/modals/pro-downgrade-modal';
 
+const COMMON_PRONOUNS = [
+  { value: "he/him", label: "He/Him" },
+  { value: "she/her", label: "She/Her" },
+  { value: "they/them", label: "They/Them" },
+  { value: "prefer_not_to_say", label: "Prefer not to say" }
+];
+
+const ADDITIONAL_PRONOUNS = [
+  { value: "he/they", label: "He/They" },
+  { value: "she/they", label: "She/They" },
+  { value: "he/she", label: "He/She" },
+  { value: "she/he", label: "She/He" },
+  { value: "ze/hir", label: "Ze/Hir" },
+  { value: "ze/zir", label: "Ze/Zir" },
+  { value: "any", label: "Any pronouns" }
+];
+
 // Separate the profile section into its own component file to prevent re-renders
 const ProfileSection = React.memo(({ 
   formData, 
@@ -38,6 +55,59 @@ const ProfileSection = React.memo(({
   currentUser,
   setIsHandleModalOpen
 }) => {
+  const [selectedPronouns, setSelectedPronouns] = useState([]);
+  const [showAllPronouns, setShowAllPronouns] = useState(false);
+
+  useEffect(() => {
+    if (formData.pronouns) {
+      // Handle both array and string formats
+      if (Array.isArray(formData.pronouns)) {
+        setSelectedPronouns(formData.pronouns);
+      } else if (typeof formData.pronouns === 'string') {
+        setSelectedPronouns(formData.pronouns.split('|').filter(Boolean));
+      }
+    } else {
+      setSelectedPronouns([]);
+    }
+  }, [formData.pronouns]);
+
+  const handlePronounChange = (e) => {
+    const value = e.target.value;
+    const isChecked = e.target.checked;
+    
+    setSelectedPronouns(prev => {
+      let newPronouns;
+      if (isChecked) {
+        // If "prefer_not_to_say" is selected, clear other selections
+        if (value === "prefer_not_to_say") {
+          newPronouns = ["prefer_not_to_say"];
+        } else {
+          // If adding a new pronoun and "prefer_not_to_say" was selected, remove it
+          const filtered = prev.filter(p => p !== "prefer_not_to_say");
+          newPronouns = [...filtered, value];
+        }
+      } else {
+        newPronouns = prev.filter(p => p !== value);
+      }
+      
+      // Update the form data with the joined string
+      handleInputChange('pronouns')({ 
+        target: { 
+          value: newPronouns.length > 0 ? newPronouns.join('|') : '' 
+        } 
+      });
+      
+      return newPronouns;
+    });
+  };
+
+  // Function to check if any additional pronouns are selected
+  const hasSelectedAdditionalPronouns = () => {
+    return selectedPronouns.some(pronoun => 
+      ADDITIONAL_PRONOUNS.some(p => p.value === pronoun)
+    );
+  };
+
   return (
     <div className="max-w-[690px] mx-auto my-10">
       <h3 className="text-xl font-semibold mb-4">Profile</h3>
@@ -102,27 +172,55 @@ const ProfileSection = React.memo(({
               </div>
             ) : (
               <>
-                <select
-                  id="pronouns"
-                  value={formData.pronouns}
-                  onChange={handleInputChange('pronouns')}
-                  className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50 text-black focus:border-slate-900"
-                >
-                  <option value="">Select your pronouns</option>
-                  <option value="he/him">He/Him</option>
-                  <option value="she/her">She/Her</option>
-                  <option value="they/them">They/Them</option>
-                  <option value="he/they">He/They</option>
-                  <option value="she/they">She/They</option>
-                  <option value="he/she">He/She</option>
-                  <option value="she/he">She/He</option>
-                  <option value="ze/hir">Ze/Hir</option>
-                  <option value="ze/zir">Ze/Zir</option>
-                  <option value="any">Any pronouns</option>
-                  <option value="prefer_not_to_say">Prefer not to say</option>
-                </select>
+                <div className="space-y-2 border-2 rounded-lg bg-gray-50 p-4">
+                  {/* Common pronouns */}
+                  {COMMON_PRONOUNS.map((option) => (
+                    <div key={option.value} className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id={`pronoun-${option.value}`}
+                        value={option.value}
+                        checked={selectedPronouns.includes(option.value)}
+                        onChange={handlePronounChange}
+                        className="h-4 w-4 text-slate-900 rounded border-gray-300 focus:ring-slate-900"
+                      />
+                      <label htmlFor={`pronoun-${option.value}`} className="ml-2 text-sm text-gray-700">
+                        {option.label}
+                      </label>
+                    </div>
+                  ))}
+
+                  {/* Show more/less button */}
+                  {(showAllPronouns || hasSelectedAdditionalPronouns()) && (
+                    <div className="mt-2 pt-2 border-t border-gray-200">
+                      {ADDITIONAL_PRONOUNS.map((option) => (
+                        <div key={option.value} className="flex items-center mt-2">
+                          <input
+                            type="checkbox"
+                            id={`pronoun-${option.value}`}
+                            value={option.value}
+                            checked={selectedPronouns.includes(option.value)}
+                            onChange={handlePronounChange}
+                            className="h-4 w-4 text-slate-900 rounded border-gray-300 focus:ring-slate-900"
+                          />
+                          <label htmlFor={`pronoun-${option.value}`} className="ml-2 text-sm text-gray-700">
+                            {option.label}
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAllPronouns(!showAllPronouns)}
+                    className="mt-2 text-sm text-slate-600 hover:text-slate-900 underline"
+                  >
+                    {showAllPronouns ? "Show less options" : "Show more options"}
+                  </button>
+                </div>
                 <p className="text-sm text-gray-500">
-                  Select your preferred pronouns to display on your profile.
+                  Select one or more pronouns to display on your profile. Selecting "Prefer not to say" will clear other selections.
                 </p>
               </>
             )}
@@ -387,7 +485,7 @@ const Settings = () => {
   const [formData, setFormData] = useState({
     name: '',
     bio: '',
-    pronouns: '',
+    pronouns: [],
     redirectUrl: ''
   });
 
@@ -443,7 +541,7 @@ const Settings = () => {
       setFormData({
         name: currentUser.name || '',
         bio: currentUser.bio || '',
-        pronouns: currentUser.pronouns || '',
+        pronouns: currentUser.pronouns || [],
         redirectUrl: currentUser.redirectUrl || ''
       });
     }
@@ -503,7 +601,7 @@ const Settings = () => {
       const updateData = {
         username: formData.name,
         bio: formData.bio,
-        pronouns: currentUser?.isCompany ? '' : formData.pronouns,
+        pronouns: currentUser?.isCompany ? [] : formData.pronouns,
         redirectUrl: formData.redirectUrl
       };
 

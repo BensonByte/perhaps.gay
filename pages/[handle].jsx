@@ -384,7 +384,9 @@ const ProfilePage = () => {
                   className="text-lg mb-2"
                   style={{ color: `${theme.palette[2]}99` }}
                 >
-                  {fetchedUser.pronouns}
+                  {Array.isArray(fetchedUser.pronouns) 
+                    ? fetchedUser.pronouns.join(' • ')
+                    : fetchedUser.pronouns.split('|').join(' • ')}
                 </motion.p>
               )}
               

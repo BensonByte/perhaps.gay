@@ -321,7 +321,7 @@ const Customize = () => {
                         <p className="text-sm text-red-500">{musicUrlError}</p>
                       )}
                       <p className="text-sm text-gray-500">
-                        Paste a YouTube video URL here. The audio will autoplay when someone visits your profile.
+                        Paste a YouTube video URL here.
                       </p>
                     </div>
                     <div className="flex justify-between items-center">
