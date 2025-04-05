@@ -350,6 +350,7 @@ const Settings = () => {
   const [isHandleModalOpen, setIsHandleModalOpen] = useState(false);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   const [isDowngradeModalOpen, setIsDowngradeModalOpen] = useState(false);
+  const [hasProcessedPayment, setHasProcessedPayment] = useState(false);
   const [contactInfo, setContactInfo] = useState({
     email: '',
     phone: '',
@@ -365,7 +366,7 @@ const Settings = () => {
   // Define mutations first
   const editMutation = useMutation({
     mutationFn: async (data) => {
-      const response = await axios.patch('/api/users/edit', data);
+      const response = await axios.patch('/api/edit', data);
       return response.data;
     },
     onSuccess: () => {
@@ -408,7 +409,7 @@ const Settings = () => {
     }
   );
 
-  // Then define effects that use the mutations
+  // Initialize form data when user data is loaded
   useEffect(() => {
     if (currentUser) {
       setFormData({
@@ -435,8 +436,10 @@ const Settings = () => {
     }
   }, [currentUser]);
 
+  // Handle payment verification only once
   useEffect(() => {
-    if (success && session_id) {
+    if (success && session_id && !hasProcessedPayment && currentUser?.id) {
+      setHasProcessedPayment(true);
       axios.post('/api/verify-payment', { sessionId: session_id })
         .then(async () => {
           await editMutation.mutateAsync({
@@ -445,28 +448,13 @@ const Settings = () => {
           });
           toast.success('PRO status activated! 🎉');
           router.replace('/admin/settings', undefined, { shallow: true });
-          queryClient.invalidateQueries('users');
         })
         .catch((error) => {
           console.error('Error verifying payment:', error);
           toast.error('Failed to verify payment. Please contact support.');
         });
     }
-  }, [success, session_id, editMutation, queryClient, router]);
-
-  useEffect(() => {
-    if (currentUser?.isPro && !userLoading) {
-      editMutation.mutate(
-        { userId: currentUser.id, data: { isPro: false } },
-        {
-          onSuccess: () => {
-            queryClient.invalidateQueries(['user']);
-            router.push('/admin');
-          },
-        }
-      );
-    }
-  }, [currentUser, userLoading, editMutation, queryClient, router]);
+  }, [success, session_id, hasProcessedPayment, editMutation, router, currentUser?.id]);
 
   const handleInputChange = useCallback((field) => (e) => {
     const value = field === 'handle' ? e.target.value.trim() : e.target.value;
@@ -475,40 +463,28 @@ const Settings = () => {
 
   const handleProfileUpdate = useCallback(async (e) => {
     if (e) e.preventDefault();
+    if (!currentUser?.id) {
+      toast.error('No user found');
+      return;
+    }
+
     setIsLoading(true);
     
     try {
-      // Clear pronouns if it's a company profile
       const updateData = {
+        name: formData.username,
         bio: formData.bio,
-        username: formData.username,
         pronouns: currentUser?.isCompany ? '' : formData.pronouns,
       };
 
       await editMutation.mutateAsync(updateData);
-      
-      queryClient.invalidateQueries('users');
-      toast.success('Profile updated successfully');
     } catch (error) {
-      if (error.response?.data) {
-        const errorType = error.response.data.type;
-        const errorMessage = error.response.data.error;
-        
-        const errorMessages = {
-          restricted: 'This handle is reserved for system use',
-          trademark: 'This handle is a registered trademark',
-          premium: 'This handle is reserved for verified figures',
-          taken: 'This handle is already taken'
-        };
-        
-        toast.error(errorMessages[errorType] || errorMessage || 'Failed to update settings');
-      } else {
-        toast.error('Failed to update settings');
-      }
+      console.error('Error updating profile:', error);
+      toast.error('Failed to update profile');
     } finally {
       setIsLoading(false);
     }
-  }, [formData, queryClient, currentUser]);
+  }, [formData, currentUser, editMutation]);
 
   const handleImageUpdate = useCallback(async (newImage) => {
     try {
@@ -587,14 +563,24 @@ const Settings = () => {
   }, [queryClient]);
 
   const handleDowngradeConfirm = async () => {
+    if (!currentUser?.id) {
+      toast.error('No user found');
+      return;
+    }
+
     try {
+      setIsLoading(true);
       await editMutation.mutateAsync({ 
         isPro: false,
         hasPurchasedPro: false 
       });
       toast.success('Successfully downgraded to free plan');
+      setIsDowngradeModalOpen(false);
+      router.push('/admin');
     } catch (error) {
       toast.error('Failed to downgrade plan');
+    } finally {
+      setIsLoading(false);
     }
   };
 

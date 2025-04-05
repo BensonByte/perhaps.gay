@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from './auth/[...nextauth]';
 
 const PRICE_ID = process.env.STRIPE_PRICE_ID;
+const PRICE_AMOUNT = 499; // $4.99 in cents
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -23,16 +24,37 @@ export default async function handler(req, res) {
       process.env.NEXT_PUBLIC_APP_URL ||
       'http://localhost:3000';
 
+    // Prepare line items based on whether we have a price ID
+    let line_items;
+    if (PRICE_ID) {
+      line_items = [
+        {
+          price: PRICE_ID,
+          quantity: 1,
+        },
+      ];
+    } else {
+      // Fallback to price_data if no PRICE_ID is set
+      line_items = [
+        {
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: 'Perhaps.Gay PRO',
+              description: 'Unlock premium features and customization options',
+            },
+            unit_amount: PRICE_AMOUNT,
+          },
+          quantity: 1,
+        },
+      ];
+    }
+
     // Create Stripe checkout session
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: 'payment',
       payment_method_types: ['card'],
-      line_items: [
-        {
-          price: PRICE_ID, // Use the predefined price ID
-          quantity: 1,
-        },
-      ],
+      line_items,
       success_url: `${origin}/onboarding/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/onboarding/upgrade?canceled=true`,
       customer_email: session.user.email,
