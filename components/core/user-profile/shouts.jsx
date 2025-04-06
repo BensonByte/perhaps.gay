@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
 import { BsTrash, BsHeart, BsHeartFill, BsPencil, BsFlag } from 'react-icons/bs';
@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import CustomAlert from '@/components/shared/alerts/custom-alert';
 import ReportShoutAlert from '@/components/shared/alerts/report-shout-alert';
 import { useState } from 'react';
+import { X } from 'lucide-react';
 
 // Function to extract imgur URLs from text
 const extractImgurUrls = (text) => {
@@ -42,6 +43,7 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
   const [editingShout, setEditingShout] = useState(null);
   const [editContent, setEditContent] = useState('');
   const [visibleShouts, setVisibleShouts] = useState(1);
+  const [selectedImage, setSelectedImage] = useState(null);
 
   const handleViewMore = () => {
     setVisibleShouts(prev => prev + 2);
@@ -335,12 +337,24 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
                 
                 {/* Display imgur images if present */}
                 {extractImgurUrls(shout.content).map((url, index) => (
-                  <div key={index} className="mt-2 rounded-lg overflow-hidden">
+                  <div key={index} className="mt-2 rounded-lg overflow-hidden relative group">
                     <img
                       src={getImgurImageUrl(url)}
                       alt="Attached image"
-                      className="w-full h-auto object-cover max-h-96 rounded-lg"
+                      className="w-full h-auto object-cover max-h-96 rounded-lg cursor-pointer"
+                      onClick={() => setSelectedImage(url)}
                     />
+                    <div className="absolute bottom-2 right-2">
+                      <button
+                        onClick={() => setSelectedImage(url)}
+                        className="px-3 py-1.5 bg-black/75 text-white text-sm rounded-lg flex items-center gap-1.5 hover:bg-black/90 transition-colors"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M15 3h6v6M14 10l7-7m-7 4v3h3m-8-3V4H4v16h16v-7h-3" />
+                        </svg>
+                        View Full Image
+                      </button>
+                    </div>
                   </div>
                 ))}
               </>
@@ -398,6 +412,42 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
         shoutContent={shoutToReport?.content}
         shoutUser={shoutToReport?.user?.handle}
       />
+
+      {/* Image Modal */}
+      <AnimatePresence>
+        {selectedImage && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/80 z-50"
+              onClick={() => setSelectedImage(null)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="fixed inset-4 z-50 flex items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="relative max-w-5xl w-full h-full flex items-center justify-center">
+                <button
+                  onClick={() => setSelectedImage(null)}
+                  className="absolute top-2 right-2 p-2 rounded-full bg-black/50 text-white hover:bg-black/75 transition-colors"
+                >
+                  <X size={24} />
+                </button>
+                <img
+                  src={getImgurImageUrl(selectedImage)}
+                  alt="Full size image"
+                  className="max-w-full max-h-full object-contain"
+                />
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
