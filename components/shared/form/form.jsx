@@ -7,6 +7,7 @@ import GitHubIcon from '@/components/utils/github-icon';
 import { useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { Mail } from 'lucide-react';
+import { trackEvent } from '@/lib/posthog';
 
 export default function Form({ type }) {
   const [isLoading, setIsLoading] = useState(false);
@@ -43,8 +44,10 @@ export default function Form({ type }) {
             },
           }
         );
+        trackEvent('signin_error', { provider: 'email', error });
       } else {
         toast.error(error);
+        trackEvent('signin_error', { error });
       }
     }
   }, [searchParams]);
@@ -54,10 +57,13 @@ export default function Form({ type }) {
     setIsLoading(true);
     setProvider(providerName);
 
+    trackEvent('signin_attempt', { provider: providerName });
+
     if (providerName === 'email') {
       if (!email) {
         toast.error('Please enter your email address');
         setIsLoading(false);
+        trackEvent('signin_validation_error', { error: 'missing_email' });
         return;
       }
       signIn('email', {

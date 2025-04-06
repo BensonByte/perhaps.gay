@@ -8,6 +8,7 @@ import { Provider } from 'react-wrap-balancer';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Analytics } from '@vercel/analytics/react';
+import PostHogProvider from '@/components/providers/posthog-provider';
 
 export default function App({ Component, pageProps }) {
   const router = useRouter();
@@ -58,9 +59,11 @@ export default function App({ Component, pageProps }) {
       <QueryClientProvider client={queryClient}>
         <Toaster toastOptions={{ duration: 2500 }} position="bottom-center" />
         <SessionProvider session={pageProps.session}>
-          <Provider>
-            <Component {...pageProps} />
-          </Provider>
+          <PostHogProvider>
+            <Provider>
+              <Component {...pageProps} />
+            </Provider>
+          </PostHogProvider>
         </SessionProvider>
         <ReactQueryDevtools initialIsOpen={false} />
       </QueryClientProvider>
