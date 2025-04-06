@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
-import { BsTrash, BsHeart, BsHeartFill, BsPencil } from 'react-icons/bs';
+import { BsTrash, BsHeart, BsHeartFill, BsPencil, BsFlag } from 'react-icons/bs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import CustomAlert from '@/components/shared/alerts/custom-alert';
+import ReportShoutAlert from '@/components/shared/alerts/report-shout-alert';
 import { useState } from 'react';
 
 // Function to extract imgur URLs from text
@@ -35,7 +36,9 @@ const removeImgurUrls = (text) => {
 const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }) => {
   const queryClient = useQueryClient();
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
+  const [showReportAlert, setShowReportAlert] = useState(false);
   const [shoutToDelete, setShoutToDelete] = useState(null);
+  const [shoutToReport, setShoutToReport] = useState(null);
   const [editingShout, setEditingShout] = useState(null);
   const [editContent, setEditContent] = useState('');
   const [visibleShouts, setVisibleShouts] = useState(1);
@@ -122,6 +125,21 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
     }
   });
 
+  const reportMutation = useMutation({
+    mutationFn: async ({ shoutId, reason }) => {
+      const response = await axios.post(`/api/shouts/${shoutId}/report`, { reason });
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success('Report submitted successfully');
+      setShoutToReport(null);
+    },
+    onError: (error) => {
+      console.error('Report error:', error);
+      toast.error('Failed to submit report');
+    }
+  });
+
   const handleDelete = (shout) => {
     setShoutToDelete(shout);
     setShowDeleteAlert(true);
@@ -144,6 +162,15 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
   const handleLike = (shout) => {
     const action = shout.hasLiked ? 'unlike' : 'like';
     likeMutation.mutate({ id: shout.id, action });
+  };
+
+  const handleReport = (shout) => {
+    setShoutToReport(shout);
+    setShowReportAlert(true);
+  };
+
+  const handleSubmitReport = async (shoutId, reason) => {
+    await reportMutation.mutateAsync({ shoutId, reason });
   };
 
   const confirmDelete = () => {
@@ -225,26 +252,38 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
               </div>
             </div>
             
-            {isOwner && (
-              <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
+              {!isOwner && (
                 <button
-                  onClick={() => handleEdit(shout)}
+                  onClick={() => handleReport(shout)}
                   className="p-2 rounded-lg transition-colors hover:bg-black/5"
                   style={{ color: `${theme.palette[2]}99` }}
-                  aria-label="Edit shout"
+                  aria-label="Report shout"
                 >
-                  <BsPencil className="w-4 h-4" />
+                  <BsFlag className="w-4 h-4" />
                 </button>
-                <button
-                  onClick={() => handleDelete(shout)}
-                  className="p-2 rounded-lg transition-colors hover:bg-black/5"
-                  style={{ color: `${theme.palette[2]}99` }}
-                  aria-label="Delete shout"
-                >
-                  <BsTrash className="w-4 h-4" />
-                </button>
-              </div>
-            )}
+              )}
+              {isOwner && (
+                <>
+                  <button
+                    onClick={() => handleEdit(shout)}
+                    className="p-2 rounded-lg transition-colors hover:bg-black/5"
+                    style={{ color: `${theme.palette[2]}99` }}
+                    aria-label="Edit shout"
+                  >
+                    <BsPencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(shout)}
+                    className="p-2 rounded-lg transition-colors hover:bg-black/5"
+                    style={{ color: `${theme.palette[2]}99` }}
+                    aria-label="Delete shout"
+                  >
+                    <BsTrash className="w-4 h-4" />
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="px-4 pb-4">
@@ -347,6 +386,17 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
         onConfirm={confirmDelete}
         title="Delete Shout"
         description="Are you sure you want to delete this shout? This action cannot be undone."
+      />
+
+      <ReportShoutAlert
+        isOpen={showReportAlert}
+        onClose={() => {
+          setShowReportAlert(false);
+          setShoutToReport(null);
+        }}
+        shoutId={shoutToReport?.id}
+        shoutContent={shoutToReport?.content}
+        shoutUser={shoutToReport?.user?.handle}
       />
     </div>
   );
