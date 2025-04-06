@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 import { TinyLoader } from '@/components/utils/tiny-loader';
@@ -6,6 +6,50 @@ import { useRouter } from 'next/router';
 import Balancer from 'react-wrap-balancer';
 import { motion } from 'framer-motion';
 import { AlertTriangle } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import confetti from 'canvas-confetti';
+
+const fireConfetti = () => {
+  const count = 200;
+  const defaults = {
+    origin: { y: 0.7 }
+  };
+
+  function fire(particleRatio, opts) {
+    confetti({
+      ...defaults,
+      ...opts,
+      particleCount: Math.floor(count * particleRatio)
+    });
+  }
+
+  fire(0.25, {
+    spread: 26,
+    startVelocity: 55,
+  });
+
+  fire(0.2, {
+    spread: 60,
+  });
+
+  fire(0.35, {
+    spread: 100,
+    decay: 0.91,
+    scalar: 0.8
+  });
+
+  fire(0.1, {
+    spread: 120,
+    startVelocity: 25,
+    decay: 0.92,
+    scalar: 1.2
+  });
+
+  fire(0.1, {
+    spread: 120,
+    startVelocity: 45,
+  });
+};
 
 const AppealsPage = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -14,6 +58,27 @@ const AppealsPage = () => {
   const [reason, setReason] = useState('');
   const [additionalInfo, setAdditionalInfo] = useState('');
   const router = useRouter();
+  const { data: session } = useSession();
+
+  // Auto-fill user details if available
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      if (session?.user?.email) {
+        setEmail(session.user.email);
+        
+        try {
+          const response = await axios.get('/api/current');
+          if (response.data) {
+            setHandle(response.data.handle || '');
+          }
+        } catch (error) {
+          console.error('Error fetching user details:', error);
+        }
+      }
+    };
+
+    fetchUserDetails();
+  }, [session]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -25,10 +90,25 @@ const AppealsPage = () => {
         reason,
         additionalInfo
       });
+      
+      // Show success animations and messages
+      fireConfetti();
       toast.success('Appeal submitted successfully');
-      router.push('/');
+      
+      // Clear form
+      setReason('');
+      setAdditionalInfo('');
+      
+      // Redirect after a delay
+      setTimeout(() => {
+        router.push('/');
+      }, 2000);
     } catch (error) {
-      toast.error('Failed to submit appeal');
+      console.error('Appeal submission error:', error);
+      const errorMessage = error.response?.data?.rateLimitReached
+        ? 'You\'ve reached the maximum number of submissions. Please try again later.'
+        : error.response?.data?.error || 'Failed to submit appeal. Please try again.';
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -65,6 +145,14 @@ const AppealsPage = () => {
             >
               <Balancer>Account Appeal</Balancer>
             </motion.h2>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.3 }}
+              className="mt-2 text-gray-600"
+            >
+              <Balancer>Please provide details about why your account should be unsuspended. We'll review your appeal as soon as possible.</Balancer>
+            </motion.p>
           </motion.div>
 
           <div className="mt-4">
@@ -85,6 +173,7 @@ const AppealsPage = () => {
                     required
                     className="block w-full rounded-md border border-gray-400 px-3 py-2 ring-offset-gray-200 focus-visible:ring-1 sm:text-sm focus:outline-none focus-visible:ring-offset-2 sm:leading-6 transition-all duration-200 hover:border-gray-500"
                     placeholder="Enter your email address"
+                    disabled={!!session?.user?.email}
                   />
                 </motion.div>
 
@@ -103,6 +192,7 @@ const AppealsPage = () => {
                     required
                     className="block w-full rounded-md border border-gray-400 px-3 py-2 ring-offset-gray-200 focus-visible:ring-1 sm:text-sm focus:outline-none focus-visible:ring-offset-2 sm:leading-6 transition-all duration-200 hover:border-gray-500"
                     placeholder="Enter your Links handle"
+                    disabled={!!handle && !!session?.user?.email}
                   />
                 </motion.div>
 

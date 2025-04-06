@@ -25,6 +25,7 @@ import PromoBanner from '@/components/core/user-profile/promo-banner';
 import { STAFF_HANDLES, PARTNER_HANDLES, EARLY_SUPPORTER_HANDLES, VERIFIED_HANDLES } from '@/utils/constants';
 import CustomAlert from '@/components/shared/alerts/custom-alert';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
+import ReportAlert from '@/components/shared/alerts/report-alert';
 
 // Fetch functions
 const fetchUser = async (handle) => {
@@ -757,7 +758,7 @@ const ProfilePage = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5 }}
-              className="text-center mt-12 pb-8"
+              className="text-center mt-12 pb-8 flex flex-col items-center gap-4"
             >
               <a
                 href="https://vibez.lol"
@@ -770,6 +771,22 @@ const ProfilePage = () => {
                 }}
               >
               </a>
+              <AlertDialog.Root>
+                <AlertDialog.Trigger asChild>
+                  <button
+                    className="text-sm py-2 px-4 rounded-lg transition-all duration-200 hover:opacity-80"
+                    style={{ 
+                      backgroundColor: `${theme.palette[2]}15`,
+                      color: theme.palette[2],
+                      border: `1px solid ${theme.palette[2]}20`,
+                      fontFamily: fetchedUser.bodyFont || 'Inter'
+                    }}
+                  >
+                    Report Profile
+                  </button>
+                </AlertDialog.Trigger>
+                <ReportAlert handle={fetchedUser.handle} />
+              </AlertDialog.Root>
             </motion.footer>
           </div>
         </div>

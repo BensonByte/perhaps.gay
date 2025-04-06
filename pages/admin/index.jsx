@@ -25,7 +25,7 @@ const Admin = () => {
   }, [currentUser?.isSuspended]);
 
   const handleAppeal = () => {
-    router.push('/appeal');
+    router.push('/appeals');
   };
 
   return (
