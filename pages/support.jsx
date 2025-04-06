@@ -55,11 +55,17 @@ const SupportPage = () => {
   const router = useRouter();
   const { data: session } = useSession();
   const [isLoading, setIsLoading] = useState(false);
+  const [domain, setDomain] = useState('');
   const [formData, setFormData] = useState({
     email: '',
     subject: '',
     message: ''
   });
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
 
   // Handle URL parameters and session email for prefilling
   useEffect(() => {
@@ -134,7 +140,7 @@ const SupportPage = () => {
   return (
     <>
       <Head>
-        <title>Contact Support - Links</title>
+        <title>{domain} | Support</title>
         <meta name="description" content="Get help with your Links account" />
       </Head>
 

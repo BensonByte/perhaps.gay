@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { AlertTriangle } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import confetti from 'canvas-confetti';
+import Head from 'next/head';
 
 const fireConfetti = () => {
   const count = 200;
@@ -57,8 +58,14 @@ const AppealsPage = () => {
   const [handle, setHandle] = useState('');
   const [reason, setReason] = useState('');
   const [additionalInfo, setAdditionalInfo] = useState('');
+  const [domain, setDomain] = useState('');
   const router = useRouter();
   const { data: session } = useSession();
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
 
   // Auto-fill user details if available
   useEffect(() => {
@@ -116,6 +123,9 @@ const AppealsPage = () => {
 
   return (
     <div className="relative min-h-screen">
+      <Head>
+        <title>{domain} | Account Appeal</title>
+      </Head>
       <div
         className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center 
               [mask-image:linear-gradient(180deg,rgba(255,255,255,0))] bg-repeat"

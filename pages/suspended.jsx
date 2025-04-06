@@ -2,15 +2,22 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { useState, useEffect } from 'react';
 
 export default function SuspendedPage() {
   const router = useRouter();
   const { handle } = router.query;
+  const [domain, setDomain] = useState('');
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
 
   return (
     <>
       <Head>
-        <title>Account Suspended | vibez.lol</title>
+        <title>{domain} | Account Suspended</title>
       </Head>
 
       <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">

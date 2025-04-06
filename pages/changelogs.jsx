@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import Head from 'next/head';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
 // Changelog data structure
 const CHANGELOGS = [
@@ -55,10 +56,17 @@ const getTypeStyles = (type) => {
 };
 
 export default function Changelogs() {
+  const [domain, setDomain] = useState('');
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
+
   return (
     <>
       <Head>
-        <title>Changelogs | Perhaps Links</title>
+        <title>{domain} | Changelogs</title>
         <meta name="description" content="Latest updates and improvements to Perhaps Links" />
       </Head>
 
