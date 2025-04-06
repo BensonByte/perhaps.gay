@@ -631,6 +631,43 @@ const ProfilePage = () => {
               </motion.div>
             )}
 
+            {/* Featured Links */}
+            {links?.filter(link => !link.isSocial && !link.archived).length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="mb-8"
+              >
+                <h2 
+                  className="text-2xl font-bold mb-4"
+                  style={{ 
+                    color: theme.palette[2],
+                    fontFamily: user.headingFont || 'Inter'
+                  }}
+                >
+                  Links
+                </h2>
+                <div className="grid gap-4">
+                  {links
+                    .filter(link => !link.isSocial && !link.archived)
+                    .map((link) => (
+                      <LinkCard
+                        key={link.id}
+                        title={link.title}
+                        url={link.url}
+                        theme={theme}
+                        buttonStyle={buttonStyle}
+                        isFeatured={link.isFeatured}
+                        registerClicks={() => handleRegisterClick(link.id)}
+                        headingFont={user.headingFont}
+                        bodyFont={user.bodyFont}
+                      />
+                    ))}
+                </div>
+              </motion.div>
+            )}
+
             {/* Contact Information Section */}
             {user?.contactInfo && (user.contactInfo.email || user.contactInfo.phone || user.contactInfo.location || user.contactInfo.website) && (
               <motion.div
@@ -654,59 +691,6 @@ const ProfilePage = () => {
                   headingFont={user.headingFont}
                   bodyFont={user.bodyFont}
                 />
-              </motion.div>
-            )}
-
-            {/* Featured Links */}
-            {featuredLinks?.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="mb-8"
-              >
-                <h2 
-                  className="text-2xl font-bold mb-4"
-                  style={{ 
-                    color: theme.palette[2],
-                    fontFamily: user.headingFont || 'Inter'
-                  }}
-                >
-                  Featured
-                </h2>
-                {featuredLinks.map((link, index) => (
-                  <LinkCard
-                    key={link.id}
-                    {...link}
-                    buttonStyle={buttonStyle}
-                    theme={theme}
-                    registerClicks={() => handleRegisterClick(link.id)}
-                    index={index}
-                    isFeatured={true}
-                    headingFont={user.headingFont}
-                  />
-                ))}
-              </motion.div>
-            )}
-
-            {/* Regular Links */}
-            {regularLinks?.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-              >
-                {regularLinks.map((link, index) => (
-                  <LinkCard
-                    key={link.id}
-                    {...link}
-                    buttonStyle={buttonStyle}
-                    theme={theme}
-                    registerClicks={() => handleRegisterClick(link.id)}
-                    index={index}
-                    headingFont={user.headingFont}
-                  />
-                ))}
               </motion.div>
             )}
 

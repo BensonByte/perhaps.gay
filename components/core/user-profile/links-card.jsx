@@ -150,22 +150,22 @@ const LinkCard = ({ url, title, buttonStyle, theme, registerClicks, index, isFea
   const style = {
     background: isTransparent 
       ? 'transparent' 
-      : isGlass 
-        ? 'rgba(255, 255, 255, 0.1)'
-        : isGradient
-          ? buttonStyle?.includes('gradient-blue')
-            ? 'linear-gradient(135deg, #60A5FA, #2563EB)'
-            : buttonStyle?.includes('gradient-purple')
-              ? 'linear-gradient(135deg, #A855F7, #7C3AED)'
-              : 'linear-gradient(135deg, #F97316, #EC4899)'
-          : theme?.secondary || 'rgba(31, 41, 55, 0.4)',
+      : isGradient
+        ? buttonStyle?.includes('gradient-blue')
+          ? 'linear-gradient(135deg, #60A5FA, #2563EB)'
+          : buttonStyle?.includes('gradient-purple')
+            ? 'linear-gradient(135deg, #A855F7, #7C3AED)'
+            : 'linear-gradient(135deg, #F97316, #EC4899)'
+        : isGlass
+          ? `${theme?.palette[1]}CC`  // Using the theme color with 80% opacity for glass effect
+          : theme?.palette[1] || 'rgba(31, 41, 55, 0.4)',
     border: isGlass 
-      ? '1px solid rgba(255, 255, 255, 0.2)'
+      ? `1px solid ${theme?.palette[2]}20`
       : isNeon
         ? 'none'
-        : `1.5px solid ${theme?.neutral || 'rgba(255, 255, 255, 0.1)'}`,
+        : `1.5px solid ${theme?.palette[2]}20`,
     boxShadow: hasShadowProp 
-      ? `5px 5px 0 0 ${theme?.neutral || 'rgba(255, 255, 255, 0.1)'}`
+      ? `5px 5px 0 0 ${theme?.palette[2]}20`
       : isNeon
         ? '0 0 15px rgba(59, 130, 246, 0.5)'
         : isFeatured
@@ -249,7 +249,7 @@ const LinkCard = ({ url, title, buttonStyle, theme, registerClicks, index, isFea
         </div>
         <div className="flex-grow">
           <h3 
-            style={{ color: theme?.accent || '#FFFFFF', fontFamily: headingFont || 'Inter' }}
+            style={{ color: theme?.palette[2] || '#FFFFFF', fontFamily: headingFont || 'Inter' }}
             className="text-lg font-semibold"
           >
             {title}
