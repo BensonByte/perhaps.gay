@@ -1,106 +1,73 @@
 import { db } from '@/lib/db';
-import serverAuth from '@/lib/serverAuth';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '../../auth/[...nextauth]';
 
 export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ message: 'Method not allowed' });
+  }
+
   try {
-    if (req.method !== 'POST') {
-      return res.status(405).end();
+    const session = await getServerSession(req, res, authOptions);
+
+    if (!session?.user?.id) {
+      return res.status(401).json({ message: 'Unauthorized' });
     }
 
-    const { currentUser } = await serverAuth(req, res);
     const { id } = req.query;
     const { action } = req.body;
 
-    if (!id || !action || !['like', 'unlike'].includes(action)) {
-      return res.status(400).json({ error: 'Invalid request' });
+    if (!id || !action || (action !== 'like' && action !== 'unlike')) {
+      return res.status(400).json({ message: 'Invalid request' });
     }
 
     const shout = await db.shout.findUnique({
       where: { id },
+      include: {
+        likedBy: {
+          where: { userId: session.user.id },
+        },
+      },
     });
 
     if (!shout) {
-      return res.status(404).json({ error: 'Shout not found' });
+      return res.status(404).json({ message: 'Shout not found' });
     }
 
-    if (action === 'like') {
-      // Check if already liked
-      const existingLike = await db.shoutLike.findFirst({
-        where: {
-          userId: currentUser.id,
+    if (action === 'like' && shout.likedBy.length === 0) {
+      await db.shoutLike.create({
+        data: {
+          userId: session.user.id,
           shoutId: id,
         },
       });
-
-      if (existingLike) {
-        return res.status(400).json({ error: 'Already liked' });
-      }
-
-      // Create like and increment count
-      await db.$transaction([
-        db.shoutLike.create({
-          data: {
-            userId: currentUser.id,
+    } else if (action === 'unlike' && shout.likedBy.length > 0) {
+      await db.shoutLike.delete({
+        where: {
+          userId_shoutId: {
+            userId: session.user.id,
             shoutId: id,
           },
-        }),
-        db.shout.update({
-          where: { id },
-          data: { likes: { increment: 1 } },
-        }),
-      ]);
-    } else {
-      // Check if like exists
-      const existingLike = await db.shoutLike.findFirst({
-        where: {
-          userId: currentUser.id,
-          shoutId: id,
         },
       });
-
-      if (!existingLike) {
-        return res.status(400).json({ error: 'Not liked yet' });
-      }
-
-      // Remove like and decrement count
-      await db.$transaction([
-        db.shoutLike.delete({
-          where: { id: existingLike.id },
-        }),
-        db.shout.update({
-          where: { id },
-          data: { likes: { decrement: 1 } },
-        }),
-      ]);
     }
 
-    // Return updated shout with like status
+    // Get updated like count
     const updatedShout = await db.shout.findUnique({
       where: { id },
       include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            image: true,
-            handle: true,
-            headingFont: true,
-            bodyFont: true,
-            profilePictureShape: true,
-          },
-        },
-        likedBy: {
-          where: { userId: currentUser.id },
+        _count: {
+          select: { likedBy: true },
         },
       },
     });
 
     return res.status(200).json({
-      ...updatedShout,
-      hasLiked: updatedShout.likedBy.length > 0,
+      likes: updatedShout._count.likedBy,
+      hasLiked: action === 'like',
     });
   } catch (error) {
-    console.error('Like API Error:', error);
-    return res.status(500).json({ error: 'Internal server error' });
+    console.error('Like error:', error);
+    return res.status(500).json({ message: 'Something went wrong' });
   }
 }

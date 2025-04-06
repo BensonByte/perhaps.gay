@@ -63,39 +63,39 @@ const ProfilePage = () => {
     setMounted(true);
   }, []);
 
-  // Get user data using the existing useUser hook
-  const { data: fetchedUser, isLoading } = useQuery({
-    queryKey: ['users', handle],
-    queryFn: async () => {
-      try {
-        const response = await axios.get(`/api/users/${handle}`);
-        console.log('User data:', response.data); // Debug log
-        return response.data;
-      } catch (error) {
-        if (error.response?.status === 404) {
-          return null;
-        }
-        throw error;
-      }
+  const { data: user, isLoading: isLoadingUser } = useQuery(
+    ['user', handle],
+    async () => {
+      const response = await axios.get(`/api/users/${handle}`);
+      return response.data;
     },
-    enabled: !!handle,
-  });
+    {
+      enabled: !!handle,
+      staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+      refetchOnWindowFocus: false
+    }
+  );
+
+  // Use the data from the consolidated request
+  const links = user?.links || [];
+  const socialLinks = user?.socialLinks || [];
+  const shouts = user?.shouts || [];
 
   // Show redirect warning if user has a redirectUrl set
   useEffect(() => {
-    if (fetchedUser?.redirectUrl) {
+    if (user?.redirectUrl) {
       setShowRedirectWarning(true);
     } else {
       setShowRedirectWarning(false);
     }
-  }, [fetchedUser]);
+  }, [user]);
 
   const handleRedirectConfirm = () => {
     setShowRedirectWarning(false);
     // Small delay to show "Redirecting..." message
     setTimeout(() => {
-      if (fetchedUser?.redirectUrl) {
-        window.location.href = fetchedUser.redirectUrl;
+      if (user?.redirectUrl) {
+        window.location.href = user.redirectUrl;
       }
     }, 500);
   };
@@ -107,25 +107,6 @@ const ProfilePage = () => {
       router.push('/');
     }, 100);
   };
-
-  // Get user's links using the existing useLinks hook
-  const { data: userLinks } = useLinks(fetchedUser?.id);
-
-  // Get announcements
-  const { data: announcements } = useQuery(
-    ['announcements', fetchedUser?.id],
-    () => fetchAnnouncements(fetchedUser?.id),
-    { enabled: !!fetchedUser?.id }
-  );
-
-  // Fetch shouts
-  const { data: shouts } = useQuery(
-    ['shouts', fetchedUser?.id],
-    async () => {
-      const response = await axios.get(`/api/shouts?userId=${fetchedUser?.id}`);
-      return response.data;
-    }
-  );
 
   // Function to handle volume change
   const handleVolumeChange = (newVolume) => {
@@ -161,12 +142,11 @@ const ProfilePage = () => {
   };
 
   // Check if the current user is the profile owner
-  const isOwner = session?.user?.id === fetchedUser?.id;
+  const isOwner = session?.user?.id === user?.id;
 
   if (!mounted) return null;
   
-  // Show loading screen while checking handle
-  if (isLoading) {
+  if (isLoadingUser) {
     return (
       <div className="fixed inset-0 bg-black/90 flex items-center justify-center">
         <div className="text-center">
@@ -177,37 +157,12 @@ const ProfilePage = () => {
     );
   }
 
-  // Show NotFound with handle for non-existent users
-  if (!fetchedUser) {
+  if (!user) {
     return <NotFound handle={handle} />;
   }
 
-  // Show redirect warning if there's a redirect URL
-  if (fetchedUser?.redirectUrl) {
-    return (
-      <div className="fixed inset-0 bg-black/90 flex items-center justify-center">
-        <div className="text-center">
-          {showRedirectWarning ? (
-            <AlertDialog.Root open={showRedirectWarning}>
-              <AlertDialog.Trigger />
-              <CustomAlert
-                title="External Redirect Warning"
-                desc={`${fetchedUser.name || fetchedUser.handle} has set their profile to redirect to:\n\n${fetchedUser.redirectUrl}`}
-                action={handleRedirectConfirm}
-                confirmMsg="Continue to Site"
-                close={handleRedirectCancel}
-              />
-            </AlertDialog.Root>
-          ) : (
-            <p className="text-white mt-4 text-lg">Redirecting...</p>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   // Redirect to suspended page if account is suspended
-  if (fetchedUser.isSuspended) {
+  if (user.isSuspended) {
     router.push(`/suspended?handle=${handle}`);
     return null;
   }
@@ -223,7 +178,7 @@ const ProfilePage = () => {
   };
 
   // If adult content and no consent, show the modal
-  if (fetchedUser.isAdultContent && !hasConsented) {
+  if (user.isAdultContent && !hasConsented) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <AdultContentModal 
@@ -235,28 +190,28 @@ const ProfilePage = () => {
     );
   }
 
-  const theme = fetchedUser.themePalette || {
+  const theme = user.themePalette || {
     name: 'Light',
     palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8']
   };
 
-  const buttonStyle = fetchedUser.buttonStyle || 'rounded-md';
+  const buttonStyle = user.buttonStyle || 'rounded-md';
 
-  const featuredLinks = userLinks?.filter(link => link.isFeatured && !link.archived && !link.isSocial);
-  const regularLinks = userLinks?.filter(link => !link.isFeatured && !link.archived && !link.isSocial);
+  const featuredLinks = links?.filter(link => link.isFeatured && !link.archived && !link.isSocial);
+  const regularLinks = links?.filter(link => !link.isFeatured && !link.archived && !link.isSocial);
 
   return (
     <>
       <Head>
-        <title>{fetchedUser?.name || fetchedUser?.handle} | vibez.lol</title>
-        <meta name="description" content={fetchedUser.bio || `Check out ${fetchedUser.name || fetchedUser.handle}'s links`} />
-        <meta property="og:image" content={fetchedUser.image || '/default-avatar.png'} />
+        <title>{user?.name || user?.handle} | vibez.lol</title>
+        <meta name="description" content={user.bio || `Check out ${user.name || user.handle}'s links`} />
+        <meta property="og:image" content={user.image || '/default-avatar.png'} />
         {/* Load custom fonts */}
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Gochi+Hand&display=swap" rel="stylesheet" />
       </Head>
 
       {/* YouTube Player */}
-      {fetchedUser.musicUrl && (
+      {user.musicUrl && (
         <>
           <style jsx>{`
             /* Custom slider styles */
@@ -342,7 +297,7 @@ const ProfilePage = () => {
               ref={playerRef}
               width="1"
               height="1"
-              src={`${fetchedUser.musicUrl.replace('watch?v=', 'embed/')}?autoplay=1&controls=0&mute=${isMuted ? 1 : 0}&enablejsapi=1&loop=1&playlist=${fetchedUser.musicUrl.split('v=')[1].split('&')[0]}&origin=${encodeURIComponent(window.location.origin)}`}
+              src={`${user.musicUrl.replace('watch?v=', 'embed/')}?autoplay=1&controls=0&mute=${isMuted ? 1 : 0}&enablejsapi=1&loop=1&playlist=${user.musicUrl.split('v=')[1].split('&')[0]}&origin=${encodeURIComponent(window.location.origin)}`}
               allow="autoplay"
               title="Background Music"
               onLoad={() => {
@@ -414,7 +369,7 @@ const ProfilePage = () => {
         className="min-h-screen w-full relative"
         style={{
           backgroundColor: theme.palette[0],
-          backgroundImage: fetchedUser.backgroundImage ? `url(${fetchedUser.backgroundImage})` : 'none',
+          backgroundImage: user.backgroundImage ? `url(${user.backgroundImage})` : 'none',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
@@ -422,7 +377,7 @@ const ProfilePage = () => {
         }}
       >
         {/* Add a semi-transparent overlay if background image exists */}
-        {fetchedUser.backgroundImage && (
+        {user.backgroundImage && (
           <div 
             className="absolute inset-0"
             style={{
@@ -458,12 +413,12 @@ const ProfilePage = () => {
                 `}</style>
                 <div className="profile-image-container">
                   <Image
-                    src={fetchedUser.image || '/default-avatar.png'}
-                    alt={fetchedUser.name || fetchedUser.handle}
+                    src={user.image || '/default-avatar.png'}
+                    alt={user.name || user.handle}
                     fill
                     className={`object-cover border-4 ${
-                      fetchedUser.profilePictureShape === 'circle' ? 'rounded-full' :
-                      fetchedUser.profilePictureShape === 'square' ? 'rounded-none' :
+                      user.profilePictureShape === 'circle' ? 'rounded-full' :
+                      user.profilePictureShape === 'square' ? 'rounded-none' :
                       'rounded-full' // default to circle if not set
                     }`}
                     style={{ 
@@ -485,13 +440,13 @@ const ProfilePage = () => {
                   className="text-3xl font-bold"
                   style={{ 
                     color: theme.palette[2],
-                    fontFamily: fetchedUser.headingFont || 'Inter'
+                    fontFamily: user.headingFont || 'Inter'
                   }}
                 >
-                  {fetchedUser.name || fetchedUser.handle}
+                  {user.name || user.handle}
                 </h1>
                 <div className="flex items-center gap-2">
-                  {STAFF_HANDLES.includes(handle) && fetchedUser.isStaff && (
+                  {STAFF_HANDLES.includes(handle) && user.isStaff && (
                     <motion.div
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
@@ -506,7 +461,7 @@ const ProfilePage = () => {
                       </div>
                     </motion.div>
                   )}
-                  {PARTNER_HANDLES.includes(handle) && fetchedUser.isPartner && (
+                  {PARTNER_HANDLES.includes(handle) && user.isPartner && (
                     <motion.div
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
@@ -521,7 +476,7 @@ const ProfilePage = () => {
                       </div>
                     </motion.div>
                   )}
-                  {EARLY_SUPPORTER_HANDLES.includes(handle) && fetchedUser.isEarlySupporter && (
+                  {EARLY_SUPPORTER_HANDLES.includes(handle) && user.isEarlySupporter && (
                     <motion.div
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
@@ -536,7 +491,7 @@ const ProfilePage = () => {
                       </div>
                     </motion.div>
                   )}
-                  {VERIFIED_HANDLES.includes(handle) && fetchedUser.isVerified && (
+                  {VERIFIED_HANDLES.includes(handle) && user.isVerified && (
                     <motion.div
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
@@ -551,7 +506,7 @@ const ProfilePage = () => {
                       </div>
                     </motion.div>
                   )}
-                  {fetchedUser.isPro && (
+                  {user.isPro && (
                     <motion.div
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
@@ -560,7 +515,7 @@ const ProfilePage = () => {
                     >
                       <div 
                         className="bg-gradient-to-r from-amber-400 to-yellow-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md hover:shadow-lg transition-shadow"
-                        style={{ fontFamily: `"${fetchedUser.headingFont}", sans-serif` }}
+                        style={{ fontFamily: `"${user.headingFont}", sans-serif` }}
                       >
                         PRO
                       </div>
@@ -572,9 +527,9 @@ const ProfilePage = () => {
                 </div>
               </motion.div>
               
-              {fetchedUser.pronouns && 
-               fetchedUser.pronouns !== 'prefer_not_to_say' && 
-               !fetchedUser.isCompany && (
+              {user.pronouns && 
+               user.pronouns !== 'prefer_not_to_say' && 
+               !user.isCompany && (
                 <motion.p
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -582,16 +537,16 @@ const ProfilePage = () => {
                   className="text-lg mb-2"
                   style={{ 
                     color: `${theme.palette[2]}99`,
-                    fontFamily: fetchedUser.bodyFont || 'Inter'
+                    fontFamily: user.bodyFont || 'Inter'
                   }}
                 >
-                  {Array.isArray(fetchedUser.pronouns) 
-                    ? fetchedUser.pronouns.join(' • ')
-                    : fetchedUser.pronouns.split('|').join(' • ')}
+                  {Array.isArray(user.pronouns) 
+                    ? user.pronouns.join(' • ')
+                    : user.pronouns.split('|').join(' • ')}
                 </motion.p>
               )}
               
-              {fetchedUser.isCompany && fetchedUser.companyName && (
+              {user.isCompany && user.companyName && (
                 <motion.p
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -599,14 +554,14 @@ const ProfilePage = () => {
                   className="text-lg mb-2"
                   style={{ 
                     color: `${theme.palette[2]}99`,
-                    fontFamily: fetchedUser.bodyFont || 'Inter'
+                    fontFamily: user.bodyFont || 'Inter'
                   }}
                 >
-                  {fetchedUser.companyName}
+                  {user.companyName}
                 </motion.p>
               )}
               
-              {fetchedUser.bio && (
+              {user.bio && (
                 <motion.p
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -614,22 +569,22 @@ const ProfilePage = () => {
                   className="max-w-lg mx-auto mb-4"
                   style={{ 
                     color: `${theme.palette[2]}CC`,
-                    fontFamily: fetchedUser.bodyFont || 'Inter'
+                    fontFamily: user.bodyFont || 'Inter'
                   }}
                 >
-                  {fetchedUser.bio}
+                  {user.bio}
                 </motion.p>
               )}
 
               {/* Social Links */}
-              {userLinks?.some(link => link.isSocial && !link.archived) && (
+              {links?.some(link => link.isSocial && !link.archived) && (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.35 }}
                   className="flex flex-wrap justify-center gap-3 mb-8"
                 >
-                  {userLinks
+                  {links
                     .filter(link => link.isSocial && !link.archived)
                     .map((link) => (
                       <SocialCards
@@ -645,7 +600,7 @@ const ProfilePage = () => {
             </motion.div>
 
             {/* Show promo banner for non-PRO accounts */}
-            {!fetchedUser.hasPurchasedPro && (
+            {!user.hasPurchasedPro && (
               <PromoBanner theme={theme} />
             )}
 
@@ -661,7 +616,7 @@ const ProfilePage = () => {
                   className="text-2xl font-bold mb-4"
                   style={{ 
                     color: theme.palette[2],
-                    fontFamily: fetchedUser.headingFont || 'Inter'
+                    fontFamily: user.headingFont || 'Inter'
                   }}
                 >
                   Shouts
@@ -671,12 +626,13 @@ const ProfilePage = () => {
                   user={session?.user} 
                   theme={theme}
                   isOwner={isOwner}
+                  handle={handle}
                 />
               </motion.div>
             )}
 
             {/* Contact Information Section */}
-            {fetchedUser?.contactInfo && (fetchedUser.contactInfo.email || fetchedUser.contactInfo.phone || fetchedUser.contactInfo.location || fetchedUser.contactInfo.website) && (
+            {user?.contactInfo && (user.contactInfo.email || user.contactInfo.phone || user.contactInfo.location || user.contactInfo.website) && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -687,16 +643,16 @@ const ProfilePage = () => {
                   className="text-2xl font-bold mb-4"
                   style={{ 
                     color: theme.palette[2],
-                    fontFamily: fetchedUser.headingFont || 'Inter'
+                    fontFamily: user.headingFont || 'Inter'
                   }}
                 >
                   Contact
                 </h2>
                 <ContactInfo 
-                  contactInfo={fetchedUser.contactInfo} 
+                  contactInfo={user.contactInfo} 
                   theme={theme}
-                  headingFont={fetchedUser.headingFont}
-                  bodyFont={fetchedUser.bodyFont}
+                  headingFont={user.headingFont}
+                  bodyFont={user.bodyFont}
                 />
               </motion.div>
             )}
@@ -713,7 +669,7 @@ const ProfilePage = () => {
                   className="text-2xl font-bold mb-4"
                   style={{ 
                     color: theme.palette[2],
-                    fontFamily: fetchedUser.headingFont || 'Inter'
+                    fontFamily: user.headingFont || 'Inter'
                   }}
                 >
                   Featured
@@ -727,7 +683,7 @@ const ProfilePage = () => {
                     registerClicks={() => handleRegisterClick(link.id)}
                     index={index}
                     isFeatured={true}
-                    headingFont={fetchedUser.headingFont}
+                    headingFont={user.headingFont}
                   />
                 ))}
               </motion.div>
@@ -748,7 +704,7 @@ const ProfilePage = () => {
                     theme={theme}
                     registerClicks={() => handleRegisterClick(link.id)}
                     index={index}
-                    headingFont={fetchedUser.headingFont}
+                    headingFont={user.headingFont}
                   />
                 ))}
               </motion.div>
@@ -779,13 +735,13 @@ const ProfilePage = () => {
                       backgroundColor: `${theme.palette[2]}15`,
                       color: theme.palette[2],
                       border: `1px solid ${theme.palette[2]}20`,
-                      fontFamily: fetchedUser.bodyFont || 'Inter'
+                      fontFamily: user.bodyFont || 'Inter'
                     }}
                   >
                     Report Profile
                   </button>
                 </AlertDialog.Trigger>
-                <ReportAlert handle={fetchedUser.handle} />
+                <ReportAlert handle={user.handle} />
               </AlertDialog.Root>
             </motion.footer>
           </div>

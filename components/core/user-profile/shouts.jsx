@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 import CustomAlert from '@/components/shared/alerts/custom-alert';
 import { useState } from 'react';
 
-const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner }) => {
+const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }) => {
   const queryClient = useQueryClient();
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
   const [shoutToDelete, setShoutToDelete] = useState(null);
@@ -19,7 +19,7 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner }) => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['shouts']);
+      queryClient.invalidateQueries(['user', handle]);
       toast.success('Shout deleted successfully');
       setShoutToDelete(null);
       setShowDeleteAlert(false);
@@ -37,36 +37,40 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner }) => {
     },
     onMutate: async ({ id, action }) => {
       // Cancel any outgoing refetches
-      await queryClient.cancelQueries(['shouts']);
+      await queryClient.cancelQueries(['user', user.handle]);
 
       // Snapshot the previous value
-      const previousShouts = queryClient.getQueryData(['shouts']);
+      const previousUser = queryClient.getQueryData(['user', user.handle]);
 
       // Optimistically update the shouts
-      queryClient.setQueryData(['shouts'], old => {
-        return old.map(shout => {
-          if (shout.id === id) {
-            return {
-              ...shout,
-              hasLiked: action === 'like',
-              likes: action === 'like' ? shout.likes + 1 : shout.likes - 1
-            };
-          }
-          return shout;
-        });
+      queryClient.setQueryData(['user', user.handle], old => {
+        if (!old) return old;
+        return {
+          ...old,
+          shouts: old.shouts.map(shout => {
+            if (shout.id === id) {
+              return {
+                ...shout,
+                hasLiked: action === 'like',
+                likes: action === 'like' ? shout.likes + 1 : shout.likes - 1
+              };
+            }
+            return shout;
+          })
+        };
       });
 
       // Return a context object with the snapshotted value
-      return { previousShouts };
+      return { previousUser };
     },
     onError: (err, variables, context) => {
       // If the mutation fails, use the context returned from onMutate to roll back
-      queryClient.setQueryData(['shouts'], context.previousShouts);
+      queryClient.setQueryData(['user', user.handle], context.previousUser);
       toast.error('Failed to update like');
     },
     onSettled: () => {
       // Always refetch after error or success to ensure data is correct
-      queryClient.invalidateQueries(['shouts']);
+      queryClient.invalidateQueries(['user', user.handle]);
     }
   });
 
@@ -188,20 +192,6 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner }) => {
               fontFamily: shout.user?.bodyFont || 'Inter'
             }}
           >
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => handleLike(shout)}
-                className="flex items-center gap-1 transition-colors hover:text-red-500"
-                disabled={likeMutation.isLoading}
-              >
-                {shout.hasLiked ? (
-                  <BsHeartFill className="w-4 h-4 text-red-500" />
-                ) : (
-                  <BsHeart className="w-4 h-4" />
-                )}
-                <span className="text-sm">{shout.likes}</span>
-              </button>
-            </div>
             <span className="text-sm">
               {formatDistanceToNow(new Date(shout.createdAt), { addSuffix: true })}
             </span>

@@ -1,4 +1,5 @@
 import { db } from '@/lib/db';
+import { getToken } from 'next-auth/jwt';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -7,6 +8,8 @@ export default async function handler(req, res) {
 
   try {
     const { handle } = req.query;
+    const token = await getToken({ req });
+    const currentUserId = token?.sub;
 
     if (!handle || typeof handle !== 'string') {
       return res.status(404).json({ message: 'Invalid handle' });
@@ -19,7 +22,7 @@ export default async function handler(req, res) {
       where: {
         handle: {
           equals: lowerHandle,
-          mode: 'insensitive', // Add case-insensitive mode
+          mode: 'insensitive',
         },
       },
       select: {
@@ -53,6 +56,38 @@ export default async function handler(req, res) {
         profilePictureShape: true,
         headingFont: true,
         bodyFont: true,
+        // Include relations
+        links: {
+          where: { archived: false },
+          orderBy: { order: 'asc' },
+        },
+        socialLinks: true,
+        shouts: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                handle: true,
+                headingFont: true,
+                bodyFont: true,
+                profilePictureShape: true,
+              },
+            },
+            likedBy: currentUserId
+              ? {
+                  where: { userId: currentUserId },
+                }
+              : undefined,
+            _count: {
+              select: {
+                likedBy: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -60,7 +95,20 @@ export default async function handler(req, res) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    return res.status(200).json(user);
+    // Transform shouts to include hasLiked
+    const transformedShouts = user.shouts.map((shout) => ({
+      ...shout,
+      hasLiked: shout.likedBy?.length > 0,
+      likes: shout._count.likedBy,
+    }));
+
+    // Remove likedBy and _count from the response since we've transformed it
+    const transformedUser = {
+      ...user,
+      shouts: transformedShouts.map(({ likedBy, _count, ...shout }) => shout),
+    };
+
+    return res.status(200).json(transformedUser);
   } catch (error) {
     console.log(error);
     return res.status(404).json({ message: 'User not found' });
