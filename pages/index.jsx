@@ -243,13 +243,13 @@ const Home = () => {
                 transition={{ duration: 0.3, delay: 0.2 }}
                 className="flex justify-center mb-6 sm:mb-8"
               >
-                <a
+                <Link
                   className="group inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-sm bg-gray-50 border rounded-xl text-gray-500 w-[160px] sm:w-[180px] h-[32px] sm:h-[35px] justify-center transition-all duration-200 hover:scale-[1.01] hover:bg-gray-100"
-                  href="/signup"
+                  href="/register"
                 >
                   <MailQuestion />
                   Free Forever
-                </a>
+                </Link>
               </motion.div>
 
               {/* Hero Text */}
