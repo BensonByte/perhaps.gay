@@ -49,139 +49,45 @@ const Home = () => {
         <Head>
           <title>{domain} | A free link in bio tool</title>
           <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+          
           {/* <!-- Open Graph (OG) meta tags --> */}
-          <meta property="og:url" content={`https://${domain}/`} />
-          <meta property="og:url" content={`https://${domain}/`} />
-          <meta property="og:url" content={`https://www.${domain}/`} />
+          <meta property="og:url" content="https://vibez.lol" />
           <meta property="og:type" content="website" />
-          <meta
-            property="og:site_name"
-            content={`${domain} - The free link in bio tool`}
-          />
-          <meta property="og:title" content={domain} />
-          <meta
-            property="og:description"
-            content={`${domain} is a free link in bio tool that helps you easily manage your links, transforming your online presence.`}
-          />
-          <meta
-            property="og:image"
-            itemprop="image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta
-            property="og:image"
-            itemprop="image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta
-            property="og:image"
-            itemprop="image"
-            content={`https://www.${domain}/og.png`}
-          />
+          <meta property="og:site_name" content="The free link in bio tool" />
+          <meta property="og:title" content="The free link in bio tool" />
+          <meta property="og:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
+          <meta property="og:image" content="https://vibez.lol/og.png" />
 
           {/* <!-- Twitter Card meta tags --> */}
           <meta name="twitter:card" content="summary_large_image" />
-          <meta name="twitter:site" content="@urdadx" />
-          <meta name="twitter:creator" content="@urdadx" />
-          <meta
-            property="twitter:domain"
-            content={`https://${domain}/`}
-          />
-          <meta property="twitter:domain" content={`https://${domain}/`} />
-          <meta property="twitter:domain" content={`https://www.${domain}/`} />
-          <meta property="twitter:url" content={`https://${domain}/`} />
-          <meta name="twitter:title" content={domain} />
-          <meta
-            name="twitter:description"
-            content={`${domain} is a free link in bio tool that helps you easily manage your links, transforming your online presence.`}
-          />
-          <meta
-            name="twitter:image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta name="twitter:image" content={`https://${domain}/og.png`} />
-          <meta name="twitter:image" content={`https://www.${domain}/og.png`} />
-          <meta
-            data-rh="true"
-            name="twitter:image:alt"
-            content={`${domain} is a free link in bio tool that helps you easily manage your links, transforming your online presence.`}
-          />
+          <meta name="twitter:site" content="@inactiveben" />
+          <meta name="twitter:creator" content="@inactiveben" />
+          <meta property="twitter:domain" content="vibez.lol" />
+          <meta property="twitter:url" content="https://vibez.lol" />
+          <meta name="twitter:title" content="The free link in bio tool" />
+          <meta name="twitter:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
+          <meta name="twitter:image" content="https://vibez.lol/og.png" />
+          <meta name="twitter:image:alt" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
 
           {/* <!-- LinkedIn meta tags --> */}
-          <meta
-            property="og:linkedin:image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta
-            property="og:linkedin:image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta
-            property="og:linkedin:image"
-            content={`https://www.${domain}/og.png`}
-          />
-          <meta property="og:linkedin:title" content={domain} />
-          <meta
-            property="og:linkedin:description"
-            content={`${domain} is a free link in bio tool that helps you easily manage your links, transforming your online presence.`}
-          />
+          <meta property="og:linkedin:image" content="https://vibez.lol/og.png" />
+          <meta property="og:linkedin:title" content="The free link in bio tool" />
+          <meta property="og:linkedin:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
 
           {/* <!-- Facebook meta tags --> */}
-          <meta
-            property="og:facebook:image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta
-            property="og:facebook:image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta
-            property="og:facebook:image"
-            content={`https://www.${domain}/og.png`}
-          />
-          <meta property="og:facebook:title" content={domain} />
-          <meta
-            property="og:facebook:description"
-            content={`${domain} is a free link in bio tool that helps you easily manage your links, transforming your online presence.`}
-          />
+          <meta property="og:facebook:image" content="https://vibez.lol/og.png" />
+          <meta property="og:facebook:title" content="The free link in bio tool" />
+          <meta property="og:facebook:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
 
           {/* <!-- Instagram meta tags --> */}
-          <meta
-            property="og:instagram:image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta
-            property="og:instagram:image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta
-            property="og:instagram:image"
-            content={`https://www.${domain}/og.png`}
-          />
-          <meta property="og:instagram:title" content={domain} />
-          <meta
-            property="og:instagram:description"
-            content={`${domain} is a free link in bio tool that helps you easily manage your links, transforming your online presence.`}
-          />
+          <meta property="og:instagram:image" content="https://vibez.lol/og.png" />
+          <meta property="og:instagram:title" content="The free link in bio tool" />
+          <meta property="og:instagram:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
 
           {/* <!-- Pinterest meta tags --> */}
-          <meta
-            property="og:pinterest:image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta
-            property="og:pinterest:image"
-            content={`https://${domain}/og.png`}
-          />
-          <meta
-            property="og:pinterest:image"
-            content={`https://www.${domain}/og.png`}
-          />
-          <meta property="og:pinterest:title" content={domain} />
-          <meta
-            property="og:pinterest:description"
-            content={`${domain} is a free link in bio tool that helps you easily manage your links, transforming your online presence.`}
-          />
+          <meta property="og:pinterest:image" content="https://vibez.lol/og.png" />
+          <meta property="og:pinterest:title" content="The free link in bio tool" />
+          <meta property="og:pinterest:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
         </Head>
 
         <div className="min-h-screen bg-white">
