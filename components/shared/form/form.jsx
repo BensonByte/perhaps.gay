@@ -19,30 +19,30 @@ export default function Form({ type }) {
     const error = searchParams?.get('error');
     if (error) {
       if (error === 'EmailSignin') {
-        toast.error(
-          'Uh oh, something went wrong.',
-          { duration: 5000 }
+        toast.error('Uh oh, something went wrong.', { duration: 5000 });
+        toast(
+          (t) => (
+            <span>
+              You can also try signing in with Google or{' '}
+              <Link
+                href="/support"
+                className="underline font-medium"
+                onClick={() => toast.dismiss(t.id)}
+              >
+                contact support
+              </Link>
+            </span>
+          ),
+          {
+            duration: 5000,
+            icon: '💡',
+            style: {
+              background: 'white',
+              color: '#1E40AF',
+              border: '1px solid #BFDBFE',
+            },
+          }
         );
-        toast((t) => (
-          <span>
-            You can also try signing in with Google or{' '}
-            <a 
-              href="/support" 
-              className="underline font-medium"
-              onClick={() => toast.dismiss(t.id)}
-            >
-              contact support
-            </a>
-          </span>
-        ), {
-          duration: 5000,
-          icon: '💡',
-          style: {
-            background: 'white',
-            color: '#1E40AF',
-            border: '1px solid #BFDBFE'
-          },
-        });
       } else {
         toast.error(error);
       }
@@ -75,7 +75,10 @@ export default function Form({ type }) {
     <div className="flex flex-col space-y-4 bg-gray-50 px-4 py-8 sm:px-16">
       <form onSubmit={(e) => handleSignIn('email', e)} className="space-y-4">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+          <label
+            htmlFor="email"
+            className="block text-sm font-medium text-gray-700"
+          >
             Email Address
           </label>
           <input
@@ -113,7 +116,9 @@ export default function Form({ type }) {
           <div className="w-full border-t border-gray-300" />
         </div>
         <div className="relative flex justify-center text-sm">
-          <span className="bg-gray-50 px-2 text-gray-500">Or continue with</span>
+          <span className="bg-gray-50 px-2 text-gray-500">
+            Or continue with
+          </span>
         </div>
       </div>
 
