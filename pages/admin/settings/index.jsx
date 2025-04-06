@@ -429,14 +429,7 @@ const ContactSection = React.memo(({ contactInfo, setContactInfo, handleUpdateCo
 
 ContactSection.displayName = 'ContactSection';
 
-const DangerZone = React.memo(({ handleDeleteUser }) => {
-  const deleteAlertProps = {
-    action: handleDeleteUser,
-    title: 'Are you absolutely sure?',
-    desc: 'This action cannot be undone. This will permanently delete your account and remove your data from our servers.',
-    confirmMsg: 'Yes, delete account',
-  };
-
+const DangerZone = React.memo(({ handleDeleteAccount, isLoading, setIsDeleteDialogOpen }) => {
   return (
     <div className="max-w-[690px] mx-auto my-10" id="danger">
       <h3 className="text-xl font-semibold text-red-500 mb-4">Danger Zone</h3>
@@ -448,14 +441,13 @@ const DangerZone = React.memo(({ handleDeleteUser }) => {
               Once you delete your account, there is no going back. Please be certain.
             </p>
           </div>
-          <AlertDialog.Root>
-            <AlertDialog.Trigger asChild>
-              <button className="px-4 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white transition-colors">
-                Delete Account
-              </button>
-            </AlertDialog.Trigger>
-            <CustomAlert {...deleteAlertProps} />
-          </AlertDialog.Root>
+          <button
+            onClick={() => setIsDeleteDialogOpen(true)}
+            className="px-4 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white transition-colors disabled:opacity-50"
+            disabled={isLoading}
+          >
+            {isLoading ? 'Deleting...' : 'Delete Account'}
+          </button>
         </div>
       </div>
     </div>
@@ -489,6 +481,7 @@ const Settings = () => {
     pronouns: [],
     redirectUrl: ''
   });
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   // Define mutations first
   const editMutation = useMutation({
@@ -772,42 +765,74 @@ const Settings = () => {
           )}
 
           {/* Danger Zone */}
-          <DangerZone handleDeleteUser={handleDeleteUser} />
-          
+          <DangerZone 
+            handleDeleteAccount={handleDeleteUser} 
+            isLoading={isLoading} 
+            setIsDeleteDialogOpen={setIsDeleteDialogOpen}
+          />
+
           {isMobile ? (
             <div className="h-[100px] mb-24" />
           ) : (
             <div className="h-[40px] mb-12" />
           )}
         </div>
-      </Layout>
-      
-      <UploadModal
-        value={formData.image}
-        onChange={handleImageUpdate}
-        isOpen={isUploadModalOpen}
-        setIsOpen={setIsUploadModalOpen}
-      />
-      
-      <ProSubscriptionModal 
-        isOpen={isProModalOpen}
-        onClose={() => setIsProModalOpen(false)}
-      />
-      
-      <HandleChangeModal 
-        isOpen={isHandleModalOpen}
-        onClose={() => setIsHandleModalOpen(false)}
-        currentHandle={currentUser?.handle}
-        onConfirm={handleConfirmHandleChange}
-        isLoading={isLoading}
-        handleError={''}
-      />
 
-      <ProDowngradeModal 
-        isOpen={isDowngradeModalOpen}
-        onClose={() => setIsDowngradeModalOpen(false)}
-        onConfirm={handleDowngradeConfirm}
-      />
+        {/* Modals */}
+        <UploadModal
+          isOpen={isUploadModalOpen}
+          onClose={() => setIsUploadModalOpen(false)}
+          onUpload={handleImageUpdate}
+        />
+
+        <HandleChangeModal
+          isOpen={isHandleModalOpen}
+          onClose={() => setIsHandleModalOpen(false)}
+          onConfirm={handleConfirmHandleChange}
+          currentHandle={currentUser?.handle}
+        />
+
+        <ProSubscriptionModal
+          isOpen={isProModalOpen}
+          onClose={() => setIsProModalOpen(false)}
+        />
+
+        <ProDowngradeModal
+          isOpen={isDowngradeModalOpen}
+          onClose={() => setIsDowngradeModalOpen(false)}
+          onConfirm={handleDowngradeConfirm}
+        />
+
+        {/* Delete Account Confirmation Dialog */}
+        <AlertDialog.Root open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+          <AlertDialog.Portal>
+            <AlertDialog.Overlay className="fixed inset-0 bg-black/50" />
+            <AlertDialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl p-6 w-[90vw] max-w-[500px] focus:outline-none">
+              <AlertDialog.Title className="text-xl font-semibold text-red-900">
+                Delete Account
+              </AlertDialog.Title>
+              <AlertDialog.Description className="mt-3 text-gray-700">
+                Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently deleted.
+              </AlertDialog.Description>
+              <div className="mt-6 flex gap-4 justify-end">
+                <AlertDialog.Cancel asChild>
+                  <button className="px-4 py-2 text-gray-700 hover:text-gray-900">
+                    Cancel
+                  </button>
+                </AlertDialog.Cancel>
+                <AlertDialog.Action asChild>
+                  <button
+                    onClick={handleDeleteUser}
+                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+                  >
+                    Yes, delete my account
+                  </button>
+                </AlertDialog.Action>
+              </div>
+            </AlertDialog.Content>
+          </AlertDialog.Portal>
+        </AlertDialog.Root>
+      </Layout>
     </>
   );
 };
