@@ -7,7 +7,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import CustomAlert from '@/components/shared/alerts/custom-alert';
 import ReportShoutAlert from '@/components/shared/alerts/report-shout-alert';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 
 // Function to extract imgur URLs from text
@@ -368,9 +368,11 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
               fontFamily: shout.user?.bodyFont || 'Inter'
             }}
           >
-            <span className="text-sm">
-              {formatDistanceToNow(new Date(shout.createdAt), { addSuffix: true })}
-            </span>
+            <div className="flex items-center gap-4 text-sm">
+              <span>
+                {formatDistanceToNow(new Date(shout.createdAt), { addSuffix: true })}
+              </span>
+            </div>
           </div>
         </motion.div>
       ))}
@@ -380,11 +382,15 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           onClick={handleViewMore}
-          className="w-full py-3 rounded-xl text-sm font-medium transition-colors"
+          className="w-full py-3 rounded-xl text-sm font-medium transition-all duration-200"
           style={{ 
-            backgroundColor: `${theme.palette[2]}10`,
+            backgroundColor: theme.palette[1],
             color: theme.palette[2],
-            border: `1px solid ${theme.palette[2]}20`
+            border: `1px solid ${theme.palette[2]}20`,
+            ':hover': {
+              opacity: 0.8,
+              transform: 'scale(1.01)'
+            }
           }}
         >
           View {Math.min(2, shouts.length - visibleShouts)} more shouts

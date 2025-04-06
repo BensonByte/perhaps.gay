@@ -227,8 +227,8 @@ const LinkCard = ({ url, title, buttonStyle, theme, registerClicks, index, isFea
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.1 }}
       className={`
-        flex items-center w-full p-4 rounded-xl transition-all duration-300
-        hover:transform hover:scale-[1.02] hover:shadow-lg
+        flex items-center w-full p-4 rounded-xl transition-all duration-200
+        hover:opacity-80
         mb-4 last:mb-0
         ${buttonStyle || ''}
         ${isFeatured ? 'featured-link' : ''}

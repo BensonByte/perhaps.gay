@@ -19,7 +19,7 @@ import { AlertTriangle } from 'lucide-react';
 import Image from 'next/image';
 import Announcements from '@/components/core/user-profile/announcements';
 import ContactInfo from '@/components/core/user-profile/contact-info';
-import { BsGlobe, BsCheckCircleFill, BsShieldFill, BsStarFill, BsAwardFill, BsVolumeUp, BsVolumeMute } from 'react-icons/bs';
+import { BsGlobe, BsCheckCircleFill, BsShieldFill, BsStarFill, BsAwardFill, BsVolumeUp, BsVolumeMute, BsEye } from 'react-icons/bs';
 import AdultContentModal from '@/components/core/user-profile/adult-content-modal';
 import PromoBanner from '@/components/core/user-profile/promo-banner';
 import { STAFF_HANDLES, PARTNER_HANDLES, EARLY_SUPPORTER_HANDLES, VERIFIED_HANDLES } from '@/utils/constants';
@@ -58,6 +58,7 @@ const ProfilePage = () => {
   const [playerReady, setPlayerReady] = useState(false);
   const playerRef = useRef(null);
   const { data: session } = useSession();
+  const [viewRecorded, setViewRecorded] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -67,6 +68,19 @@ const ProfilePage = () => {
     ['user', handle],
     async () => {
       const response = await axios.get(`/api/users/${handle}`);
+      // Only increment view if not the profile owner
+      if (session?.user?.id !== response.data.id) {
+        try {
+          const viewResponse = await axios.post(`/api/users/${handle}/view`);
+          // Update the user data with new view count
+          return {
+            ...response.data,
+            totalViews: viewResponse.data.totalViews
+          };
+        } catch (error) {
+          console.error('Failed to record view:', error);
+        }
+      }
       return response.data;
     },
     {
@@ -395,8 +409,24 @@ const ProfilePage = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
-              className="text-center mb-8"
+              className="text-center mb-8 relative"
             >
+              {/* Add views counter in top right */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="absolute top-0 right-0 flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg"
+                style={{ 
+                  backgroundColor: `${theme.palette[2]}10`,
+                  color: theme.palette[2],
+                  fontFamily: user.bodyFont || 'Inter'
+                }}
+              >
+                <BsEye className="w-4 h-4" />
+                <span>{user.totalViews?.toLocaleString() || '0'}</span>
+              </motion.div>
+
               <motion.div
                 initial={{ scale: 0.5, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -575,7 +605,6 @@ const ProfilePage = () => {
                   {user.bio}
                 </motion.p>
               )}
-
               {/* Social Links */}
               {links?.some(link => link.isSocial && !link.archived) && (
                 <motion.div

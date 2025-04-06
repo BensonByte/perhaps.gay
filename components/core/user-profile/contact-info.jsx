@@ -21,7 +21,7 @@ const ContactInfo = ({ contactInfo, theme, headingFont, bodyFont }) => {
           href: item.href,
           target: item.label === 'Website' ? '_blank' : undefined,
           rel: item.label === 'Website' ? 'noopener noreferrer' : undefined,
-          className: "flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
+          className: "flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:opacity-80"
         } : {
           className: "flex items-center gap-3 p-4 rounded-xl"
         };
