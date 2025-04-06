@@ -229,6 +229,7 @@ const LinkCard = ({ url, title, buttonStyle, theme, registerClicks, index, isFea
       className={`
         flex items-center w-full p-4 rounded-xl transition-all duration-300
         hover:transform hover:scale-[1.02] hover:shadow-lg
+        mb-4 last:mb-0
         ${buttonStyle || ''}
         ${isFeatured ? 'featured-link' : ''}
         relative
