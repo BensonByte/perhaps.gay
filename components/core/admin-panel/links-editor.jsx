@@ -27,63 +27,86 @@ import axios from 'axios';
 import { signalIframe } from '@/utils/helpers';
 import toast from 'react-hot-toast';
 import LinkSkeleton from './link-skeleton';
-import { BsTrash } from 'react-icons/bs';
+import { BsTrash, BsHeart, BsChat } from 'react-icons/bs';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
 import { AlertTriangle } from 'lucide-react';
+import * as AlertDialog from '@radix-ui/react-alert-dialog';
+import CustomAlert from '@/components/shared/alerts/custom-alert';
+import Shouts from '@/components/core/user-profile/shouts';
 
 const LinksEditor = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const { data: currentUser } = useCurrentUser();
   const userId = currentUser?.id ? currentUser.id : null;
-  const [newAnnouncement, setNewAnnouncement] = useState('');
-  const [announcements, setAnnouncements] = useState([]);
+  const [newShout, setNewShout] = useState('');
   const [isProModalOpen, setIsProModalOpen] = useState(false);
+  const [showDeleteAlert, setShowDeleteAlert] = useState(false);
+  const [shoutToDelete, setShoutToDelete] = useState(null);
 
-  // Fetch existing announcements
-  useEffect(() => {
-    const fetchAnnouncements = async () => {
-      try {
-        const response = await axios.get('/api/announcements');
-        setAnnouncements(response.data);
-      } catch (error) {
-        console.error('Error fetching announcements:', error);
-      }
-    };
-    fetchAnnouncements();
-  }, []);
-
-  const handleAddAnnouncement = async () => {
-    if (!newAnnouncement.trim()) return;
-
-    try {
-      // Delete any existing announcements first
-      if (announcements.length > 0) {
-        await Promise.all(announcements.map(a => 
-          axios.delete(`/api/announcements/${a.id}`)
-        ));
-      }
-
-      // Add the new announcement
-      const response = await axios.post('/api/announcements', {
-        content: newAnnouncement
-      });
-
-      setAnnouncements([response.data]);
-      setNewAnnouncement('');
-      toast.success('Shout updated successfully');
-    } catch (error) {
-      toast.error('Failed to update shout');
+  // Fetch shouts
+  const { data: shouts, isLoading: shoutsLoading } = useQuery(
+    ['shouts', currentUser?.id],
+    async () => {
+      const response = await axios.get('/api/shouts');
+      return response.data;
+    },
+    {
+      enabled: !!currentUser?.id
     }
+  );
+
+  // Create shout mutation
+  const createShoutMutation = useMutation(
+    async (content) => {
+      const response = await axios.post('/api/shouts', { content });
+      return response.data;
+    },
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries(['shouts', currentUser?.id]);
+        setNewShout('');
+        toast.success('Shout created successfully!');
+      },
+      onError: (error) => {
+        toast.error(error.response?.data?.error || 'Failed to create shout');
+      }
+    }
+  );
+
+  // Delete shout mutation
+  const deleteShoutMutation = useMutation(
+    async (shoutId) => {
+      const response = await axios.delete(`/api/shouts?id=${shoutId}`);
+      return response.data;
+    },
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries(['shouts', currentUser?.id]);
+        toast.success('Shout deleted successfully!');
+        setShoutToDelete(null);
+      },
+      onError: (error) => {
+        toast.error(error.response?.data?.error || 'Failed to delete shout');
+      }
+    }
+  );
+
+  const handleAddShout = async (e) => {
+    e.preventDefault();
+    if (!newShout.trim()) return;
+    await createShoutMutation.mutateAsync(newShout);
   };
 
-  const handleDeleteAnnouncement = async (id) => {
-    try {
-      await axios.delete(`/api/announcements/${id}`);
-      setAnnouncements(announcements.filter(a => a.id !== id));
-      toast.success('Shout deleted successfully');
-    } catch (error) {
-      toast.error('Failed to delete shout');
+  const handleDeleteShout = async (id) => {
+    setShoutToDelete(id);
+    setShowDeleteAlert(true);
+  };
+
+  const confirmDeleteShout = async () => {
+    if (shoutToDelete) {
+      await deleteShoutMutation.mutateAsync(shoutToDelete);
     }
+    setShowDeleteAlert(false);
   };
 
   const mouseSensor = useSensor(MouseSensor);
@@ -365,42 +388,47 @@ const LinksEditor = () => {
           {/* Shout Section */}
           <div className="mb-8">
             <div className="flex items-center gap-2 mb-4">
-              <h3 className="text-xl font-semibold">Current Shout</h3>
+              <h3 className="text-xl font-semibold">Your Shouts</h3>
               <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
-                Appears at the top of your profile
+                Share updates with your followers
               </div>
             </div>
             <div className="rounded-xl border bg-white p-4">
               <div className="flex flex-col gap-4">
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={newAnnouncement}
-                    onChange={(e) => setNewAnnouncement(e.target.value)}
-                    placeholder="What do you want to shout about?"
-                    className="flex-grow px-4 py-3 rounded-xl border bg-gray-50 text-gray-900 placeholder:text-gray-500 focus:border-slate-900 transition-colors"
-                  />
-                  <button
-                    onClick={handleAddAnnouncement}
-                    className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium transition-colors"
-                  >
-                    {announcements.length > 0 ? 'Update' : 'Add'}
-                  </button>
-                </div>
-                {announcements.length > 0 && (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center justify-between p-4 rounded-xl bg-gray-50 border"
-                  >
-                    <p className="text-gray-900">{announcements[0].content}</p>
+                <form onSubmit={handleAddShout}>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newShout}
+                      onChange={(e) => setNewShout(e.target.value)}
+                      placeholder="What's on your mind?"
+                      className="flex-grow px-4 py-3 rounded-xl border bg-gray-50 text-gray-900 placeholder:text-gray-500 focus:border-slate-900 transition-colors"
+                      maxLength={280}
+                    />
                     <button
-                      onClick={() => handleDeleteAnnouncement(announcements[0].id)}
-                      className="p-2 text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      type="submit"
+                      disabled={createShoutMutation.isLoading || !newShout.trim()}
+                      className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      <BsTrash />
+                      {createShoutMutation.isLoading ? 'Posting...' : 'Post'}
                     </button>
-                  </motion.div>
+                  </div>
+                </form>
+
+                {/* Shouts List */}
+                {shoutsLoading ? (
+                  <div className="text-center text-gray-500 py-4">Loading shouts...</div>
+                ) : shouts?.length > 0 ? (
+                  <Shouts 
+                    shouts={shouts} 
+                    user={currentUser} 
+                    theme={{
+                      palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8']
+                    }}
+                    isOwner={true}
+                  />
+                ) : (
+                  <div className="text-center text-gray-500 py-4">No shouts yet. Share your first update!</div>
                 )}
               </div>
             </div>
@@ -409,6 +437,17 @@ const LinksEditor = () => {
           <div className="h-[40px] mb-12" />
         </div>
       </DndContext>
+
+      {/* Delete Shout Alert */}
+      <AlertDialog.Root open={showDeleteAlert} onOpenChange={setShowDeleteAlert}>
+        <CustomAlert
+          title="Delete Shout"
+          desc="Are you sure you want to delete this shout? This action cannot be undone."
+          confirmMsg="Delete"
+          action={confirmDeleteShout}
+          close={() => setShowDeleteAlert(false)}
+        />
+      </AlertDialog.Root>
 
       <ProSubscriptionModal 
         isOpen={isProModalOpen}

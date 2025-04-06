@@ -26,6 +26,8 @@ import { STAFF_HANDLES, PARTNER_HANDLES, EARLY_SUPPORTER_HANDLES, VERIFIED_HANDL
 import CustomAlert from '@/components/shared/alerts/custom-alert';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import ReportAlert from '@/components/shared/alerts/report-alert';
+import Shouts from '@/components/core/user-profile/shouts';
+import { useSession } from 'next-auth/react';
 
 // Fetch functions
 const fetchUser = async (handle) => {
@@ -55,6 +57,7 @@ const ProfilePage = () => {
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
   const playerRef = useRef(null);
+  const { data: session } = useSession();
 
   useEffect(() => {
     setMounted(true);
@@ -115,6 +118,15 @@ const ProfilePage = () => {
     { enabled: !!fetchedUser?.id }
   );
 
+  // Fetch shouts
+  const { data: shouts } = useQuery(
+    ['shouts', fetchedUser?.id],
+    async () => {
+      const response = await axios.get(`/api/shouts?userId=${fetchedUser?.id}`);
+      return response.data;
+    }
+  );
+
   // Function to handle volume change
   const handleVolumeChange = (newVolume) => {
     setVolume(newVolume);
@@ -147,6 +159,9 @@ const ProfilePage = () => {
       );
     }
   };
+
+  // Check if the current user is the profile owner
+  const isOwner = session?.user?.id === fetchedUser?.id;
 
   if (!mounted) return null;
   
@@ -634,8 +649,8 @@ const ProfilePage = () => {
               <PromoBanner theme={theme} />
             )}
 
-            {/* Shouts (formerly Announcements) */}
-            {announcements?.length > 0 && (
+            {/* Shouts */}
+            {shouts?.length > 0 && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -651,27 +666,12 @@ const ProfilePage = () => {
                 >
                   Shouts
                 </h2>
-                <div className="space-y-4">
-                  {announcements.map((announcement) => (
-                    <div
-                      key={announcement.id}
-                      className="p-4 rounded-lg"
-                      style={{ 
-                        backgroundColor: `${theme.palette[1]}`,
-                        border: `1px solid ${theme.palette[2]}20`
-                      }}
-                    >
-                      <p 
-                        style={{ 
-                          color: theme.palette[2],
-                          fontFamily: fetchedUser.bodyFont || 'Inter'
-                        }}
-                      >
-                        {announcement.content}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                <Shouts 
+                  shouts={shouts} 
+                  user={session?.user} 
+                  theme={theme}
+                  isOwner={isOwner}
+                />
               </motion.div>
             )}
 

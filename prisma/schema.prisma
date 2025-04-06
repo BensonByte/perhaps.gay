@@ -6,7 +6,6 @@ datasource db {
   provider = "mongodb"
   url      = env("DATABASE_URL")
   relationMode = "prisma"
-
 }
 
 model User {
@@ -46,23 +45,14 @@ model User {
   buttonStyle    String    @default("rounded-md")
   totalViews     Int       @default(0)
   announcements  Announcement[]
+  shouts         Shout[]
   contactInfo    ContactInfo?
   socialLinks    SocialLink[]
   alerts         UserAlert[]
+  likedShouts   ShoutLike[]
+  comments      ShoutComment[]
 
   @@unique([handle, email], name: "handle_email_unique")
-}
-
-model Announcement {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  content   String
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  userId    String   @db.ObjectId
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  @@index([userId])
 }
 
 model ContactInfo {
@@ -138,6 +128,59 @@ model UserAlert {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model Announcement {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  content   String
+  active    Boolean  @default(true)
+  likes     Int      @default(0)
+  comments  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Shout {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  content   String
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes     Int      @default(0)
+  comments  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Add relations to likes and comments
+  likedBy     ShoutLike[]    @relation("ShoutLikes")
+  commentList ShoutComment[] @relation("ShoutComments")
+}
+
+model ShoutLike {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  shoutId   String   @db.ObjectId
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shout Shout @relation("ShoutLikes", fields: [shoutId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, shoutId])
+}
+
+model ShoutComment {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  content   String
+  userId    String   @db.ObjectId
+  shoutId   String   @db.ObjectId
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shout Shout @relation("ShoutComments", fields: [shoutId], references: [id], onDelete: Cascade)
 }
 
 
