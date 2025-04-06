@@ -413,6 +413,9 @@ const LinksEditor = () => {
                       {createShoutMutation.isLoading ? 'Posting...' : 'Post'}
                     </button>
                   </div>
+                  <p className="text-sm text-gray-500 mt-2">
+                    💡 Tip: Add images by pasting an Imgur link (e.g., https://imgur.com/xxxxx) - the link will be automatically converted to an image!
+                  </p>
                 </form>
 
                 {/* Shouts List */}

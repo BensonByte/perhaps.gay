@@ -1,6 +1,8 @@
 import { getToken } from 'next-auth/jwt';
 import { db } from '@/lib/db';
 import serverAuth from '@/lib/serverAuth';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '../auth/[...nextauth]';
 
 export default async function handler(req, res) {
   const token = await getToken({ req });
@@ -42,33 +44,65 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'PATCH') {
-    const { content, active } = req.body;
+    try {
+      const session = await getServerSession(req, res, authOptions);
 
-    const shout = await db.shout.findUnique({
-      where: {
-        id: id,
-      },
-    });
+      if (!session?.user?.id) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
 
-    if (!shout) {
-      return res.status(404).json({ error: 'Shout not found' });
+      const { content } = req.body;
+
+      if (!content?.trim()) {
+        return res.status(400).json({ message: 'Content is required' });
+      }
+
+      // Find the shout and check ownership
+      const shout = await db.shout.findUnique({
+        where: { id },
+        include: { user: true },
+      });
+
+      if (!shout) {
+        return res.status(404).json({ message: 'Shout not found' });
+      }
+
+      if (shout.userId !== session.user.id) {
+        return res
+          .status(403)
+          .json({ message: 'Not authorized to edit this shout' });
+      }
+
+      // Update the shout
+      const updatedShout = await db.shout.update({
+        where: { id },
+        data: { content },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+              handle: true,
+              headingFont: true,
+              bodyFont: true,
+              profilePictureShape: true,
+            },
+          },
+          _count: {
+            select: { likedBy: true },
+          },
+        },
+      });
+
+      return res.status(200).json({
+        ...updatedShout,
+        likes: updatedShout._count.likedBy,
+      });
+    } catch (error) {
+      console.error('Edit shout error:', error);
+      return res.status(500).json({ message: 'Something went wrong' });
     }
-
-    if (shout.userId !== token.sub) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-
-    const updatedShout = await db.shout.update({
-      where: {
-        id: id,
-      },
-      data: {
-        content: content !== undefined ? content : shout.content,
-        active: active !== undefined ? active : shout.active,
-      },
-    });
-
-    return res.status(200).json(updatedShout);
   }
 
   return res.status(405).json({ error: 'Method not allowed' });

@@ -1,17 +1,48 @@
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
-import { BsTrash, BsHeart, BsHeartFill } from 'react-icons/bs';
+import { BsTrash, BsHeart, BsHeartFill, BsPencil } from 'react-icons/bs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import CustomAlert from '@/components/shared/alerts/custom-alert';
 import { useState } from 'react';
 
+// Function to extract imgur URLs from text
+const extractImgurUrls = (text) => {
+  const imgurRegex = /(https?:\/\/(?:i\.)?imgur\.com\/(?:a\/)?[a-zA-Z0-9]{5,7}(?:\.[a-zA-Z]{3,4})?)/g;
+  return text.match(imgurRegex) || [];
+};
+
+// Function to convert imgur URLs to direct image URLs if needed
+const getImgurImageUrl = (url) => {
+  // If it's already a direct image URL, return it
+  if (url.match(/\.(jpg|jpeg|png|gif)$/i)) {
+    return url;
+  }
+  
+  // Convert imgur.com URLs to i.imgur.com direct URLs
+  const id = url.split('/').pop();
+  return `https://i.imgur.com/${id}.jpg`;
+};
+
+// Function to remove imgur URLs from text
+const removeImgurUrls = (text) => {
+  const imgurRegex = /(https?:\/\/(?:i\.)?imgur\.com\/(?:a\/)?[a-zA-Z0-9]{5,7}(?:\.[a-zA-Z]{3,4})?)/g;
+  return text.replace(imgurRegex, '').trim();
+};
+
 const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }) => {
   const queryClient = useQueryClient();
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
   const [shoutToDelete, setShoutToDelete] = useState(null);
+  const [editingShout, setEditingShout] = useState(null);
+  const [editContent, setEditContent] = useState('');
+  const [visibleShouts, setVisibleShouts] = useState(1);
+
+  const handleViewMore = () => {
+    setVisibleShouts(prev => prev + 2);
+  };
 
   const deleteMutation = useMutation({
     mutationFn: async (id) => {
@@ -27,6 +58,23 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
     onError: (error) => {
       console.error('Delete error:', error);
       toast.error('Failed to delete shout');
+    }
+  });
+
+  const editMutation = useMutation({
+    mutationFn: async ({ id, content }) => {
+      const response = await axios.patch(`/api/shouts/${id}`, { content });
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['user', handle]);
+      toast.success('Shout updated successfully');
+      setEditingShout(null);
+      setEditContent('');
+    },
+    onError: (error) => {
+      console.error('Edit error:', error);
+      toast.error('Failed to update shout');
     }
   });
 
@@ -79,6 +127,20 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
     setShowDeleteAlert(true);
   };
 
+  const handleEdit = (shout) => {
+    setEditingShout(shout);
+    setEditContent(shout.content);
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editContent.trim()) return;
+    await editMutation.mutateAsync({ 
+      id: editingShout.id, 
+      content: editContent 
+    });
+  };
+
   const handleLike = (shout) => {
     const action = shout.hasLiked ? 'unlike' : 'like';
     likeMutation.mutate({ id: shout.id, action });
@@ -112,9 +174,11 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
     );
   }
 
+  const displayedShouts = shouts.slice(0, visibleShouts);
+
   return (
     <div className="space-y-4">
-      {shouts.map((shout) => (
+      {displayedShouts.map((shout) => (
         <motion.div
           key={shout.id}
           initial={{ opacity: 0, y: 20 }}
@@ -162,27 +226,86 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
             </div>
             
             {isOwner && (
-              <button
-                onClick={() => handleDelete(shout)}
-                className="p-2 rounded-lg transition-colors hover:bg-black/5"
-                style={{ color: `${theme.palette[2]}99` }}
-                aria-label="Delete shout"
-              >
-                <BsTrash className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => handleEdit(shout)}
+                  className="p-2 rounded-lg transition-colors hover:bg-black/5"
+                  style={{ color: `${theme.palette[2]}99` }}
+                  aria-label="Edit shout"
+                >
+                  <BsPencil className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => handleDelete(shout)}
+                  className="p-2 rounded-lg transition-colors hover:bg-black/5"
+                  style={{ color: `${theme.palette[2]}99` }}
+                  aria-label="Delete shout"
+                >
+                  <BsTrash className="w-4 h-4" />
+                </button>
+              </div>
             )}
           </div>
 
           <div className="px-4 pb-4">
-            <p 
-              className="whitespace-pre-wrap break-words"
-              style={{ 
-                color: theme.palette[2],
-                fontFamily: shout.user?.bodyFont || 'Inter'
-              }}
-            >
-              {shout.content}
-            </p>
+            {editingShout?.id === shout.id ? (
+              <form onSubmit={handleSaveEdit} className="space-y-2">
+                <textarea
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border bg-white/50 text-gray-900"
+                  rows={3}
+                  maxLength={280}
+                  style={{ 
+                    color: theme.palette[2],
+                    fontFamily: shout.user?.bodyFont || 'Inter'
+                  }}
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingShout(null);
+                      setEditContent('');
+                    }}
+                    className="px-3 py-1 rounded-lg text-sm"
+                    style={{ color: theme.palette[2] }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!editContent.trim() || editMutation.isLoading}
+                    className="px-3 py-1 rounded-lg bg-slate-900 text-white text-sm hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    {editMutation.isLoading ? 'Saving...' : 'Save'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <p 
+                  className="whitespace-pre-wrap break-words"
+                  style={{ 
+                    color: theme.palette[2],
+                    fontFamily: shout.user?.bodyFont || 'Inter'
+                  }}
+                >
+                  {removeImgurUrls(shout.content)}
+                </p>
+                
+                {/* Display imgur images if present */}
+                {extractImgurUrls(shout.content).map((url, index) => (
+                  <div key={index} className="mt-2 rounded-lg overflow-hidden">
+                    <img
+                      src={getImgurImageUrl(url)}
+                      alt="Attached image"
+                      className="w-full h-auto object-cover max-h-96 rounded-lg"
+                    />
+                  </div>
+                ))}
+              </>
+            )}
           </div>
 
           <div 
@@ -198,6 +321,22 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
           </div>
         </motion.div>
       ))}
+
+      {visibleShouts < shouts.length && (
+        <motion.button
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          onClick={handleViewMore}
+          className="w-full py-3 rounded-xl text-sm font-medium transition-colors"
+          style={{ 
+            backgroundColor: `${theme.palette[2]}10`,
+            color: theme.palette[2],
+            border: `1px solid ${theme.palette[2]}20`
+          }}
+        >
+          View {Math.min(2, shouts.length - visibleShouts)} more shouts
+        </motion.button>
+      )}
 
       <CustomAlert
         isOpen={showDeleteAlert}
