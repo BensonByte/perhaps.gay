@@ -4,10 +4,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, Share2, Palette, ChevronRight } from 'lucide-react';
 import Balancer from 'react-wrap-balancer';
 import useCurrentUser from '@/hooks/useCurrentUser';
+import Head from 'next/head';
 
 const WelcomePage = () => {
   const router = useRouter();
   const { data: currentUser, isLoading: isUserLoading } = useCurrentUser();
+  const [domain, setDomain] = useState('');
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
 
   useEffect(() => {
     // If user is not pro, redirect to upgrade
@@ -46,6 +53,9 @@ const WelcomePage = () => {
         exit={{ opacity: 0 }}
         transition={{ duration: 0.3 }}
       >
+        <Head>
+          <title>{domain} | Welcome</title>
+        </Head>
         <div className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center [mask-image:linear-gradient(180deg,rgba(255,255,255,0))] bg-repeat" />
         
         <div className="absolute w-full min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">

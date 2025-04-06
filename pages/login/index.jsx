@@ -2,12 +2,20 @@ import Link from 'next/link';
 import Form from '@/components/shared/form/form';
 import { Wand } from 'lucide-react';
 import Head from 'next/head';
+import { useState, useEffect } from 'react';
 
 export default function Login() {
+  const [domain, setDomain] = useState('');
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
+
   return (
     <>
       <Head>
-        <title>vibez.lol | Login</title>
+        <title>{domain} | Login</title>
       </Head>
       <div className="absolute inset-0 -z-10 h-full w-full bg-white bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] flex  items-center justify-center ">
         <div className="z-10 w-full max-w-md overflow-hidden rounded-2xl border border-gray-100 shadow-xl">

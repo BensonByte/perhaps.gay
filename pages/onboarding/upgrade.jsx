@@ -8,13 +8,18 @@ import toast from 'react-hot-toast';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import Balancer from 'react-wrap-balancer';
 import { TinyLoader } from '@/components/utils/tiny-loader';
+import Head from 'next/head';
 
 const UpgradePage = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [domain, setDomain] = useState('');
   const router = useRouter();
   const { data: currentUser, isLoading: isUserLoading } = useCurrentUser();
 
   useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+
     // Only redirect if we have confirmed the user is pro
     if (!isUserLoading && currentUser?.hasPurchasedPro) {
       router.push('/admin');
@@ -63,6 +68,9 @@ const UpgradePage = () => {
 
   return (
     <AnimatePresence mode="wait">
+      <Head>
+        <title>{domain} | Upgrade to Pro</title>
+      </Head>
       {/* Skip Button */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}

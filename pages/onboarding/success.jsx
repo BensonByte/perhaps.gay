@@ -7,6 +7,7 @@ import useCurrentUser from '@/hooks/useCurrentUser';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
+import Head from 'next/head';
 
 const SuccessPage = () => {
   const router = useRouter();
@@ -14,7 +15,13 @@ const SuccessPage = () => {
   const [isVerified, setIsVerified] = useState(false);
   const [isVerifying, setIsVerifying] = useState(true);
   const [error, setError] = useState(null);
+  const [domain, setDomain] = useState('');
   const { data: currentUser, isLoading: isUserLoading, mutate } = useCurrentUser();
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
 
   useEffect(() => {
     // Only redirect if no session_id and we're not in the middle of verifying
@@ -91,6 +98,9 @@ const SuccessPage = () => {
         transition={{ duration: 0.3 }}
         className="min-h-screen bg-gradient-to-b from-slate-50 to-white"
       >
+        <Head>
+          <title>{domain} | Payment Success</title>
+        </Head>
         <div className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center [mask-image:linear-gradient(180deg,rgba(255,255,255,0))] bg-repeat opacity-50" />
         
         <div className="absolute w-full min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">
