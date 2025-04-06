@@ -24,6 +24,7 @@ export const RESTRICTED_HANDLES = [
   'support',
   'terms',
   'privacy',
+  'returns',
   'vibez',
   'about',
   'contact',
