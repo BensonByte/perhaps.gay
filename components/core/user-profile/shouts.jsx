@@ -444,9 +444,11 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
                 >
                   <X size={24} />
                 </button>
-                <img
+                <Image
                   src={getImgurImageUrl(selectedImage)}
                   alt="Full size image"
+                  width={500}
+                  height={300}
                   className="max-w-full max-h-full object-contain"
                 />
               </div>

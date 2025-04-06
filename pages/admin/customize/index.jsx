@@ -16,6 +16,7 @@ import ProDowngradeModal from '@/components/shared/modals/pro-downgrade-modal';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
 import { STAFF_HANDLES, PARTNER_HANDLES, EARLY_SUPPORTER_HANDLES, VERIFIED_HANDLES } from '@/utils/constants';
 import useLinks from '@/hooks/useLinks';
+import Image from 'next/image';
 
 const Customize = () => {
   const { data: currentUser } = useCurrentUser();
@@ -470,14 +471,13 @@ const Customize = () => {
                   </div>
                   {backgroundImage && (
                     <div className="mt-3">
-                      <div className="relative w-full h-24 rounded-md overflow-hidden">
-                        <img
-                          src={backgroundImage}
-                          alt="Background preview"
-                          className="w-full h-full object-cover"
-                          onError={() => setBackgroundImageError('Failed to load image. Please check the URL.')}
-                        />
-                      </div>
+                      <Image
+                        src={backgroundImage}
+                        alt="Background preview"
+                        width={500}
+                        height={300}
+                        className="w-full h-auto rounded-lg"
+                      />
                     </div>
                   )}
                 </div>

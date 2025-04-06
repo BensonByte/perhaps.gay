@@ -321,10 +321,11 @@ const Home = () => {
                     whileTap={{ scale: 0.98 }}
                     className="inline-flex rounded-xl shadow w-full sm:w-auto"
                   >
-                    <Link legacyBehavior href="/register">
-                      <a className="inline-flex items-center px-4 py-2 font-medium text-base sm:text-lg gradient-btn border border-transparent rounded-xl text-white w-full sm:w-[190px] h-[45px] sm:h-[50px] justify-center hover:shadow-lg transition-all duration-200">
-                        Get started
-                      </a>
+                    <Link
+                      href="/register"
+                      className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                    >
+                      Get started
                     </Link>
                   </motion.span>
                   <motion.span
