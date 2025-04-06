@@ -38,6 +38,12 @@ const Customize = () => {
   const [headingFont, setHeadingFont] = useState('Inter');
   const [bodyFont, setBodyFont] = useState('Inter');
   const queryClient = useQueryClient();
+  const [domain, setDomain] = useState('');
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
 
   // Sync states with currentUser data when it changes
   useEffect(() => {
@@ -333,7 +339,7 @@ const Customize = () => {
   return (
     <>
       <Head>
-        <title>vibez.lol | Customize</title>
+        <title>{domain} | Customize</title>
         {/* Load custom fonts */}
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Gochi+Hand&display=swap" rel="stylesheet" />
         <style jsx global>{`

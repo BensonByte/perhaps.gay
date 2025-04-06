@@ -23,6 +23,7 @@ export default function InternalAdmin() {
   const [userShouts, setUserShouts] = useState([]);
   const [userLinks, setUserLinks] = useState([]);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [domain, setDomain] = useState('');
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -38,6 +39,19 @@ export default function InternalAdmin() {
 
     fetchUsers();
   }, [currentPage]);
+
+  useEffect(() => {
+    const fetchDomain = async () => {
+      try {
+        const response = await axios.get('/api/internal/domain');
+        setDomain(response.data.domain);
+      } catch (error) {
+        toast.error('Failed to fetch domain');
+      }
+    };
+
+    fetchDomain();
+  }, []);
 
   // Show loading state while session is being fetched
   if (status === 'loading') {
@@ -151,7 +165,7 @@ export default function InternalAdmin() {
   return (
     <>
       <Head>
-        <title>Internal Admin | vibez.lol</title>
+        <title>Internal Admin | {domain}</title>
       </Head>
       <Layout>
         <div className="min-h-screen bg-gray-50 overflow-auto">

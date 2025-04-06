@@ -56,12 +56,15 @@ const ProfilePage = () => {
   const [volume, setVolume] = useState(100);
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
+  const [domain, setDomain] = useState('');
   const playerRef = useRef(null);
   const { data: session } = useSession();
   const [viewRecorded, setViewRecorded] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    // Get the current domain
+    setDomain(window.location.host);
   }, []);
 
   const { data: user, isLoading: isLoadingUser } = useQuery(
@@ -217,7 +220,7 @@ const ProfilePage = () => {
   return (
     <>
       <Head>
-        <title>{user?.name || user?.handle} | vibez.lol</title>
+        <title>{user?.name || user?.handle} | {domain}</title>
         <meta name="description" content={user.bio || `Check out ${user.name || user.handle}'s links`} />
         <meta property="og:image" content={user.image || '/default-avatar.png'} />
         {/* Load custom fonts */}
@@ -729,17 +732,6 @@ const ProfilePage = () => {
               transition={{ delay: 0.5 }}
               className="text-center mt-12 pb-8 flex flex-col items-center gap-4"
             >
-              <a
-                href="https://vibez.lol"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-sm transition-colors"
-                style={{ 
-                  color: `${theme.palette[2]}99`,
-                  ':hover': { color: theme.palette[2] }
-                }}
-              >
-              </a>
               <AlertDialog.Root>
                 <AlertDialog.Trigger asChild>
                   <button

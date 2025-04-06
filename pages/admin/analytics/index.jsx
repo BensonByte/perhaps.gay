@@ -2,12 +2,20 @@ import { AnalyticsDashboard } from '@/components/core/profile-analytics/dashboar
 import Layout from '@/components/layout/Layout';
 import Footer from '@/components/layout/footer/footer';
 import Head from 'next/head';
+import { useState, useEffect } from 'react';
 
 const Analytics = () => {
+  const [domain, setDomain] = useState('');
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
+
   return (
     <>
       <Head>
-        <title>vibez.lol | Analytics</title>
+        <title>{domain} | Analytics</title>
       </Head>
       <Layout>
         <div className="w-full lg:w-[100vw] pl-4 pr-4 overflow-auto">

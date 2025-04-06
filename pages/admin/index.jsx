@@ -17,12 +17,18 @@ const Admin = () => {
   const router = useRouter();
   const [showSuspensionModal, setShowSuspensionModal] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
+  const [domain, setDomain] = useState('');
 
   useEffect(() => {
     if (currentUser?.isSuspended) {
       setShowSuspensionModal(true);
     }
   }, [currentUser?.isSuspended]);
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
 
   const handleAppeal = () => {
     router.push('/appeals');
@@ -31,7 +37,7 @@ const Admin = () => {
   return (
     <>
       <Head>
-        <title>vibez.lol | Links</title>
+        <title>{domain} | Links</title>
       </Head>
       <Layout>
         <div className="w-full lg:basis-3/5 pl-4 pr-4 border-r overflow-scroll">

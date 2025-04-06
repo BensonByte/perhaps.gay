@@ -476,6 +476,7 @@ const Settings = () => {
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   const [isDowngradeModalOpen, setIsDowngradeModalOpen] = useState(false);
   const [hasProcessedPayment, setHasProcessedPayment] = useState(false);
+  const [domain, setDomain] = useState('');
   const [contactInfo, setContactInfo] = useState({
     email: '',
     phone: '',
@@ -562,6 +563,11 @@ const Settings = () => {
       fetchContactInfo();
     }
   }, [currentUser]);
+
+  useEffect(() => {
+    // Get the current domain
+    setDomain(window.location.host);
+  }, []);
 
   // Handle payment verification only once
   useEffect(() => {
@@ -715,7 +721,7 @@ const Settings = () => {
   return (
     <>
       <Head>
-        <title>vibez.lol | Settings</title>
+        <title>{domain} | Settings</title>
       </Head>
       <Layout>
         <div className="w-full lg:basis-3/5 pl-4 pr-4 border-r overflow-auto">
