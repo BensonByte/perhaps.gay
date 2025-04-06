@@ -8,6 +8,10 @@ export const RESTRICTED_HANDLES = [
   'settings',
   '404',
   '500',
+  'appeals',
+  'suspended',
+  'changelogs',
+  'internal',
 
   // API paths
   'api',
@@ -20,6 +24,7 @@ export const RESTRICTED_HANDLES = [
   'support',
   'terms',
   'privacy',
+  'vibez',
   'about',
   'contact',
 
@@ -48,16 +53,6 @@ export const RESTRICTED_HANDLES = [
 
   // Owner handles
   'benson',
-  'benji',
-  'benjamin',
-  'benny',
-  'bennie',
-  'benedict',
-  'bennett',
-  'benito',
-  'bennet',
-  'benneth',
-  'benicio',
 ];
 
 // Special apex domains mapping (short domains to their full versions)
