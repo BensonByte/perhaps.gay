@@ -1,14 +1,11 @@
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '../auth/[...nextauth]';
 import { db } from '@/lib/db';
-import { ADMIN_EMAILS } from '@/utils/constants';
+import { verifyAdminAuth } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
-  const session = await getServerSession(req, res, authOptions);
-
-  // Check if user is authenticated and is an admin
-  if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
-    return res.status(403).json({ error: 'Unauthorized' });
+  // Verify admin authentication
+  const auth = await verifyAdminAuth(req, res);
+  if (!auth.success) {
+    return res.status(auth.status).json({ error: auth.message });
   }
 
   if (req.method !== 'GET') {

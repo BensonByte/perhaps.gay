@@ -16,10 +16,37 @@ export default function EditUser() {
   const [saving, setSaving] = useState(false);
   const [showSuspensionInput, setShowSuspensionInput] = useState(false);
   const [suspensionReason, setSuspensionReason] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminVerified, setAdminVerified] = useState(false);
+
+  // Verify admin status
+  useEffect(() => {
+    const verifyAdmin = async () => {
+      if (!session?.user?.id) return;
+
+      try {
+        const response = await axios.get('/api/internal/verify-admin');
+        setIsAdmin(response.data.isAdmin);
+        setAdminVerified(true);
+
+        if (!response.data.isAdmin) {
+          toast.error('You do not have admin privileges');
+        }
+      } catch (error) {
+        console.error('Admin verification failed:', error);
+        setIsAdmin(false);
+        setAdminVerified(true);
+        toast.error('Admin verification failed');
+      }
+    };
+
+    verifyAdmin();
+  }, [session]);
 
   useEffect(() => {
     const fetchUser = async () => {
-      if (!id) return;
+      if (!id || !isAdmin || !adminVerified) return;
+
       try {
         const response = await axios.get(`/api/internal/users/${id}`);
         setUserData(response.data);
@@ -32,10 +59,10 @@ export default function EditUser() {
     };
 
     fetchUser();
-  }, [id, router]);
+  }, [id, router, isAdmin, adminVerified]);
 
-  // Show loading state while session is being fetched
-  if (status === 'loading' || loading) {
+  // Show loading state while session is being fetched or admin is being verified
+  if (status === 'loading' || !adminVerified || (isAdmin && loading)) {
     return (
       <Layout>
         <div className="flex items-center justify-center min-h-screen">
@@ -46,13 +73,17 @@ export default function EditUser() {
   }
 
   // Show access denied if not an admin
-  if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
+  if (!isAdmin) {
     return (
       <Layout>
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-red-600 mb-2">Access Denied</h1>
-            <p className="text-gray-600">You don't have permission to view this page.</p>
+            <h1 className="text-2xl font-bold text-red-600 mb-2">
+              Access Denied
+            </h1>
+            <p className="text-gray-600">
+              You don't have permission to view this page.
+            </p>
           </div>
         </div>
       </Layout>
@@ -75,9 +106,9 @@ export default function EditUser() {
   }
 
   const handleInputChange = (field) => (e) => {
-    setUserData(prev => ({
+    setUserData((prev) => ({
       ...prev,
-      [field]: e.target.value
+      [field]: e.target.value,
     }));
   };
 
@@ -94,7 +125,7 @@ export default function EditUser() {
       } else {
         try {
           await axios.post(`/api/internal/suspend/${userData.id}`, {
-            suspended: false
+            suspended: false,
           });
           toast.success('User has been unsuspended');
           router.push('/internal');
@@ -112,7 +143,8 @@ export default function EditUser() {
         const response = await axios.patch(`/api/internal/users/${id}`, {
           ...updates,
           isPro: field === 'hasLifetimeAccess' ? true : checked,
-          hasLifetimeAccess: field === 'hasLifetimeAccess' ? checked : updates.hasLifetimeAccess
+          hasLifetimeAccess:
+            field === 'hasLifetimeAccess' ? checked : updates.hasLifetimeAccess,
         });
         setUserData(response.data);
         toast.success('Changes saved successfully');
@@ -131,7 +163,7 @@ export default function EditUser() {
       toast.error('Failed to save changes');
       setUserData((prev) => ({
         ...prev,
-        [field]: !checked
+        [field]: !checked,
       }));
     }
   };
@@ -145,7 +177,7 @@ export default function EditUser() {
     try {
       await axios.post(`/api/internal/suspend/${userData.id}`, {
         suspended: true,
-        reason: suspensionReason
+        reason: suspensionReason,
       });
       toast.success('User has been suspended');
       setShowSuspensionInput(false);
@@ -180,13 +212,13 @@ export default function EditUser() {
     try {
       await axios.post(`/api/internal/alerts/${userData.id}`, {
         type: userData.alertType || 'warning',
-        message: userData.alertMessage
+        message: userData.alertMessage,
       });
       toast.success('Alert sent successfully');
-      setUserData(prev => ({
+      setUserData((prev) => ({
         ...prev,
         alertMessage: '',
-        alertType: 'warning'
+        alertType: 'warning',
       }));
     } catch (error) {
       console.error('Alert error:', error);
@@ -195,7 +227,11 @@ export default function EditUser() {
   };
 
   const handleRemoveLinks = async () => {
-    if (!confirm('Are you sure you want to remove all links from this user\'s bio? This action cannot be undone.')) {
+    if (
+      !confirm(
+        "Are you sure you want to remove all links from this user's bio? This action cannot be undone."
+      )
+    ) {
       return;
     }
 
@@ -212,7 +248,11 @@ export default function EditUser() {
   };
 
   const handleDeleteShout = async () => {
-    if (!confirm('Are you sure you want to delete this user\'s shout? This action cannot be undone.')) {
+    if (
+      !confirm(
+        "Are you sure you want to delete this user's shout? This action cannot be undone."
+      )
+    ) {
       return;
     }
 
@@ -250,7 +290,7 @@ export default function EditUser() {
               {/* Basic Information */}
               <div className="space-y-4">
                 <h2 className="text-lg font-semibold">Basic Information</h2>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Name
@@ -291,7 +331,9 @@ export default function EditUser() {
               <div className="space-y-4">
                 <h2 className="text-lg font-semibold">User Alerts</h2>
                 <div className="border-2 border-purple-200 rounded-xl p-4 bg-purple-50">
-                  <h3 className="font-medium text-purple-900 mb-2">Send Alert Message</h3>
+                  <h3 className="font-medium text-purple-900 mb-2">
+                    Send Alert Message
+                  </h3>
                   <div className="space-y-3">
                     <div>
                       <label className="block text-sm font-medium text-purple-700 mb-1">
@@ -333,7 +375,9 @@ export default function EditUser() {
               <div className="space-y-4">
                 <h2 className="text-lg font-semibold">Content Moderation</h2>
                 <div className="border-2 border-orange-200 rounded-xl p-4 bg-orange-50">
-                  <h3 className="font-medium text-orange-900 mb-2">Content Actions</h3>
+                  <h3 className="font-medium text-orange-900 mb-2">
+                    Content Actions
+                  </h3>
                   <div className="space-y-3">
                     <div className="flex items-center">
                       <button
@@ -361,10 +405,12 @@ export default function EditUser() {
               {/* Status Toggles */}
               <div className="space-y-4">
                 <h2 className="text-lg font-semibold">Account Status</h2>
-                
+
                 {/* Pro Status Section */}
                 <div className="border-2 border-amber-200 rounded-xl p-4 bg-amber-50 mb-4">
-                  <h3 className="font-medium text-amber-900 mb-2">Pro Status Management</h3>
+                  <h3 className="font-medium text-amber-900 mb-2">
+                    Pro Status Management
+                  </h3>
                   <div className="space-y-3">
                     <div className="flex items-center">
                       <input
@@ -374,7 +420,10 @@ export default function EditUser() {
                         onChange={handleCheckboxChange('isPro')}
                         className="h-4 w-4 text-amber-600 rounded border-gray-300"
                       />
-                      <label htmlFor="isPro" className="ml-2 text-sm text-amber-700">
+                      <label
+                        htmlFor="isPro"
+                        className="ml-2 text-sm text-amber-700"
+                      >
                         Pro User (Current Pro Status)
                       </label>
                     </div>
@@ -386,7 +435,10 @@ export default function EditUser() {
                         onChange={handleCheckboxChange('hasLifetimeAccess')}
                         className="h-4 w-4 text-amber-600 rounded border-gray-300"
                       />
-                      <label htmlFor="hasLifetimeAccess" className="ml-2 text-sm text-amber-700">
+                      <label
+                        htmlFor="hasLifetimeAccess"
+                        className="ml-2 text-sm text-amber-700"
+                      >
                         Has Purchased Pro (Lifetime Access)
                       </label>
                     </div>
@@ -395,7 +447,9 @@ export default function EditUser() {
 
                 {/* Verification & Special Status */}
                 <div className="border-2 border-blue-200 rounded-xl p-4 bg-blue-50 mb-4">
-                  <h3 className="font-medium text-blue-900 mb-2">Verification & Special Status</h3>
+                  <h3 className="font-medium text-blue-900 mb-2">
+                    Verification & Special Status
+                  </h3>
                   <div className="space-y-3">
                     <div className="flex items-center">
                       <input
@@ -405,7 +459,10 @@ export default function EditUser() {
                         onChange={handleCheckboxChange('isVerified')}
                         className="h-4 w-4 text-blue-600 rounded border-gray-300"
                       />
-                      <label htmlFor="isVerified" className="ml-2 text-sm text-blue-700">
+                      <label
+                        htmlFor="isVerified"
+                        className="ml-2 text-sm text-blue-700"
+                      >
                         Verified User
                       </label>
                     </div>
@@ -417,7 +474,10 @@ export default function EditUser() {
                         onChange={handleCheckboxChange('isStaff')}
                         className="h-4 w-4 text-blue-600 rounded border-gray-300"
                       />
-                      <label htmlFor="isStaff" className="ml-2 text-sm text-blue-700">
+                      <label
+                        htmlFor="isStaff"
+                        className="ml-2 text-sm text-blue-700"
+                      >
                         Staff Member
                       </label>
                     </div>
@@ -429,7 +489,10 @@ export default function EditUser() {
                         onChange={handleCheckboxChange('isPartner')}
                         className="h-4 w-4 text-blue-600 rounded border-gray-300"
                       />
-                      <label htmlFor="isPartner" className="ml-2 text-sm text-blue-700">
+                      <label
+                        htmlFor="isPartner"
+                        className="ml-2 text-sm text-blue-700"
+                      >
                         Partner Status
                       </label>
                     </div>
@@ -441,7 +504,10 @@ export default function EditUser() {
                         onChange={handleCheckboxChange('isEarlySupporter')}
                         className="h-4 w-4 text-blue-600 rounded border-gray-300"
                       />
-                      <label htmlFor="isEarlySupporter" className="ml-2 text-sm text-blue-700">
+                      <label
+                        htmlFor="isEarlySupporter"
+                        className="ml-2 text-sm text-blue-700"
+                      >
                         Early Supporter Badge
                       </label>
                     </div>
@@ -450,7 +516,9 @@ export default function EditUser() {
 
                 {/* Profile Type */}
                 <div className="border-2 border-gray-200 rounded-xl p-4 bg-gray-50">
-                  <h3 className="font-medium text-gray-900 mb-2">Profile Type</h3>
+                  <h3 className="font-medium text-gray-900 mb-2">
+                    Profile Type
+                  </h3>
                   <div className="space-y-3">
                     <div className="flex items-center">
                       <input
@@ -460,7 +528,10 @@ export default function EditUser() {
                         onChange={handleCheckboxChange('isCompany')}
                         className="h-4 w-4 text-gray-600 rounded border-gray-300"
                       />
-                      <label htmlFor="isCompany" className="ml-2 text-sm text-gray-700">
+                      <label
+                        htmlFor="isCompany"
+                        className="ml-2 text-sm text-gray-700"
+                      >
                         Company Profile
                       </label>
                     </div>
@@ -472,7 +543,10 @@ export default function EditUser() {
                         onChange={handleCheckboxChange('isAdultContent')}
                         className="h-4 w-4 text-gray-600 rounded border-gray-300"
                       />
-                      <label htmlFor="isAdultContent" className="ml-2 text-sm text-gray-700">
+                      <label
+                        htmlFor="isAdultContent"
+                        className="ml-2 text-sm text-gray-700"
+                      >
                         Adult Content
                       </label>
                     </div>
@@ -482,13 +556,18 @@ export default function EditUser() {
 
               {/* Account Suspension */}
               <div className="space-y-4 mt-8">
-                <h2 className="text-lg font-semibold text-red-600">Danger Zone</h2>
+                <h2 className="text-lg font-semibold text-red-600">
+                  Danger Zone
+                </h2>
                 <div className="border-2 border-red-200 rounded-xl p-4 bg-red-50">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-medium text-red-900">Account Suspension</h3>
+                      <h3 className="font-medium text-red-900">
+                        Account Suspension
+                      </h3>
                       <p className="text-sm text-red-700 mt-1">
-                        Suspended accounts cannot be accessed and will redirect to a suspension page.
+                        Suspended accounts cannot be accessed and will redirect
+                        to a suspension page.
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -524,7 +603,10 @@ export default function EditUser() {
                           onClick={() => {
                             setShowSuspensionInput(false);
                             setSuspensionReason('');
-                            setUserData(prev => ({ ...prev, isSuspended: false }));
+                            setUserData((prev) => ({
+                              ...prev,
+                              isSuspended: false,
+                            }));
                           }}
                           className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
                         >
@@ -559,4 +641,4 @@ export default function EditUser() {
       </Layout>
     </>
   );
-} 
+}

@@ -1,81 +1,60 @@
 // fixed 4/7/2025
 
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '../../auth/[...nextauth]';
 import { db } from '@/lib/db';
-import { ADMIN_EMAILS } from '@/utils/constants';
+import { verifyAdminAuth } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
-  const session = await getServerSession(req, res, authOptions);
-
-  // Check if user is authenticated and is an admin
-  if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
-    return res.status(403).json({ error: 'Unauthorized' });
+  // Verify admin authentication
+  const auth = await verifyAdminAuth(req, res);
+  if (!auth.success) {
+    return res.status(auth.status).json({ error: auth.message });
   }
 
   if (req.method !== 'POST') {
-    return res.status(405).end();
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const { id } = req.query;
+  const { type, message } = req.body;
+
+  if (!type || !['info', 'warning', 'success', 'violation'].includes(type)) {
+    return res.status(400).json({ error: 'Invalid alert type' });
+  }
+
+  if (!message || typeof message !== 'string' || message.trim() === '') {
+    return res.status(400).json({ error: 'Message is required' });
   }
 
   try {
-    const { id } = req.query;
-    const { type, message } = req.body;
-
-    console.log('Received alert request:', {
-      userId: id,
-      type,
-      message,
-      body: req.body,
-    });
-
-    // Validate alert type
-    if (!['warning', 'info', 'violation'].includes(type)) {
-      console.log('Invalid alert type:', type);
-      return res.status(400).json({ message: 'Invalid alert type' });
-    }
-
-    // Validate user exists
+    // First check if the user exists
     const user = await db.user.findUnique({
       where: { id },
-      select: {
-        id: true,
-      },
+      select: { id: true },
     });
 
     if (!user) {
-      console.log('User not found:', id);
-      return res.status(404).json({ message: 'User not found' });
+      return res.status(404).json({ error: 'User not found' });
     }
 
-    // Create alert in database
+    // Create the alert
     const alert = await db.userAlert.create({
       data: {
         userId: id,
-        type: type,
-        message: message || '',
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        type,
+        message,
         dismissed: false,
-      },
-      select: {
-        id: true,
-        type: true,
-        message: true,
-        createdAt: true,
-        dismissed: true,
       },
     });
 
-   //  console.log('Alert created successfully:', alert);
-    return res.status(200).json(alert);
-  } catch (error) {
-    console.error('Detailed error in alert creation:', {
-      error: error.message,
-      code: error.code,
-      stack: error.stack,
+    return res.status(200).json({
+      success: true,
+      message: 'Alert sent successfully',
+      alert,
     });
+  } catch (error) {
+    console.error('Error sending alert:', error);
     return res.status(500).json({
-      message: 'Internal server error',
+      error: 'Failed to send alert',
       details: error.message,
     });
   }

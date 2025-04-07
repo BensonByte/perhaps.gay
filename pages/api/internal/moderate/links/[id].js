@@ -1,6 +1,5 @@
-import { getToken } from 'next-auth/jwt';
-import prisma from '@/lib/prisma';
-import { ADMIN_EMAILS } from '@/utils/constants';
+import { db } from '@/lib/db';
+import { verifyAdminAuth } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
   if (req.method !== 'DELETE') {
@@ -8,16 +7,16 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Verify admin token
-    const token = await getToken({ req });
-    if (!token?.email || !ADMIN_EMAILS.includes(token.email)) {
-      return res.status(403).json({ error: 'Not authorized' });
+    // Verify admin authentication
+    const auth = await verifyAdminAuth(req, res);
+    if (!auth.success) {
+      return res.status(auth.status).json({ error: auth.message });
     }
 
     const { id } = req.query;
 
     // Delete the link
-    await prisma.link.delete({
+    await db.link.delete({
       where: { id },
     });
 

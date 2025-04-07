@@ -1,6 +1,4 @@
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '../auth/[...nextauth]';
-import { ADMIN_EMAILS } from '@/utils/constants';
+import { verifyAdminAuth } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -8,10 +6,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Verify admin session
-    const session = await getServerSession(req, res, authOptions);
-    if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
-      return res.status(403).json({ error: 'Not authorized' });
+    // Verify admin authentication
+    const auth = await verifyAdminAuth(req, res);
+    if (!auth.success) {
+      return res.status(auth.status).json({ error: auth.message });
     }
 
     // Get the domain from the request headers
@@ -22,4 +20,4 @@ export default async function handler(req, res) {
     console.error('Domain error:', error);
     return res.status(500).json({ error: 'Failed to get domain' });
   }
-} 
+}

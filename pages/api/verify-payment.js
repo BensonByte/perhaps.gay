@@ -1,7 +1,7 @@
 import { stripe } from '@/utils/stripe';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from './auth/[...nextauth]';
-import prisma from '@/lib/prisma';
+import { db } from '@/lib/db';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -11,14 +11,23 @@ export default async function handler(req, res) {
   try {
     // Get user from session
     const session = await getServerSession(req, res, authOptions);
-     console.log('User session:', session);
 
-    if (!session?.user?.email) {
-      return res.status(401).json({ error: 'Unauthorized' });
+    // Check if user is authenticated
+    if (!session?.user?.id) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    // Get the user's email from the database
+    const user = await db.user.findUnique({
+      where: { id: session.user.id },
+      select: { email: true },
+    });
+
+    if (!user?.email) {
+      return res.status(404).json({ error: 'User email not found' });
     }
 
     const { sessionId } = req.body;
-     console.log('Verifying session ID:', sessionId);
 
     if (!sessionId) {
       return res.status(400).json({ error: 'Session ID is required' });
@@ -26,19 +35,9 @@ export default async function handler(req, res) {
 
     // Verify the specific checkout session
     const checkoutSession = await stripe.checkout.sessions.retrieve(sessionId);
-    console.log('Checkout session:', {
-      id: checkoutSession.id,
-      customer_email: checkoutSession.customer_email,
-      payment_status: checkoutSession.payment_status,
-      amount_total: checkoutSession.amount_total,
-    });
 
     // Verify this session belongs to this user
-    if (checkoutSession.customer_email !== session.user.email) {
-      console.log('Email mismatch:', {
-        session_email: session.user.email,
-        customer_email: checkoutSession.customer_email,
-      });
+    if (checkoutSession.customer_email !== user.email) {
       return res
         .status(403)
         .json({ error: 'Session does not belong to this user' });
@@ -46,14 +45,12 @@ export default async function handler(req, res) {
 
     // Verify the payment status
     if (checkoutSession.payment_status !== 'paid') {
-      console.log('Payment not completed:', checkoutSession.payment_status);
       return res.status(400).json({ error: 'Payment not completed' });
     }
 
     // If we get here, the payment was successful
     // Update user's PRO status and mark as purchased
-    console.log('Updating user PRO status for ID:', session.user.id);
-    await prisma.user.update({
+    await db.user.update({
       where: { id: session.user.id },
       data: {
         isPro: true,
@@ -63,7 +60,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ success: true });
   } catch (error) {
-   //  console.error('Error verifying payment:', error);
+    console.error('Error verifying payment:', error);
     return res.status(500).json({ error: 'Failed to verify payment' });
   }
 }

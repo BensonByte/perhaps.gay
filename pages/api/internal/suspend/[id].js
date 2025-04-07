@@ -1,67 +1,70 @@
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '../../auth/[...nextauth]';
 import { db } from '@/lib/db';
-import { ADMIN_EMAILS } from '@/utils/constants';
+import { verifyAdminAuth } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
-  const session = await getServerSession(req, res, authOptions);
-
-  // Check if user is authenticated and is an admin
-  if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
-    return res.status(403).json({ error: 'Unauthorized' });
+  // Verify admin authentication
+  const auth = await verifyAdminAuth(req, res);
+  if (!auth.success) {
+    return res.status(auth.status).json({ error: auth.message });
   }
 
   if (req.method !== 'POST') {
-    return res.status(405).end();
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const { id } = req.query;
+  const { suspended, reason } = req.body;
+
+  if (typeof suspended !== 'boolean') {
+    return res
+      .status(400)
+      .json({ error: 'Suspended status must be a boolean' });
+  }
+
+  // When suspending, a reason is required
+  if (suspended && (!reason || !reason.trim())) {
+    return res.status(400).json({ error: 'Reason is required for suspension' });
   }
 
   try {
-    const { id } = req.query;
-    const { suspended, reason } = req.body;
-
-    // If suspending, require a reason
-    if (suspended && !reason?.trim()) {
-      return res
-        .status(400)
-        .json({ message: 'A reason is required for suspension' });
-    }
-
-    // Update user's suspension status
+    // Update user suspension status
     const updatedUser = await db.user.update({
       where: { id },
-      data: {
-        isSuspended: suspended,
-        // If unsuspending, clear any pending alerts
-        ...(suspended === false && {
-          alerts: {
-            updateMany: {
-              where: { dismissed: false },
-              data: { dismissed: true },
-            },
-          },
-        }),
-      },
-      include: {
-        alerts: true,
-      },
+      data: { isSuspended: suspended },
     });
 
-    // If suspending, create a suspension alert with the reason
+    // If suspending, create a suspension record with reason
     if (suspended) {
       await db.userAlert.create({
         data: {
           userId: id,
           type: 'violation',
-          message: `Your account has been suspended.\n\nReason: ${reason}\n\nYou can submit an appeal to have your account reviewed.`,
-          createdAt: new Date(),
+          message: `Your account has been suspended. Reason: ${reason}`,
+          dismissed: false,
+        },
+      });
+    }
+    // If unsuspending, create a notification
+    else {
+      await db.userAlert.create({
+        data: {
+          userId: id,
+          type: 'info',
+          message: 'Your account has been unsuspended and is now active.',
           dismissed: false,
         },
       });
     }
 
-    return res.status(200).json(updatedUser);
+    return res.status(200).json({
+      success: true,
+      suspended,
+      user: updatedUser,
+    });
   } catch (error) {
-    console.error('Error updating suspension status:', error);
-    return res.status(500).json({ message: 'Internal server error' });
+    console.error('Suspension error:', error);
+    return res
+      .status(500)
+      .json({ error: 'Failed to update suspension status' });
   }
 }

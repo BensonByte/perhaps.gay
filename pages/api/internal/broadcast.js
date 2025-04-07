@@ -1,8 +1,6 @@
 // fixed 4/7/2025
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '../auth/[...nextauth]';
 import { db } from '@/lib/db';
-import { ADMIN_EMAILS } from '@/utils/constants';
+import { verifyAdminAuth } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -10,10 +8,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Verify admin session
-    const session = await getServerSession(req, res, authOptions);
-    if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
-      return res.status(403).json({ error: 'Not authorized' });
+    // Verify admin authentication
+    const auth = await verifyAdminAuth(req, res);
+    if (!auth.success) {
+      return res.status(auth.status).json({ error: auth.message });
     }
 
     const { type, message } = req.body;
@@ -25,7 +23,7 @@ export default async function handler(req, res) {
     }
 
     // Validate alert type
-    if (!['warning', 'info', 'violation'].includes(type)) {
+    if (!['warning', 'info', 'violation', 'success'].includes(type)) {
       return res.status(400).json({ error: 'Invalid alert type' });
     }
 
@@ -39,33 +37,30 @@ export default async function handler(req, res) {
       },
     });
 
-     //console.log(`Creating alerts for ${users.length} users`);
+    //console.log(`Creating alerts for ${users.length} users`);
 
     // Create alerts for all users
-    await Promise.all(users.map(user => 
-      db.userAlert.create({
-        data: {
-          userId: user.id,
-          type: type,
-          message: message,
-          createdAt: new Date(),
-          dismissed: false,
-        },
-      })
-    ));
+    await Promise.all(
+      users.map((user) =>
+        db.userAlert.create({
+          data: {
+            userId: user.id,
+            type: type,
+            message: message,
+            dismissed: false,
+          },
+        })
+      )
+    );
 
-   //  console.log('Broadcast completed successfully');
+    //  console.log('Broadcast completed successfully');
 
     return res.status(200).json({
       success: true,
       message: `Alert sent to ${users.length} users`,
     });
   } catch (error) {
-    console.error('Detailed broadcast error:', {
-      error: error.message,
-      code: error.code,
-      stack: error.stack,
-    });
+    console.error('Broadcast error:', error);
     return res.status(500).json({ error: 'Failed to send broadcast' });
   }
 }

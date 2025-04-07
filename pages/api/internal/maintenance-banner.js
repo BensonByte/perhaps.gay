@@ -1,24 +1,21 @@
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '../auth/[...nextauth]';
-import prisma from '@/lib/prisma';
-import { ADMIN_EMAILS } from '@/utils/constants';
+import { db } from '@/lib/db';
+import { verifyAdminAuth } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
-  const session = await getServerSession(req, res, authOptions);
-
-  // Check if user is authenticated and is in the admin emails list
-  if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
-    return res.status(403).json({ error: 'Unauthorized' });
+  // Verify admin authentication
+  const auth = await verifyAdminAuth(req, res);
+  if (!auth.success) {
+    return res.status(auth.status).json({ error: auth.message });
   }
 
   // GET: Retrieve current banner settings
   if (req.method === 'GET') {
     try {
       // Get the first banner or create one if it doesn't exist
-      let banner = await prisma.maintenanceBanner.findFirst();
+      let banner = await db.maintenanceBanner.findFirst();
 
       if (!banner) {
-        banner = await prisma.maintenanceBanner.create({
+        banner = await db.maintenanceBanner.create({
           data: {
             isActive: false,
             message:
@@ -56,10 +53,10 @@ export default async function handler(req, res) {
       } = req.body;
 
       // Get the first banner or create one if it doesn't exist
-      let banner = await prisma.maintenanceBanner.findFirst();
+      let banner = await db.maintenanceBanner.findFirst();
 
       if (banner) {
-        banner = await prisma.maintenanceBanner.update({
+        banner = await db.maintenanceBanner.update({
           where: { id: banner.id },
           data: {
             isActive,
@@ -76,7 +73,7 @@ export default async function handler(req, res) {
           },
         });
       } else {
-        banner = await prisma.maintenanceBanner.create({
+        banner = await db.maintenanceBanner.create({
           data: {
             isActive,
             message,

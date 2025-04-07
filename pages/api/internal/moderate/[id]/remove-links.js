@@ -1,7 +1,5 @@
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '../../../auth/[...nextauth]';
 import { db } from '@/lib/db';
-import { ADMIN_EMAILS } from '@/utils/constants';
+import { verifyAdminAuth } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -9,10 +7,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Verify admin session
-    const session = await getServerSession(req, res, authOptions);
-    if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
-      return res.status(403).json({ error: 'Not authorized' });
+    // Verify admin authentication
+    const auth = await verifyAdminAuth(req, res);
+    if (!auth.success) {
+      return res.status(auth.status).json({ error: auth.message });
     }
 
     const { id } = req.query;
@@ -21,14 +19,14 @@ export default async function handler(req, res) {
     const updatedUser = await db.$transaction(async (tx) => {
       // Delete all links for the user
       await tx.link.deleteMany({
-        where: { userId: id }
+        where: { userId: id },
       });
 
       // Clear the user's bio
       return tx.user.update({
         where: { id },
         data: {
-          bio: '',  // Clear bio to remove links
+          bio: '', // Clear bio to remove links
         },
       });
     });
