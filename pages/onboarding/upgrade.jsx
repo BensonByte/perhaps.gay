@@ -1,7 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Crown, Sparkles, Zap, Shield, ArrowRight, ChevronRight, Tag } from 'lucide-react';
+import {
+  Crown,
+  Sparkles,
+  Zap,
+  Shield,
+  ArrowRight,
+  ChevronRight,
+  Tag,
+} from 'lucide-react';
 import usePricing from '@/hooks/usePricing';
 import { getStripe } from '@/utils/stripe';
 import axios from 'axios';
@@ -12,6 +20,7 @@ import { TinyLoader } from '@/components/utils/tiny-loader';
 import Head from 'next/head';
 import OnboardingAlert from '@/components/shared/alerts/onboarding-alert';
 import TooltipWrapper from '@/components/utils/tooltip';
+import Link from 'next/link';
 
 const UpgradePage = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -34,7 +43,9 @@ const UpgradePage = () => {
   const handleUpgrade = async () => {
     try {
       setIsLoading(true);
-      const { data: { sessionId } } = await axios.post('/api/create-checkout-session');
+      const {
+        data: { sessionId },
+      } = await axios.post('/api/create-checkout-session');
       const stripe = await getStripe();
       const { error } = await stripe.redirectToCheckout({ sessionId });
       if (error) throw new Error(error.message);
@@ -48,24 +59,25 @@ const UpgradePage = () => {
   const features = [
     {
       icon: <Crown className="w-5 h-5" />,
-      title: "Exclusive PRO Badge",
-      description: "Stand out with a unique badge that shows your premium status"
+      title: 'Exclusive PRO Badge',
+      description:
+        'Stand out with a unique badge that shows your premium status',
     },
     {
       icon: <Sparkles className="w-5 h-5" />,
-      title: "Premium Themes",
-      description: "Access exclusive themes and customization options"
+      title: 'Premium Themes',
+      description: 'Access exclusive themes and customization options',
     },
     {
       icon: <Zap className="w-5 h-5" />,
-      title: "Priority Support",
-      description: "Get faster responses and dedicated assistance"
+      title: 'Priority Support',
+      description: 'Get faster responses and dedicated assistance',
     },
     {
       icon: <Shield className="w-5 h-5" />,
-      title: "Ad-Free Experience",
-      description: "Enjoy a clean, professional profile without ads"
-    }
+      title: 'Ad-Free Experience',
+      description: 'Enjoy a clean, professional profile without ads',
+    },
   ];
 
   // If still loading user data, show nothing to prevent flash
@@ -90,16 +102,16 @@ const UpgradePage = () => {
         />
         <div className="absolute w-full min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">
           <div className="sm:mx-auto sm:w-full sm:max-w-md">
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ 
+              transition={{
                 duration: 0.3,
-                type: "spring",
+                type: 'spring',
                 stiffness: 260,
-                damping: 20
+                damping: 20,
               }}
-              className="mx-auto h-[35px] w-[35px] bg-slate-900 rounded-xl shadow-lg" 
+              className="mx-auto h-[35px] w-[35px] bg-slate-900 rounded-xl shadow-lg"
             />
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -111,13 +123,15 @@ const UpgradePage = () => {
                 <Balancer>Unlock Premium Features ✨</Balancer>
               </h2>
               <p className="mt-2 text-sm leading-6 text-gray-600">
-                <Balancer>Take your profile to the next level with PRO</Balancer>
+                <Balancer>
+                  Take your profile to the next level with PRO
+                </Balancer>
               </p>
             </motion.div>
           </div>
 
           <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.3 }}
@@ -131,23 +145,27 @@ const UpgradePage = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3, delay: 0.4 + index * 0.1 }}
                     className="flex items-center gap-3 p-4 rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200"
-                    whileHover={{ 
+                    whileHover={{
                       scale: 1.02,
-                      transition: { duration: 0.2 }
+                      transition: { duration: 0.2 },
                     }}
                   >
                     <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
                       {feature.icon}
                     </div>
                     <div>
-                      <h3 className="font-medium text-gray-900">{feature.title}</h3>
-                      <p className="text-sm text-gray-500">{feature.description}</p>
+                      <h3 className="font-medium text-gray-900">
+                        {feature.title}
+                      </h3>
+                      <p className="text-sm text-gray-500">
+                        {feature.description}
+                      </p>
                     </div>
                   </motion.div>
                 ))}
               </div>
 
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: 0.7 }}
@@ -158,7 +176,8 @@ const UpgradePage = () => {
                     <div className="flex justify-center mb-2">
                       <span className="inline-flex items-center px-3 py-1 rounded-full bg-green-100 text-green-800 text-sm font-medium">
                         <Tag className="w-4 h-4 mr-1" />
-                        Enjoy a {pricing.savingsPercent}% discount with this special offer
+                        Enjoy a {pricing.savingsPercent}% discount with this
+                        special offer
                       </span>
                     </div>
                   )}
@@ -186,30 +205,64 @@ const UpgradePage = () => {
                 >
                   {pricing.isSpecialOffer ? (
                     <>
-                      <span className="text-green-600 font-medium">Limited time offer</span> - Save ${(pricing.savings/100).toFixed(2)} off regular price (${(700/100).toFixed(2)})!
+                      <span className="text-green-600 font-medium">
+                        Limited time offer
+                      </span>{' '}
+                      - Save ${(pricing.savings / 100).toFixed(2)} off regular
+                      price (${(700 / 100).toFixed(2)})!
                       <br />
                       <TooltipWrapper
-                        component={<span className="cursor-help">One-time payment, lifetime access*</span>}
-                        title={<span>Terms and conditions may apply. <a href="/terms" className="underline hover:text-white">Visit terms</a> for more info.</span>}
+                        component={
+                          <span className="cursor-help">
+                            One-time payment, lifetime access*
+                          </span>
+                        }
+                        title={
+                          <span>
+                            Terms and conditions may apply.{' '}
+                            <Link
+                              href="/terms"
+                              className="underline hover:text-white"
+                            >
+                              Visit terms
+                            </Link>{' '}
+                            for more info.
+                          </span>
+                        }
                       />
                     </>
                   ) : (
                     <TooltipWrapper
-                      component={<span className="cursor-help">One-time payment, lifetime access</span>}
-                      title={<span>Terms and conditions may apply. <a href="/terms" className="underline hover:text-white">Visit terms</a> for more info.</span>}
+                      component={
+                        <span className="cursor-help">
+                          One-time payment, lifetime access
+                        </span>
+                      }
+                      title={
+                        <span>
+                          Terms and conditions may apply.{' '}
+                          <Link
+                            href="/terms"
+                            className="underline hover:text-white"
+                          >
+                            Visit terms
+                          </Link>{' '}
+                          for more info.
+                        </span>
+                      }
                     />
                   )}
                 </motion.p>
-                
+
                 <motion.button
                   onClick={() => setShowConfirmSkip(true)}
                   className="text-sm text-gray-400 hover:text-gray-600 transition-colors inline-flex items-center gap-1"
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: 0.9 }}
-                  whileHover={{ 
+                  whileHover={{
                     x: 3,
-                    transition: { duration: 0.2 }
+                    transition: { duration: 0.2 },
                   }}
                   whileTap={{ scale: 0.98 }}
                 >
