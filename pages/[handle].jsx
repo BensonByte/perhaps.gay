@@ -56,6 +56,7 @@ const ProfilePage = () => {
   const [volume, setVolume] = useState(100);
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
+  const [playerLoaded, setPlayerLoaded] = useState(false);
   const [domain, setDomain] = useState('');
   const playerRef = useRef(null);
   const { data: session } = useSession();
@@ -145,12 +146,20 @@ const ProfilePage = () => {
 
   // Function to handle mute toggle
   const handleMuteToggle = () => {
-    setIsMuted(!isMuted);
-    if (playerRef.current?.contentWindow) {
+    const newMutedState = !isMuted;
+    setIsMuted(newMutedState);
+    
+    // Load the player if it's not loaded yet and user is unmuting
+    if (!playerLoaded && !newMutedState) {
+      setPlayerLoaded(true);
+    }
+    
+    // If player is already loaded, communicate with it
+    if (playerLoaded && playerRef.current?.contentWindow) {
       playerRef.current.contentWindow.postMessage(
         JSON.stringify({
           event: 'command',
-          func: isMuted ? 'unMute' : 'mute',
+          func: newMutedState ? 'mute' : 'unMute',
           args: []
         }),
         '*'
@@ -349,76 +358,90 @@ const ProfilePage = () => {
             }
           `}</style>
 
-          <div className="fixed opacity-0 pointer-events-none" style={{ zIndex: -1 }}>
-            <iframe
-              ref={playerRef}
-              width="1"
-              height="1"
-              src={`${user.musicUrl.replace('watch?v=', 'embed/')}?autoplay=1&controls=0&mute=${isMuted ? 1 : 0}&enablejsapi=1&loop=1&playlist=${user.musicUrl.split('v=')[1].split('&')[0]}&origin=${encodeURIComponent(window.location.origin)}`}
-              allow="autoplay"
-              title="Background Music"
-              onLoad={() => {
-                setPlayerReady(true);
-                // Initialize volume after player is ready
-                if (playerRef.current?.contentWindow) {
-                  playerRef.current.contentWindow.postMessage(
-                    JSON.stringify({
-                      event: 'command',
-                      func: 'setVolume',
-                      args: [volume]
-                    }),
-                    '*'
-                  );
-                }
-              }}
-            />
-          </div>
-          
-          {/* Music Control Button with Volume Slider */}
-          {playerReady && (
-            <div className="fixed bottom-4 right-4 z-50">
-              {/* Volume Slider */}
-              <div 
-                className={`absolute bottom-0 right-0 pb-14 transition-all duration-300 ease-in-out transform ${
-                  showVolumeSlider 
-                    ? 'opacity-100 translate-y-0' 
-                    : 'opacity-0 translate-y-4 pointer-events-none'
-                }`}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="bg-black/80 backdrop-blur-sm rounded-full shadow-lg vertical-slider-container">
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={volume}
-                    onChange={(e) => handleVolumeChange(parseInt(e.target.value))}
-                    className="vertical-slider"
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                </div>
-              </div>
-
-              {/* Mute/Unmute Button */}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (e.target === e.currentTarget || e.target.tagName === 'svg' || e.target.tagName === 'path') {
-                    setShowVolumeSlider(!showVolumeSlider);
+          {/* Only load iframe when unmuted */}
+          {playerLoaded && (
+            <div className="fixed opacity-0 pointer-events-none" style={{ zIndex: -1 }}>
+              <iframe
+                ref={playerRef}
+                width="1"
+                height="1"
+                src={`${user.musicUrl.replace('watch?v=', 'embed/')}?autoplay=1&controls=0&mute=${isMuted ? 1 : 0}&enablejsapi=1&loop=1&playlist=${user.musicUrl.split('v=')[1].split('&')[0]}&origin=${encodeURIComponent(window.location.origin)}`}
+                allow="autoplay"
+                title="Background Music"
+                onLoad={() => {
+                  setPlayerReady(true);
+                  // Initialize volume after player is ready
+                  if (playerRef.current?.contentWindow) {
+                    playerRef.current.contentWindow.postMessage(
+                      JSON.stringify({
+                        event: 'command',
+                        func: 'setVolume',
+                        args: [volume]
+                      }),
+                      '*'
+                    );
+                    // Ensure it's unmuted if needed
+                    if (!isMuted) {
+                      playerRef.current.contentWindow.postMessage(
+                        JSON.stringify({
+                          event: 'command',
+                          func: 'unMute',
+                          args: []
+                        }),
+                        '*'
+                      );
+                    }
                   }
-                  handleMuteToggle();
                 }}
-                className="bg-black/80 text-white p-3 rounded-full shadow-lg hover:bg-black/90 transition-all duration-200 backdrop-blur-sm"
-                aria-label={isMuted ? "Unmute music" : "Mute music"}
-              >
-                {isMuted ? (
-                  <BsVolumeMute className="w-5 h-5" />
-                ) : (
-                  <BsVolumeUp className="w-5 h-5" />
-                )}
-              </button>
+              />
             </div>
           )}
+          
+          {/* Music Control Button with Volume Slider */}
+          <div className="fixed bottom-4 right-4 z-50">
+            {/* Volume Slider */}
+            <div 
+              className={`absolute bottom-0 right-0 pb-14 transition-all duration-300 ease-in-out transform ${
+                showVolumeSlider && playerLoaded
+                  ? 'opacity-100 translate-y-0' 
+                  : 'opacity-0 translate-y-4 pointer-events-none'
+              }`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="bg-black/80 backdrop-blur-sm rounded-full shadow-lg vertical-slider-container">
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={volume}
+                  onChange={(e) => handleVolumeChange(parseInt(e.target.value))}
+                  className="vertical-slider"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+            </div>
+
+            {/* Mute/Unmute Button */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                if (e.target === e.currentTarget || e.target.tagName === 'svg' || e.target.tagName === 'path') {
+                  if (playerLoaded) {
+                    setShowVolumeSlider(!showVolumeSlider);
+                  }
+                }
+                handleMuteToggle();
+              }}
+              className="bg-black/80 text-white p-3 rounded-full shadow-lg hover:bg-black/90 transition-all duration-200 backdrop-blur-sm"
+              aria-label={isMuted ? "Unmute music" : "Mute music"}
+            >
+              {isMuted ? (
+                <BsVolumeMute className="w-5 h-5" />
+              ) : (
+                <BsVolumeUp className="w-5 h-5" />
+              )}
+            </button>
+          </div>
         </>
       )}
 
