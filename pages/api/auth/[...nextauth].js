@@ -54,7 +54,7 @@ export const authOptions = {
   adapter: customAdapter,
   session: {
     strategy: 'jwt',
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: 7 * 24 * 60 * 60, // 7 days
     updateAge: 24 * 60 * 60, // 24 hours
   },
   pages: {
@@ -133,7 +133,6 @@ export const authOptions = {
         try {
           const command = new SendEmailCommand(params);
           await sesClient.send(command);
-          // console.log('Verification email sent successfully');
           return url;
         } catch (error) {
           console.error('SES error details:', {
@@ -145,7 +144,6 @@ export const authOptions = {
             region: process.env.AWS_REGION || 'us-east-2'
           });
           
-          // Just throw the actual error now that we're in production
           throw new Error(`Failed to send verification email. Please try again or contact support.`);
         }
       },
@@ -164,55 +162,46 @@ export const authOptions = {
 
   callbacks: {
     async session({ token, session }) {
-      if (!token) {
-        return null;
-      }
+      if (!token) return null;
 
-      const user = await db.user.findUnique({
-        where: { id: token.id }
-      });
-
-      if (!user) {
-        return null;
-      }
-
+      // Include only essential user data while keeping original property names
       session.user = {
-        ...session.user,
         id: token.id,
-        name: user.name,
-        email: user.email,
-        handle: user.handle,
-        isNewUser: token.isNewUser
+        handle: token.handle,
+        name: token.name,  // Keep name for compatibility
+        isNewUser: token.isNewUser === 1
       };
 
       return session;
     },
 
-    async jwt({ token, user, account, profile, isNewUser }) {
+    async jwt({ token, user, isNewUser }) {
+      // Initial sign-in
       if (user) {
-        // Initial sign in
-        token.id = user.id;
-        token.isNewUser = isNewUser;
-      }
-
-      // Return previous token if the user hasn't changed
-      const existingUser = await db.user.findFirst({
-        where: {
-          email: token.email,
-        },
-      });
-
-      if (!existingUser) {
+        // Store minimal data with original property names
+        token = { 
+          id: user.id,
+          handle: user.handle,
+          name: user.name,
+          isNewUser: isNewUser ? 1 : 0  // Use numeric for storage efficiency
+        };
         return token;
       }
 
-      return {
-        ...token,
-        id: existingUser.id,
-        name: existingUser.name,
-        email: existingUser.email,
-        handle: existingUser.handle,
-      };
+      // Only fetch handle if it's missing
+      if (!token.handle) {
+        const userData = await db.user.findUnique({
+          where: { id: token.id },
+          select: { handle: true, name: true }
+        });
+        
+        if (userData) {
+          token.handle = userData.handle;
+          token.name = userData.name;
+        }
+      }
+
+      return token;
     },
 
     async redirect({ url, baseUrl }) {
@@ -230,7 +219,8 @@ export const authOptions = {
           if (verificationToken) {
             // Check if this is a new user
             const user = await db.user.findFirst({
-              where: { email: verificationToken.identifier }
+              where: { email: verificationToken.identifier },
+              select: { handle: true }
             });
             
             if (!user || !user.handle) {
