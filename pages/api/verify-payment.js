@@ -40,7 +40,10 @@ export default async function handler(req, res) {
     if (checkoutSession.customer_email !== user.email) {
       return res
         .status(403)
-        .json({ error: 'Session does not belong to this user' });
+        .json({
+          error:
+            'The billing email associated with this purchase does not match your account email.',
+        });
     }
 
     // Verify the payment status

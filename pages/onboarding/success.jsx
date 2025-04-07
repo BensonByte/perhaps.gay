@@ -16,7 +16,11 @@ const SuccessPage = () => {
   const [isVerifying, setIsVerifying] = useState(true);
   const [error, setError] = useState(null);
   const [domain, setDomain] = useState('');
-  const { data: currentUser, isLoading: isUserLoading, mutate } = useCurrentUser();
+  const {
+    data: currentUser,
+    isLoading: isUserLoading,
+    mutate,
+  } = useCurrentUser();
 
   useEffect(() => {
     // Get the current domain
@@ -42,7 +46,7 @@ const SuccessPage = () => {
         colors: ['#FFD700', '#FFA500', '#FF69B4'],
         ticks: 200,
         shapes: ['circle'],
-        disableForReducedMotion: true
+        disableForReducedMotion: true,
       });
     }
   }, [isVerified]);
@@ -53,7 +57,9 @@ const SuccessPage = () => {
         try {
           setIsVerifying(true);
           setError(null);
-          const response = await axios.post('/api/verify-payment', { sessionId: session_id });
+          const response = await axios.post('/api/verify-payment', {
+            sessionId: session_id,
+          });
           console.log('Verification response:', response.data);
           if (response.data.success) {
             // Only call mutate if it exists
@@ -68,7 +74,10 @@ const SuccessPage = () => {
         } catch (error) {
           console.error('Error verifying payment:', error);
           setError(error.response?.data?.error || 'Failed to verify payment');
-          toast.error(error.response?.data?.error || 'Failed to verify payment. Please contact support.');
+          toast.error(
+            error.response?.data?.error ||
+              'Failed to verify payment. Please contact support.'
+          );
         } finally {
           setIsVerifying(false);
         }
@@ -102,19 +111,19 @@ const SuccessPage = () => {
           <title>{domain} | Payment Success</title>
         </Head>
         <div className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center [mask-image:linear-gradient(180deg,rgba(255,255,255,0))] bg-repeat opacity-50" />
-        
+
         <div className="absolute w-full min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">
           <div className="sm:mx-auto sm:w-full sm:max-w-md">
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ 
+              transition={{
                 duration: 0.5,
-                type: "spring",
+                type: 'spring',
                 stiffness: 260,
-                damping: 20
+                damping: 20,
               }}
-              className="mx-auto h-16 w-16 bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-xl flex items-center justify-center" 
+              className="mx-auto h-16 w-16 bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-xl flex items-center justify-center"
             >
               {isVerifying ? (
                 <div className="w-8 h-8 border-4 border-amber-400 border-t-transparent rounded-full animate-spin" />
@@ -130,14 +139,21 @@ const SuccessPage = () => {
             >
               <h2 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
                 <Balancer>
-                  {isVerifying ? 'Verifying Payment...' : isVerified ? "You're Now PRO! ✨" : 'Verification Failed'}
+                  {isVerifying
+                    ? 'Verifying Payment...'
+                    : isVerified
+                    ? "You're Now PRO! ✨"
+                    : 'Uh oh,'}
                 </Balancer>
               </h2>
               <p className="mt-3 text-base leading-6 text-gray-600">
                 <Balancer>
-                  {isVerifying ? 'Just a moment while we confirm your payment' : 
-                   isVerified ? 'Time to make your profile stand out from the crowd' :
-                   error || 'Something went wrong. Please try again or contact support.'}
+                  {isVerifying
+                    ? 'Just a moment while we confirm your payment'
+                    : isVerified
+                    ? 'Time to make your profile stand out from the crowd'
+                    : error ||
+                      'Something went wrong. Please try again or contact support.'}
                 </Balancer>
               </p>
             </motion.div>
@@ -155,16 +171,19 @@ const SuccessPage = () => {
                   <>
                     <div className="space-y-4">
                       {[
-                        "Premium themes and customization",
-                        "Ad-free experience",
-                        "Priority support access",
-                        "Exclusive PRO badge"
+                        'Premium themes and customization',
+                        'Ad-free experience',
+                        'Priority support access',
+                        'Exclusive PRO badge',
                       ].map((feature, index) => (
                         <motion.div
                           key={feature}
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.2, delay: 0.4 + (index * 0.1) }}
+                          transition={{
+                            duration: 0.2,
+                            delay: 0.4 + index * 0.1,
+                          }}
                           className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100"
                         >
                           <div className="flex-shrink-0 w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
@@ -202,7 +221,8 @@ const SuccessPage = () => {
                       className="flex items-center gap-3 p-4 rounded-xl bg-red-50 border border-red-100"
                     >
                       <p className="text-sm text-red-700">
-                        {error || 'Unable to verify your payment. Please try again or contact support if the issue persists.'}
+                        {error ||
+                          'Unable to verify your payment. Please try again or contact support if the issue persists.'}
                       </p>
                     </motion.div>
                     <motion.div
@@ -211,12 +231,27 @@ const SuccessPage = () => {
                       transition={{ duration: 0.3, delay: 0.2 }}
                     >
                       <motion.button
+                        onClick={() => window.location.reload()}
+                        whileHover={{ scale: 1.01 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-slate-800 transition-all duration-200"
+                      >
+                        Check Again
+                        <ChevronRight className="w-4 h-4" />
+                      </motion.button>
+                    </motion.div>
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: 0.3 }}
+                    >
+                      <motion.button
                         onClick={() => router.push('/onboarding/upgrade')}
                         whileHover={{ scale: 1.01 }}
                         whileTap={{ scale: 0.98 }}
                         className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-slate-800 transition-all duration-200"
                       >
-                        Try Again
+                        Retry Purchase
                         <ChevronRight className="w-4 h-4" />
                       </motion.button>
                     </motion.div>
@@ -231,4 +266,4 @@ const SuccessPage = () => {
   );
 };
 
-export default SuccessPage; 
+export default SuccessPage;
