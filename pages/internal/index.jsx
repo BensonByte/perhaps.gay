@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import Layout from '@/components/layout/Layout';
 import Head from 'next/head';
 import { ADMIN_EMAILS } from '@/utils/constants';
+import { Gift, Plus, RefreshCw } from 'lucide-react';
 
 export default function InternalAdmin() {
   const { data: session, status } = useSession();
@@ -27,6 +28,9 @@ export default function InternalAdmin() {
   const [domain, setDomain] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminVerified, setAdminVerified] = useState(false);
+  const [giftCodes, setGiftCodes] = useState([]);
+  const [isLoadingGifts, setIsLoadingGifts] = useState(false);
+  const [isGeneratingGift, setIsGeneratingGift] = useState(false);
 
   // Maintenance Banner States
   const [maintenanceBanner, setMaintenanceBanner] = useState({
@@ -87,6 +91,40 @@ export default function InternalAdmin() {
 
     fetchUsers();
   }, [currentPage, isAdmin, adminVerified]);
+
+  // Fetch gift codes
+  useEffect(() => {
+    if (!isAdmin || !adminVerified) return;
+
+    const fetchGiftCodes = async () => {
+      setIsLoadingGifts(true);
+      try {
+        const response = await axios.get('/api/internal/gift-codes');
+        setGiftCodes(response.data);
+      } catch (error) {
+        console.error('Error fetching gift codes:', error);
+        toast.error('Failed to fetch gift codes');
+      } finally {
+        setIsLoadingGifts(false);
+      }
+    };
+
+    fetchGiftCodes();
+  }, [isAdmin, adminVerified]);
+
+  const generateGiftCode = async () => {
+    setIsGeneratingGift(true);
+    try {
+      const response = await axios.post('/api/internal/gift-codes');
+      setGiftCodes(prev => [...response.data, ...prev]);
+      toast.success('Gift code generated successfully');
+    } catch (error) {
+      console.error('Error generating gift code:', error);
+      toast.error('Failed to generate gift code');
+    } finally {
+      setIsGeneratingGift(false);
+    };
+  };
 
   useEffect(() => {
     // Only fetch if user is verified as admin
@@ -183,6 +221,95 @@ export default function InternalAdmin() {
             <p className="text-gray-600">
               You don't have permission to view this page.
             </p>
+          </div>
+
+          {/* Gift Codes Management Section */}
+          <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Gift className="w-5 h-5 text-amber-500" />
+                  <h2 className="text-lg font-semibold text-gray-900">Gift Codes</h2>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      setIsLoadingGifts(true);
+                      axios.get('/api/internal/gift-codes')
+                        .then(response => setGiftCodes(response.data))
+                        .catch(() => toast.error('Failed to refresh gift codes'))
+                        .finally(() => setIsLoadingGifts(false));
+                    }}
+                    className="p-2 text-gray-500 hover:text-gray-700 transition-colors"
+                    disabled={isLoadingGifts}
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isLoadingGifts ? 'animate-spin' : ''}`} />
+                  </button>
+                  <button
+                    onClick={generateGiftCode}
+                    disabled={isGeneratingGift}
+                    className="flex items-center gap-2 px-3 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition-colors disabled:opacity-50"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Generate Code
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3">Code</th>
+                    <th className="px-6 py-3">Status</th>
+                    <th className="px-6 py-3">Created By</th>
+                    <th className="px-6 py-3">Created At</th>
+                    <th className="px-6 py-3">Redeemed By</th>
+                    <th className="px-6 py-3">Redeemed At</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {giftCodes.map((code) => (
+                    <tr key={code.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 font-mono text-sm">{code.code}</td>
+                      <td className="px-6 py-4">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                            code.isRedeemed
+                              ? 'bg-gray-100 text-gray-800'
+                              : 'bg-green-100 text-green-800'
+                          }`}
+                        >
+                          {code.isRedeemed ? 'Redeemed' : 'Active'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-500">
+                        {code.createdBy?.email || 'Unknown'}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-500">
+                        {new Date(code.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-500">
+                        {code.redeemedBy?.email || '-'}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-500">
+                        {code.redeemedAt
+                          ? new Date(code.redeemedAt).toLocaleDateString()
+                          : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                  {giftCodes.length === 0 && (
+                    <tr>
+                      <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
+                        {isLoadingGifts ? 'Loading...' : 'No gift codes found'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </Layout>
@@ -321,6 +448,120 @@ export default function InternalAdmin() {
                   Total Users:{' '}
                   <span className="font-semibold">{totalUsers}</span>
                 </p>
+              </div>
+
+              {/* Gift Code Generator Section */}
+              <div className="border rounded-xl p-6 mb-8">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-semibold">Gift Codes</h2>
+                  <button
+                    onClick={generateGiftCode}
+                    disabled={isGeneratingGift}
+                    className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    {isGeneratingGift ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-4 h-4" />
+                        Generate Code
+                      </>
+                    )}
+                  </button>
+                </div>
+                {isLoadingGifts ? (
+                  <div className="flex justify-center py-8">
+                    <RefreshCw className="w-6 h-6 animate-spin text-gray-400" />
+                  </div>
+                ) : giftCodes.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="text-left text-sm text-gray-500 border-b">
+                          <th className="pb-2">Code</th>
+                          <th className="pb-2">Status</th>
+                          <th className="pb-2">Created</th>
+                          <th className="pb-2">Redeemed By</th>
+                          <th className="pb-2">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {giftCodes.map((code) => (
+                          <tr key={code.id} className="border-b last:border-0">
+                            <td className="py-3 font-medium">{code.code}</td>
+                            <td className="py-3">
+                              {code.isRedeemed ? (
+                                <span className="px-2 py-0.5 bg-green-100 text-green-700 text-sm rounded-full">
+                                  Redeemed
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-sm rounded-full">
+                                  Active
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 text-sm text-gray-600">
+                              {new Date(code.createdAt).toLocaleDateString()}
+                            </td>
+                            <td className="py-3 text-sm">
+                              {code.redeemedBy ? (
+                                <div>
+                                  <p>{code.redeemedBy.name}</p>
+                                  <p className="text-gray-500">@{code.redeemedBy.handle}</p>
+                                </div>
+                              ) : (
+                                '-'
+                              )}
+                            </td>
+                            <td className="py-3 space-x-4">
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    if (!navigator.clipboard) {
+                                      throw new Error('Clipboard access not supported in this browser');
+                                    }
+                                    await navigator.clipboard.writeText(`${domain}/onboarding/gift?code=${code.code}`);
+                                    toast.success('Copied URL to clipboard!');
+                                  } catch (err) {
+                                    console.error('Clipboard error:', err);
+                                    toast.error('Failed to copy link. Please try again.');
+                                  }
+                                }}
+                                className="text-sm text-blue-600 hover:text-blue-800"
+                              >
+                                Copy Link
+                              </button>
+                              {!code.isRedeemed && (
+                                <button
+                                  onClick={async () => {
+                                    if (!confirm('Are you sure you want to deactivate this gift code?')) return;
+                                    try {
+                                      await axios.post(`/api/internal/gift-codes/${code.id}/deactivate`);
+                                      // Refresh the gift codes list
+                                      const response = await axios.get('/api/internal/gift-codes');
+                                      setGiftCodes(response.data);
+                                      toast.success('Gift code deactivated successfully');
+                                    } catch (err) {
+                                      toast.error('Failed to deactivate gift code');
+                                    }
+                                  }}
+                                  className="text-sm text-red-600 hover:text-red-800"
+                                >
+                                  Deactivate
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-center py-8 text-gray-500">No gift codes found</p>
+                )}
               </div>
 
               {/* Maintenance Banner Section */}
