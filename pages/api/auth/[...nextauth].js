@@ -232,24 +232,76 @@ const authOptions = {
       return token;
     },
     async signIn({ user, account, profile }) {
+      // Log sign-in attempt details
+      console.log("NEXTAUTH SIGNIN ATTEMPT", {
+        provider: account?.provider,
+        userId: user?.id,
+        email: user?.email,
+        timestamp: new Date().toISOString()
+      });
       return true; // Allow sign in
     },
     async redirect({ url, baseUrl }) {
+      // Enhanced logging for redirect callback
+      console.log("NEXTAUTH REDIRECT", { 
+        url, 
+        baseUrl, 
+        timestamp: new Date().toISOString(),
+        trustHosts,
+        hostname: url ? new URL(url).hostname : null,
+        isTrustedHost: url ? trustHosts.includes(new URL(url).hostname) : false,
+        NEXTAUTH_URL: process.env.NEXTAUTH_URL,
+        NODE_ENV: process.env.NODE_ENV
+      });
+      
       // Support multiple domains for callback URLs
       if (url.startsWith('/')) {
+        console.log("NEXTAUTH REDIRECT - Relative URL", { result: `${baseUrl}${url}` });
         return `${baseUrl}${url}`;
       }
       
       // Check if the URL is from a trusted host
       const hostname = new URL(url).hostname;
       if (baseUrl.startsWith('https://' + hostname) || trustHosts.includes(hostname)) {
+        console.log("NEXTAUTH REDIRECT - Trusted host", { result: url });
         return url;
       }
       
+      console.log("NEXTAUTH REDIRECT - Fallback to baseUrl", { result: baseUrl });
       return baseUrl;
     }
   },
-  debug: process.env.NODE_ENV === 'development',
+  events: {
+    async signIn(message) {
+      console.log("NEXTAUTH EVENT: signIn", {
+        user: message.user.email,
+        account: message.account.provider,
+        isNewUser: !!message.isNewUser,
+        timestamp: new Date().toISOString()
+      });
+    },
+    async signOut(message) {
+      console.log("NEXTAUTH EVENT: signOut", {
+        timestamp: new Date().toISOString()
+      });
+    },
+    async error(message) {
+      console.error("NEXTAUTH EVENT: error", {
+        error: message.error,
+        timestamp: new Date().toISOString()
+      });
+    },
+    async session(message) {
+      // Only log occasionally to prevent excessive logs
+      if (Math.random() < 0.1) { // Log ~10% of sessions
+        console.log("NEXTAUTH EVENT: session", {
+          userId: message.session?.user?.id,
+          timestamp: new Date().toISOString()
+        });
+      }
+    }
+  },
+  debug: true, // Enable debug mode for all environments
 };
 
 // Export handlers
