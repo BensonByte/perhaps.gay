@@ -9,6 +9,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Analytics } from '@vercel/analytics/react';
 import PostHogProvider from '@/components/providers/posthog-provider';
+import MaintenanceBanner from '@/components/shared/maintenance-banner';
 
 export default function App({ Component, pageProps }) {
   const router = useRouter();
@@ -61,6 +62,7 @@ export default function App({ Component, pageProps }) {
         <SessionProvider session={pageProps.session}>
           <PostHogProvider>
             <Provider>
+              <MaintenanceBanner />
               <Component {...pageProps} />
             </Provider>
           </PostHogProvider>
