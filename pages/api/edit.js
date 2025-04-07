@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    console.log('Starting edit request...');
+    // console.log('Starting edit request...');
     const session = await getServerSession(req, res, authOptions);
     
     if (!session?.user?.id) {
@@ -26,8 +26,8 @@ export default async function handler(req, res) {
     const { id } = session.user;
   //  console.log('User ID:', id);
     
-    const { username, bio, image, pronouns, handle, redirectUrl, isAdultContent, isCompany, companyName, ...otherFields } = req.body;
-    console.log('Received fields:', { username, bio, hasImage: !!image, pronouns, handle, redirectUrl, isAdultContent, isCompany, companyName });
+    const { username, bio, image, pronouns, handle, redirectUrl, isAdultContent, isCompany, companyName, isPro, hasPurchasedPro, ...otherFields } = req.body;
+   //  console.log('Received fields:', { username, bio, hasImage: !!image, pronouns, handle, redirectUrl, isAdultContent, isCompany, companyName, isPro, hasPurchasedPro });
 
     // Handle DELETE request for account deletion
     if (req.method === 'DELETE') {
@@ -45,6 +45,25 @@ export default async function handler(req, res) {
     if (isAdultContent !== undefined) updateData.isAdultContent = isAdultContent;
     if (isCompany !== undefined) updateData.isCompany = isCompany;
     if (companyName !== undefined) updateData.companyName = companyName;
+    
+    // Handle PRO status updates - only allow downgrading, not upgrading
+    if (isPro !== undefined || hasPurchasedPro !== undefined) {
+      // Get current user's PRO status
+      const currentUser = await db.user.findUnique({
+        where: { id },
+        select: { isPro: true, hasPurchasedPro: true }
+      });
+      
+      // Only allow changing from true to false (downgrading), not false to true (upgrading)
+      if (isPro !== undefined && currentUser.isPro === true && isPro === false) {
+        updateData.isPro = false;
+      }
+      
+      if (hasPurchasedPro !== undefined && currentUser.hasPurchasedPro === true && hasPurchasedPro === false) {
+        updateData.hasPurchasedPro = false;
+      }
+    }
+    
     if (redirectUrl !== undefined) {
       // Allow null to remove redirect URL
       if (redirectUrl === null) {
@@ -197,7 +216,9 @@ export default async function handler(req, res) {
         redirectUrl: true,
         isAdultContent: true,
         isCompany: true,
-        companyName: true
+        companyName: true,
+        isPro: true,
+        hasPurchasedPro: true
       }
     });
 
