@@ -40,6 +40,7 @@
     "date-fns": "^4.1.0",
     "eslint-config-next": "13.4.3",
     "framer-motion": "^10.12.16",
+    "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.220.0",
     "micro": "^10.0.1",
     "mini-svg-data-uri": "^1.4.4",

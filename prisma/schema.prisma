@@ -7,6 +7,16 @@ datasource db {
   url      = env("AZURE_DATABASE_URL")
 }
 
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
 model User {
   id             String    @id @default(cuid())
   name           String?
@@ -37,6 +47,7 @@ model User {
   headingFont    String    @default("Inter")
   bodyFont       String    @default("Inter")
   accounts       Account[]
+  sessions       Session[]
   links          Link[]
   linksLocation  String?   @default("top")
   linksLayout    String    @default("list")

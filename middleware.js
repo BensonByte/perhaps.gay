@@ -2,7 +2,7 @@ import { getToken } from 'next-auth/jwt';
 import { NextResponse } from 'next/server';
 
 export default async function middleware(req) {
-  // Get the pathname of the request (e.g. /, /admin)
+  // Get the pathname of the request
   const path = req.nextUrl.pathname;
 
   // A list of all protected pages
@@ -14,6 +14,9 @@ export default async function middleware(req) {
     '/onboarding',
   ];
 
+  // Auth pages
+  const authPages = ['/login', '/register'];
+  
   // Public paths that don't need authentication
   const publicPaths = ['/', '/changelogs'];
 
@@ -22,15 +25,30 @@ export default async function middleware(req) {
     return NextResponse.next();
   }
 
-  const session = await getToken({
-    req,
-    secret: process.env.NEXTAUTH_SECRET,
-  });
+  // Only check authentication for protected or auth pages
+  if (protectedPaths.includes(path) || authPages.includes(path)) {
+    // Get hostname for cookie domain
+    const hostname = req.headers.get('host') || 'localhost';
+    const isDevelopment = hostname.includes('localhost');
+    
+    // Get minimal token information (set session=false to avoid decoding entire token)
+    const token = await getToken({
+      req,
+      secret: process.env.NEXTAUTH_SECRET,
+      cookieName: isDevelopment ? 'next-auth.session-token' : '__Secure-next-auth.session-token',
+      secureCookie: !isDevelopment,
+      raw: true,
+    });
 
-  if (!session && protectedPaths.includes(path)) {
-    return NextResponse.redirect(new URL('/login', req.url));
-  } else if (session && (path === '/login' || path === '/register')) {
-    return NextResponse.redirect(new URL('/admin', req.url));
+    // Handle protected routes
+    if (!token && protectedPaths.includes(path)) {
+      return NextResponse.redirect(new URL('/login', req.url));
+    } 
+    
+    // Handle auth pages when already logged in
+    if (token && authPages.includes(path)) {
+      return NextResponse.redirect(new URL('/admin', req.url));
+    }
   }
 
   return NextResponse.next();

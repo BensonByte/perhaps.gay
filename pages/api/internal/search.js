@@ -36,7 +36,7 @@ export default async function handler(req, res) {
     });
 
     if (!user) {
-    //   console.log('No user found for handle:', lowerHandle);
+      console.log('No user found for handle:', lowerHandle);
       return res.status(404).json({ message: 'User not found' });
     }
 

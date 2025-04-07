@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   }
 
   try {
- //   console.log('Starting edit request...');
+    console.log('Starting edit request...');
     const session = await getServerSession(req, res, authOptions);
     
     if (!session?.user?.id) {
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
   //  console.log('User ID:', id);
     
     const { username, bio, image, pronouns, handle, redirectUrl, isAdultContent, isCompany, companyName, ...otherFields } = req.body;
- //   console.log('Received fields:', { username, bio, hasImage: !!image, pronouns, handle, redirectUrl, isAdultContent, isCompany, companyName });
+    console.log('Received fields:', { username, bio, hasImage: !!image, pronouns, handle, redirectUrl, isAdultContent, isCompany, companyName });
 
     // Handle DELETE request for account deletion
     if (req.method === 'DELETE') {

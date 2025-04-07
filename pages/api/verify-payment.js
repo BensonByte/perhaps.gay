@@ -11,14 +11,14 @@ export default async function handler(req, res) {
   try {
     // Get user from session
     const session = await getServerSession(req, res, authOptions);
-   //  console.log('User session:', session);
+     console.log('User session:', session);
 
     if (!session?.user?.email) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
     const { sessionId } = req.body;
-    // console.log('Verifying session ID:', sessionId);
+     console.log('Verifying session ID:', sessionId);
 
     if (!sessionId) {
       return res.status(400).json({ error: 'Session ID is required' });
@@ -46,13 +46,13 @@ export default async function handler(req, res) {
 
     // Verify the payment status
     if (checkoutSession.payment_status !== 'paid') {
-    //   console.log('Payment not completed:', checkoutSession.payment_status);
+      console.log('Payment not completed:', checkoutSession.payment_status);
       return res.status(400).json({ error: 'Payment not completed' });
     }
 
     // If we get here, the payment was successful
     // Update user's PRO status and mark as purchased
-   //  console.log('Updating user PRO status for ID:', session.user.id);
+    console.log('Updating user PRO status for ID:', session.user.id);
     await prisma.user.update({
       where: { id: session.user.id },
       data: {

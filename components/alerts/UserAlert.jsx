@@ -39,7 +39,7 @@ export default function UserAlert() {
 
     try {
       const alertId = alerts[currentAlertIndex].id;
-   //   console.log('Dismissing alert:', alertId);
+   ('Dismissing alert:', alertId);
 
       await axios.post(`/api/alerts/${alertId}/dismiss`);
       

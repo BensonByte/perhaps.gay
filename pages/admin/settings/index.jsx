@@ -502,7 +502,7 @@ const Settings = () => {
   const imageUpdateMutation = useMutation(
     async (newImage) => {
       try {
-       //  console.log('Attempting to update image...');
+        console.log('Attempting to update image...');
         const response = await axios.patch('/api/edit', {
           image: newImage || '' // Ensure we send an empty string if no image
         }, {
@@ -511,7 +511,7 @@ const Settings = () => {
           },
           withCredentials: true
         });
-       //  console.log('Image update response:', response.data);
+        console.log('Image update response:', response.data);
         return response.data;
       } catch (error) {
         console.error('Detailed error:', {
@@ -648,7 +648,7 @@ const Settings = () => {
         return;
       }
       
-     //  console.log('Starting image update...');
+     console.log('Starting image update...');
       await imageUpdateMutation.mutateAsync(newImage);
       setFormData(prev => ({ ...prev, image: newImage }));
     } catch (error) {

@@ -30,7 +30,7 @@ export default async function handler(req, res) {
 
     // Validate alert type
     if (!['warning', 'info', 'violation'].includes(type)) {
-    //   console.log('Invalid alert type:', type);
+      console.log('Invalid alert type:', type);
       return res.status(400).json({ message: 'Invalid alert type' });
     }
 
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
     });
 
     if (!user) {
-    //   console.log('User not found:', id);
+      console.log('User not found:', id);
       return res.status(404).json({ message: 'User not found' });
     }
 
