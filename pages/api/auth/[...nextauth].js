@@ -216,19 +216,29 @@ export const authOptions = {
     },
 
     async redirect({ url, baseUrl }) {
-      // Check if this is a callback URL
-      if (url.startsWith('/api/auth/callback')) {
-        // Get the token from the URL
+      // Handle Google OAuth callback
+      if (url.startsWith('/api/auth/callback/google')) {
+        // Check if this is a new user or user without handle
+        const session = await db.session.findFirst({
+          orderBy: { expires: 'desc' },
+          include: { user: true }
+        });
+
+        if (!session?.user || !session.user.handle) {
+          return `/onboarding`;
+        }
+        return '/admin';
+      }
+
+      // Handle email verification callbacks
+      if (url.includes('token=')) {
         const token = url.split('token=')[1]?.split('&')[0];
-        
         if (token) {
-          // Find the verification token
           const verificationToken = await db.verificationToken.findFirst({
             where: { token }
           });
           
           if (verificationToken) {
-            // Check if this is a new user
             const user = await db.user.findFirst({
               where: { email: verificationToken.identifier }
             });
