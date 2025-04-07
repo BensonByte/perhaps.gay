@@ -29,8 +29,12 @@ export default function InternalAdmin() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminVerified, setAdminVerified] = useState(false);
   const [giftCodes, setGiftCodes] = useState([]);
+  const [filteredGiftCodes, setFilteredGiftCodes] = useState([]);
   const [isLoadingGifts, setIsLoadingGifts] = useState(false);
   const [isGeneratingGift, setIsGeneratingGift] = useState(false);
+  const [giftCodeFilter, setGiftCodeFilter] = useState('all');
+  const [giftCodesPerPage, setGiftCodesPerPage] = useState(10);
+  const [giftCodesPage, setGiftCodesPage] = useState(1);
 
   // Maintenance Banner States
   const [maintenanceBanner, setMaintenanceBanner] = useState({
@@ -198,6 +202,35 @@ export default function InternalAdmin() {
     }
   };
 
+  // Effect to filter gift codes based on selected filter
+  useEffect(() => {
+    if (!giftCodes.length) {
+      setFilteredGiftCodes([]);
+      return;
+    }
+    
+    let filtered = [...giftCodes];
+    
+    // Apply status filter
+    if (giftCodeFilter === 'active') {
+      filtered = filtered.filter(code => !code.isRedeemed);
+    } else if (giftCodeFilter === 'redeemed') {
+      filtered = filtered.filter(code => code.isRedeemed);
+    }
+    
+    setFilteredGiftCodes(filtered);
+    // Reset to first page when filter changes
+    setGiftCodesPage(1);
+  }, [giftCodes, giftCodeFilter]);
+
+  // Calculate paginated gift codes
+  const paginatedGiftCodes = filteredGiftCodes.slice(
+    (giftCodesPage - 1) * giftCodesPerPage,
+    giftCodesPage * giftCodesPerPage
+  );
+  
+  const totalGiftCodePages = Math.ceil(filteredGiftCodes.length / giftCodesPerPage);
+
   // Show loading state while session is being fetched or admin status is being verified
   if (status === 'loading' || !adminVerified) {
     return (
@@ -221,95 +254,6 @@ export default function InternalAdmin() {
             <p className="text-gray-600">
               You don't have permission to view this page.
             </p>
-          </div>
-
-          {/* Gift Codes Management Section */}
-          <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="p-6 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Gift className="w-5 h-5 text-amber-500" />
-                  <h2 className="text-lg font-semibold text-gray-900">Gift Codes</h2>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      setIsLoadingGifts(true);
-                      axios.get('/api/internal/gift-codes')
-                        .then(response => setGiftCodes(response.data))
-                        .catch(() => toast.error('Failed to refresh gift codes'))
-                        .finally(() => setIsLoadingGifts(false));
-                    }}
-                    className="p-2 text-gray-500 hover:text-gray-700 transition-colors"
-                    disabled={isLoadingGifts}
-                  >
-                    <RefreshCw className={`w-4 h-4 ${isLoadingGifts ? 'animate-spin' : ''}`} />
-                  </button>
-                  <button
-                    onClick={generateGiftCode}
-                    disabled={isGeneratingGift}
-                    className="flex items-center gap-2 px-3 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition-colors disabled:opacity-50"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Generate Code
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    <th className="px-6 py-3">Code</th>
-                    <th className="px-6 py-3">Status</th>
-                    <th className="px-6 py-3">Created By</th>
-                    <th className="px-6 py-3">Created At</th>
-                    <th className="px-6 py-3">Redeemed By</th>
-                    <th className="px-6 py-3">Redeemed At</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {giftCodes.map((code) => (
-                    <tr key={code.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 font-mono text-sm">{code.code}</td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            code.isRedeemed
-                              ? 'bg-gray-100 text-gray-800'
-                              : 'bg-green-100 text-green-800'
-                          }`}
-                        >
-                          {code.isRedeemed ? 'Redeemed' : 'Active'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">
-                        {code.createdBy?.email || 'Unknown'}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">
-                        {new Date(code.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">
-                        {code.redeemedBy?.email || '-'}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">
-                        {code.redeemedAt
-                          ? new Date(code.redeemedAt).toLocaleDateString()
-                          : '-'}
-                      </td>
-                    </tr>
-                  ))}
-                  {giftCodes.length === 0 && (
-                    <tr>
-                      <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
-                        {isLoadingGifts ? 'Loading...' : 'No gift codes found'}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
           </div>
         </div>
       </Layout>
@@ -472,11 +416,54 @@ export default function InternalAdmin() {
                     )}
                   </button>
                 </div>
+
+                {/* Filter controls */}
+                <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+                  <div className="flex items-center gap-3">
+                    <label htmlFor="giftCodeFilter" className="text-sm font-medium text-gray-700">
+                      Filter:
+                    </label>
+                    <select
+                      id="giftCodeFilter"
+                      value={giftCodeFilter}
+                      onChange={(e) => setGiftCodeFilter(e.target.value)}
+                      className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option value="all">All Codes</option>
+                      <option value="active">Active Only</option>
+                      <option value="redeemed">Redeemed Only</option>
+                    </select>
+
+                    <label htmlFor="giftCodesPerPage" className="ml-4 text-sm font-medium text-gray-700">
+                      Show:
+                    </label>
+                    <select
+                      id="giftCodesPerPage"
+                      value={giftCodesPerPage}
+                      onChange={(e) => {
+                        setGiftCodesPerPage(Number(e.target.value));
+                        setGiftCodesPage(1); // Reset to first page when changing items per page
+                      }}
+                      className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option value={5}>5 per page</option>
+                      <option value={10}>10 per page</option>
+                      <option value={25}>25 per page</option>
+                      <option value={50}>50 per page</option>
+                      <option value={100}>100 per page</option>
+                    </select>
+                  </div>
+
+                  <div className="text-sm text-gray-500">
+                    Showing {Math.min(1, filteredGiftCodes.length)}-{Math.min(giftCodesPage * giftCodesPerPage, filteredGiftCodes.length)} of {filteredGiftCodes.length} codes
+                  </div>
+                </div>
+
                 {isLoadingGifts ? (
                   <div className="flex justify-center py-8">
                     <RefreshCw className="w-6 h-6 animate-spin text-gray-400" />
                   </div>
-                ) : giftCodes.length > 0 ? (
+                ) : filteredGiftCodes.length > 0 ? (
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead>
@@ -489,7 +476,7 @@ export default function InternalAdmin() {
                         </tr>
                       </thead>
                       <tbody>
-                        {giftCodes.map((code) => (
+                        {paginatedGiftCodes.map((code) => (
                           <tr key={code.id} className="border-b last:border-0">
                             <td className="py-3 font-medium">{code.code}</td>
                             <td className="py-3">
@@ -534,7 +521,7 @@ export default function InternalAdmin() {
                               >
                                 Copy Link
                               </button>
-                              {!code.isRedeemed && (
+                              {!code.isRedeemed ? (
                                 <button
                                   onClick={async () => {
                                     if (!confirm('Are you sure you want to deactivate this gift code?')) return;
@@ -552,15 +539,61 @@ export default function InternalAdmin() {
                                 >
                                   Deactivate
                                 </button>
+                              ) : (
+                                <button
+                                  onClick={async () => {
+                                    if (!confirm('Are you sure you want to delete this redeemed gift code from your dashboard?')) return;
+                                    try {
+                                      await axios.delete(`/api/internal/gift-codes/${code.id}`);
+                                      // Remove the code from the list
+                                      setGiftCodes(prev => prev.filter(c => c.id !== code.id));
+                                      toast.success('Gift code deleted successfully');
+                                    } catch (err) {
+                                      toast.error('Failed to delete gift code');
+                                    }
+                                  }}
+                                  className="text-sm text-red-600 hover:text-red-800"
+                                >
+                                  Delete
+                                </button>
                               )}
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
+
+                    {/* Pagination controls */}
+                    {totalGiftCodePages > 1 && (
+                      <div className="flex items-center justify-between mt-4">
+                        <button
+                          onClick={() => setGiftCodesPage(prev => Math.max(prev - 1, 1))}
+                          disabled={giftCodesPage === 1}
+                          className="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50"
+                        >
+                          Previous
+                        </button>
+                        
+                        <div className="text-sm">
+                          Page {giftCodesPage} of {totalGiftCodePages}
+                        </div>
+                        
+                        <button
+                          onClick={() => setGiftCodesPage(prev => Math.min(prev + 1, totalGiftCodePages))}
+                          disabled={giftCodesPage === totalGiftCodePages}
+                          className="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ) : (
-                  <p className="text-center py-8 text-gray-500">No gift codes found</p>
+                  <p className="text-center py-8 text-gray-500">
+                    {giftCodeFilter !== 'all' 
+                      ? `No ${giftCodeFilter} gift codes found` 
+                      : 'No gift codes found'}
+                  </p>
                 )}
               </div>
 

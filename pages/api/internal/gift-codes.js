@@ -46,7 +46,12 @@ export default async function handler(req, res) {
         const codes = [];
 
         for (let i = 0; i < count; i++) {
-          const code = Math.random().toString(36).substring(2, 10).toUpperCase();
+          // Generate a more secure and longer gift code (16 characters)
+          const randomPart1 = Math.random().toString(36).substring(2, 8).toUpperCase();
+          const randomPart2 = Math.random().toString(36).substring(2, 8).toUpperCase();
+          const timestamp = Date.now().toString(36).substring(4, 9).toUpperCase();
+          const code = `${randomPart1}-${timestamp}-${randomPart2}`;
+          
           const giftCode = await db.giftCode.create({
             data: {
               code,

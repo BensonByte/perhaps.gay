@@ -33,6 +33,16 @@ export default async function handler(req, res) {
     }
     redeemAttempts.set(key, now);
 
+    // Check if user already has PRO
+    const currentUser = await db.user.findUnique({
+      where: { id: userId },
+      select: { isPro: true, hasPurchasedPro: true }
+    });
+
+    if (currentUser?.isPro || currentUser?.hasPurchasedPro) {
+      return res.status(400).json({ error: 'You already have PRO status' });
+    }
+
     // Find and validate the gift code
     const gift = await db.giftCode.findUnique({
       where: { code: giftCode },

@@ -29,6 +29,13 @@ export default function GiftRedeem() {
   }, []);
 
   useEffect(() => {
+    if (!isUserLoading && currentUser?.isPro) {
+      setError('You already have PRO status');
+      setIsVerifying(false);
+    }
+  }, [currentUser, isUserLoading]);
+
+  useEffect(() => {
     if (router.query.code && !isRedeeming && !isVerified && isVerifying) {
       handleRedeemGift(router.query.code);
     } else if (!isVerifying && !isVerified) {
@@ -39,6 +46,12 @@ export default function GiftRedeem() {
   const handleRedeemGift = async (code) => {
     if (!code.trim() || isRedeeming) {
       setError('Invalid gift code');
+      setIsVerifying(false);
+      return;
+    }
+
+    if (currentUser?.isPro) {
+      setError('You already have PRO status');
       setIsVerifying(false);
       return;
     }
@@ -134,6 +147,8 @@ export default function GiftRedeem() {
                     ? 'Redeeming Gift...'
                     : isVerified
                     ? "You're Now PRO! ✨"
+                    : error === 'You already have PRO status'
+                    ? 'Already PRO'
                     : 'Uh oh,'}
                 </Balancer>
               </h2>
@@ -143,6 +158,8 @@ export default function GiftRedeem() {
                     ? 'Just a moment while we redeem your gift code'
                     : isVerified
                     ? 'Time to make your profile stand out from the crowd'
+                    : error === 'You already have PRO status'
+                    ? 'You already have PRO status. This gift code can be shared with someone else.'
                     : error ||
                       'Something went wrong. Please try again or contact support.'}
                 </Balancer>
@@ -220,15 +237,27 @@ export default function GiftRedeem() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.3, delay: 0.2 }}
                     >
-                      <motion.button
-                        onClick={() => window.location.reload()}
-                        whileHover={{ scale: 1.01 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-slate-800 transition-all duration-200"
-                      >
-                        Try Again
-                        <ChevronRight className="w-4 h-4" />
-                      </motion.button>
+                      {error === 'You already have PRO status' ? (
+                        <motion.button
+                          onClick={() => router.push('/admin')}
+                          whileHover={{ scale: 1.01 }}
+                          whileTap={{ scale: 0.98 }}
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-slate-800 transition-all duration-200"
+                        >
+                          Go to Dashboard
+                          <ChevronRight className="w-4 h-4" />
+                        </motion.button>
+                      ) : (
+                        <motion.button
+                          onClick={() => window.location.reload()}
+                          whileHover={{ scale: 1.01 }}
+                          whileTap={{ scale: 0.98 }}
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-slate-800 transition-all duration-200"
+                        >
+                          Try Again
+                          <ChevronRight className="w-4 h-4" />
+                        </motion.button>
+                      )}
                     </motion.div>
                   </div>
                 )}
