@@ -27,27 +27,34 @@ export default async function middleware(req) {
 
   // Only check authentication for protected or auth pages
   if (protectedPaths.includes(path) || authPages.includes(path)) {
-    // Get hostname for cookie domain
+    // Get hostname for determining correct cookies
     const hostname = req.headers.get('host') || 'localhost';
-    const isDevelopment = hostname.includes('localhost');
+    const isDevelopment = process.env.NODE_ENV !== 'production' || hostname.includes('localhost');
     
-    // Get minimal token information (set session=false to avoid decoding entire token)
-    const token = await getToken({
-      req,
-      secret: process.env.NEXTAUTH_SECRET,
-      cookieName: isDevelopment ? 'next-auth.session-token' : '__Secure-next-auth.session-token',
-      secureCookie: !isDevelopment,
-      raw: true,
-    });
+    // Get token with minimal validation
+    try {
+      const token = await getToken({
+        req,
+        secret: process.env.NEXTAUTH_SECRET,
+        cookieName: isDevelopment ? 'next-auth.session-token' : '__Secure-next-auth.session-token',
+        secureCookie: !isDevelopment,
+      });
 
-    // Handle protected routes
-    if (!token && protectedPaths.includes(path)) {
-      return NextResponse.redirect(new URL('/login', req.url));
-    } 
-    
-    // Handle auth pages when already logged in
-    if (token && authPages.includes(path)) {
-      return NextResponse.redirect(new URL('/admin', req.url));
+      // Handle protected routes
+      if (!token && protectedPaths.includes(path)) {
+        const redirectUrl = new URL('/login', req.url);
+        return NextResponse.redirect(redirectUrl);
+      } 
+      
+      // Handle auth pages when already logged in
+      if (token && authPages.includes(path)) {
+        const redirectUrl = new URL('/admin', req.url);
+        return NextResponse.redirect(redirectUrl);
+      }
+    } catch (error) {
+      console.error('Middleware error:', error);
+      // Continue on error - let the page handle auth issues
+      return NextResponse.next();
     }
   }
 

@@ -51,7 +51,7 @@ const customAdapter = {
   }
 };
 
-// Handle multiple domains for callbacks
+// Get the list of trusted hosts from environment variable
 const trustHosts = process.env.NEXT_PUBLIC_TRUSTED_HOSTS
   ? process.env.NEXT_PUBLIC_TRUSTED_HOSTS.split(',')
   : [];
@@ -61,7 +61,7 @@ const authOptions = {
   adapter: customAdapter,
   secret: process.env.NEXTAUTH_SECRET,
   session: {
-    strategy: 'jwt', // Change to jwt to avoid database session issues
+    strategy: 'jwt', // Use JWT strategy to avoid database session issues
     maxAge: 30 * 24 * 60 * 60, // 30 days
     updateAge: 24 * 60 * 60, // 24 hours
   },
@@ -216,92 +216,40 @@ const authOptions = {
       if (session?.user) {
         session.user.id = token.sub;
         session.user.email = token.email;
-        // Only add these if needed for immediate functionality
         if (token.name) session.user.name = token.name;
       }
       return session;
     },
-    async jwt({ token, user, account }) {
-      // Only store essential data in the JWT
+    async jwt({ token, user }) {
+      // Store minimal data to avoid large cookies
       if (user) {
         token.sub = user.id; // Keep the subject (user ID)
         token.email = user.email; // Email is often needed
         token.name = user.name; // Name is often displayed
-        // Don't store other fields unless absolutely necessary
       }
       return token;
     },
-    async signIn({ user, account, profile }) {
-      // Log sign-in attempt details
-      console.log("NEXTAUTH SIGNIN ATTEMPT", {
-        provider: account?.provider,
-        userId: user?.id,
-        email: user?.email,
-        timestamp: new Date().toISOString()
-      });
-      return true; // Allow sign in
-    },
     async redirect({ url, baseUrl }) {
-      // Enhanced logging for redirect callback
-      console.log("NEXTAUTH REDIRECT", { 
-        url, 
-        baseUrl, 
-        timestamp: new Date().toISOString(),
-        trustHosts,
-        hostname: url ? new URL(url).hostname : null,
-        isTrustedHost: url ? trustHosts.includes(new URL(url).hostname) : false,
-        NEXTAUTH_URL: process.env.NEXTAUTH_URL,
-        NODE_ENV: process.env.NODE_ENV
-      });
-      
-      // Support multiple domains for callback URLs
+      // Handle relative URLs properly
       if (url.startsWith('/')) {
-        console.log("NEXTAUTH REDIRECT - Relative URL", { result: `${baseUrl}${url}` });
         return `${baseUrl}${url}`;
       }
       
-      // Check if the URL is from a trusted host
-      const hostname = new URL(url).hostname;
-      if (baseUrl.startsWith('https://' + hostname) || trustHosts.includes(hostname)) {
-        console.log("NEXTAUTH REDIRECT - Trusted host", { result: url });
-        return url;
+      // Check for trusted hosts
+      try {
+        const hostname = new URL(url).hostname;
+        if (baseUrl.includes(hostname) || trustHosts.includes(hostname)) {
+          return url;
+        }
+      } catch (error) {
+        // If URL parsing fails, default to base URL
+        return baseUrl;
       }
       
-      console.log("NEXTAUTH REDIRECT - Fallback to baseUrl", { result: baseUrl });
       return baseUrl;
     }
   },
-  events: {
-    async signIn(message) {
-      console.log("NEXTAUTH EVENT: signIn", {
-        user: message.user.email,
-        account: message.account.provider,
-        isNewUser: !!message.isNewUser,
-        timestamp: new Date().toISOString()
-      });
-    },
-    async signOut(message) {
-      console.log("NEXTAUTH EVENT: signOut", {
-        timestamp: new Date().toISOString()
-      });
-    },
-    async error(message) {
-      console.error("NEXTAUTH EVENT: error", {
-        error: message.error,
-        timestamp: new Date().toISOString()
-      });
-    },
-    async session(message) {
-      // Only log occasionally to prevent excessive logs
-      if (Math.random() < 0.1) { // Log ~10% of sessions
-        console.log("NEXTAUTH EVENT: session", {
-          userId: message.session?.user?.id,
-          timestamp: new Date().toISOString()
-        });
-      }
-    }
-  },
-  debug: true, // Enable debug mode for all environments
+  debug: process.env.NODE_ENV === 'development',
 };
 
 // Export handlers
