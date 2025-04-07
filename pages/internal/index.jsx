@@ -20,15 +20,35 @@ export default function InternalAdmin() {
   const [alertType, setAlertType] = useState('info');
   const [alertMessage, setAlertMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
   const [userShouts, setUserShouts] = useState([]);
   const [userLinks, setUserLinks] = useState([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [domain, setDomain] = useState('');
 
+  // Maintenance Banner States
+  const [maintenanceBanner, setMaintenanceBanner] = useState({
+    isActive: false,
+    message:
+      'Scheduled maintenance in progress. Some features may be unavailable.',
+    type: 'info',
+    startTime: '',
+    endTime: '',
+    customBgColor: '',
+    customTextColor: '',
+    customBorderColor: '',
+    isBold: false,
+    isFullWidth: false,
+  });
+  const [updatingBanner, setUpdatingBanner] = useState(false);
+  const [showTestBanner, setShowTestBanner] = useState(false);
+
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const response = await axios.get(`/api/internal/users?page=${currentPage}`);
+        const response = await axios.get(
+          `/api/internal/users?page=${currentPage}`
+        );
         setUsers(response.data.users);
         setTotalUsers(response.data.totalUsers);
         setTotalPages(response.data.totalPages);
@@ -53,6 +73,70 @@ export default function InternalAdmin() {
     fetchDomain();
   }, []);
 
+  // Fetch Maintenance Banner settings
+  useEffect(() => {
+    const fetchMaintenanceBanner = async () => {
+      console.log('Fetching maintenance banner settings for admin panel...');
+      try {
+        console.log('Making API call to /api/internal/maintenance-banner');
+        const response = await axios.get('/api/internal/maintenance-banner');
+        console.log('Banner settings received:', response.data);
+
+        // Format dates for input fields if they exist
+        const formattedData = {
+          ...response.data,
+          startTime: response.data.startTime
+            ? new Date(response.data.startTime).toISOString().slice(0, 16)
+            : '',
+          endTime: response.data.endTime
+            ? new Date(response.data.endTime).toISOString().slice(0, 16)
+            : '',
+        };
+
+        setMaintenanceBanner(formattedData);
+      } catch (error) {
+        console.error('Failed to fetch maintenance banner settings:', error);
+        console.error('Error details:', error.message, error.response?.data);
+        toast.error('Failed to fetch maintenance banner settings');
+      }
+    };
+
+    fetchMaintenanceBanner();
+  }, []);
+
+  const handleBannerChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setMaintenanceBanner({
+      ...maintenanceBanner,
+      [name]: type === 'checkbox' ? checked : value,
+    });
+  };
+
+  const updateMaintenanceBanner = async (e) => {
+    e.preventDefault();
+    setUpdatingBanner(true);
+
+    try {
+      await axios.post('/api/internal/maintenance-banner', maintenanceBanner);
+      toast.success('Maintenance banner updated successfully');
+    } catch (error) {
+      toast.error('Failed to update maintenance banner');
+    } finally {
+      setUpdatingBanner(false);
+    }
+  };
+
+  const testBanner = () => {
+    setShowTestBanner(true);
+    toast.success('Test banner activated. Only you can see it.');
+
+    // Hide the test banner after 10 seconds
+    setTimeout(() => {
+      setShowTestBanner(false);
+      toast('Test banner hidden', { icon: '⏱️' });
+    }, 10000);
+  };
+
   // Show loading state while session is being fetched
   if (status === 'loading') {
     return (
@@ -70,8 +154,12 @@ export default function InternalAdmin() {
       <Layout>
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-red-600 mb-2">Access Denied</h1>
-            <p className="text-gray-600">You don't have permission to view this page.</p>
+            <h1 className="text-2xl font-bold text-red-600 mb-2">
+              Access Denied
+            </h1>
+            <p className="text-gray-600">
+              You don't have permission to view this page.
+            </p>
           </div>
         </div>
       </Layout>
@@ -84,12 +172,18 @@ export default function InternalAdmin() {
 
     setLoading(true);
     try {
-      const response = await axios.get(`/api/internal/search?handle=${searchHandle}`);
+      const response = await axios.get(
+        `/api/internal/search?handle=${searchHandle}`
+      );
       setUserResults(response.data);
-      
+
       // Fetch user's shouts and links
-      const shoutsRes = await axios.get(`/api/internal/users/${response.data.id}/shouts`);
-      const linksRes = await axios.get(`/api/internal/users/${response.data.id}/links`);
+      const shoutsRes = await axios.get(
+        `/api/internal/users/${response.data.id}/shouts`
+      );
+      const linksRes = await axios.get(
+        `/api/internal/users/${response.data.id}/links`
+      );
       setUserShouts(shoutsRes.data);
       setUserLinks(linksRes.data);
     } catch (error) {
@@ -117,9 +211,9 @@ export default function InternalAdmin() {
     try {
       const response = await axios.post('/api/internal/broadcast', {
         type: alertType,
-        message: alertMessage
+        message: alertMessage,
       });
-      
+
       toast.success(response.data.message);
       setAlertMessage('');
       setAlertType('info');
@@ -130,15 +224,34 @@ export default function InternalAdmin() {
     }
   };
 
+  const clearTestAlerts = async () => {
+    if (
+      !confirm(
+        'Are you sure you want to clear all "test" alerts for all users?'
+      )
+    )
+      return;
+
+    setIsClearing(true);
+    try {
+      const response = await axios.post('/api/internal/clear-test-alerts');
+      toast.success(`${response.data.count} test alerts cleared successfully`);
+    } catch (error) {
+      toast.error('Failed to clear test alerts');
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
   const deleteShout = async (shoutId) => {
     if (!confirm('Are you sure you want to delete this shout?')) return;
-    
+
     setIsDeleting(true);
     try {
       await axios.delete(`/api/internal/moderate/shouts/${shoutId}`);
       toast.success('Shout deleted successfully');
       // Update the shouts list
-      setUserShouts(prev => prev.filter(shout => shout.id !== shoutId));
+      setUserShouts((prev) => prev.filter((shout) => shout.id !== shoutId));
     } catch (error) {
       toast.error('Failed to delete shout');
     } finally {
@@ -148,13 +261,13 @@ export default function InternalAdmin() {
 
   const deleteLink = async (linkId) => {
     if (!confirm('Are you sure you want to delete this link?')) return;
-    
+
     setIsDeleting(true);
     try {
       await axios.delete(`/api/internal/moderate/links/${linkId}`);
       toast.success('Link deleted successfully');
       // Update the links list
-      setUserLinks(prev => prev.filter(link => link.id !== linkId));
+      setUserLinks((prev) => prev.filter((link) => link.id !== linkId));
     } catch (error) {
       toast.error('Failed to delete link');
     } finally {
@@ -167,28 +280,577 @@ export default function InternalAdmin() {
       <Head>
         <title>Internal Admin | {domain}</title>
       </Head>
+
+      {/* Test Banner */}
+      {showTestBanner && (
+        <div
+          className={`border-b fixed top-0 left-0 right-0 z-50 ${
+            !maintenanceBanner.customBgColor
+              ? maintenanceBanner.type === 'info'
+                ? 'bg-blue-50 border-blue-200'
+                : maintenanceBanner.type === 'success'
+                ? 'bg-green-50 border-green-200'
+                : maintenanceBanner.type === 'warning'
+                ? 'bg-yellow-50 border-yellow-200'
+                : 'bg-red-50 border-red-200'
+              : ''
+          }`}
+          style={{
+            backgroundColor: maintenanceBanner.customBgColor || '',
+            borderColor: maintenanceBanner.customBorderColor || '',
+          }}
+        >
+          <div
+            className={`${
+              maintenanceBanner.isFullWidth ? '' : 'max-w-7xl'
+            } mx-auto py-3 px-3 sm:px-6 lg:px-8`}
+          >
+            <div className="flex items-center justify-center gap-x-3">
+              {/* Banner Icon */}
+              {maintenanceBanner.type === 'info' && (
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-blue-400"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              )}
+              {maintenanceBanner.type === 'success' && (
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-green-400"
+                >
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              )}
+              {maintenanceBanner.type === 'warning' && (
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-yellow-400"
+                >
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+              )}
+              {maintenanceBanner.type === 'error' && (
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-red-400"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="15" y1="9" x2="9" y2="15"></line>
+                  <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+              )}
+
+              <p
+                className={`text-sm ${
+                  !maintenanceBanner.customTextColor
+                    ? maintenanceBanner.type === 'info'
+                      ? 'text-blue-800'
+                      : maintenanceBanner.type === 'success'
+                      ? 'text-green-800'
+                      : maintenanceBanner.type === 'warning'
+                      ? 'text-yellow-800'
+                      : 'text-red-800'
+                    : ''
+                }`}
+                style={{
+                  color: maintenanceBanner.customTextColor || '',
+                  fontWeight: maintenanceBanner.isBold ? 'bold' : 'normal',
+                }}
+              >
+                {maintenanceBanner.message}
+                <span className="ml-3 px-1 py-0.5 bg-gray-100 text-gray-700 text-xs rounded">
+                  TEST MODE - Only visible to you
+                </span>
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Layout>
         <div className="min-h-screen bg-gray-50 overflow-auto">
           <div className="max-w-4xl mx-auto px-4 py-8 pb-16">
             <div className="bg-white rounded-2xl border p-6 mb-8">
               <h1 className="text-2xl font-bold mb-6">Internal Admin Panel</h1>
-              
+
               {/* Admin Info */}
               <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-8">
                 <p className="text-blue-800">
-                  Logged in as: <span className="font-semibold">{session.user.handle} - {session.user.name}</span>
+                  Logged in as:{' '}
+                  <span className="font-semibold">
+                    {session.user.handle} - {session.user.name}
+                  </span>
                 </p>
                 <p className="text-blue-800 mt-2">
-                  Total Users: <span className="font-semibold">{totalUsers}</span>
+                  Total Users:{' '}
+                  <span className="font-semibold">{totalUsers}</span>
                 </p>
+              </div>
+
+              {/* Maintenance Banner Section */}
+              <div className="border rounded-xl p-6 mb-8">
+                <h2 className="text-xl font-semibold mb-4">
+                  Maintenance Banner
+                </h2>
+
+                {/* Banner Preview */}
+                <div className="mb-6">
+                  <h3 className="text-sm font-medium text-gray-700 mb-2">
+                    Preview:
+                  </h3>
+                  <div
+                    className={`border rounded-lg overflow-hidden ${
+                      !maintenanceBanner.customBgColor
+                        ? maintenanceBanner.type === 'info'
+                          ? 'bg-blue-50 border-blue-200'
+                          : maintenanceBanner.type === 'success'
+                          ? 'bg-green-50 border-green-200'
+                          : maintenanceBanner.type === 'warning'
+                          ? 'bg-yellow-50 border-yellow-200'
+                          : 'bg-red-50 border-red-200'
+                        : ''
+                    }`}
+                    style={{
+                      backgroundColor: maintenanceBanner.customBgColor || '',
+                      borderColor: maintenanceBanner.customBorderColor || '',
+                    }}
+                  >
+                    <div
+                      className={`py-3 px-3 flex items-center justify-center gap-x-3`}
+                    >
+                      {/* Banner Icon */}
+                      {maintenanceBanner.type === 'info' && (
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="text-blue-400"
+                        >
+                          <circle cx="12" cy="12" r="10"></circle>
+                          <line x1="12" y1="16" x2="12" y2="12"></line>
+                          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                      )}
+                      {maintenanceBanner.type === 'success' && (
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="text-green-400"
+                        >
+                          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                      )}
+                      {maintenanceBanner.type === 'warning' && (
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="text-yellow-400"
+                        >
+                          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                          <line x1="12" y1="9" x2="12" y2="13"></line>
+                          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                      )}
+                      {maintenanceBanner.type === 'error' && (
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="text-red-400"
+                        >
+                          <circle cx="12" cy="12" r="10"></circle>
+                          <line x1="15" y1="9" x2="9" y2="15"></line>
+                          <line x1="9" y1="9" x2="15" y2="15"></line>
+                        </svg>
+                      )}
+
+                      {/* Message with links preview */}
+                      <p
+                        className={`text-sm ${
+                          !maintenanceBanner.customTextColor
+                            ? maintenanceBanner.type === 'info'
+                              ? 'text-blue-800'
+                              : maintenanceBanner.type === 'success'
+                              ? 'text-green-800'
+                              : maintenanceBanner.type === 'warning'
+                              ? 'text-yellow-800'
+                              : 'text-red-800'
+                            : ''
+                        }`}
+                        style={{
+                          color: maintenanceBanner.customTextColor || '',
+                          fontWeight: maintenanceBanner.isBold
+                            ? 'bold'
+                            : 'normal',
+                        }}
+                      >
+                        {/* Replace markdown links with preview links */}
+                        {maintenanceBanner.message.replace(
+                          /\[([^\]]+)\]\(([^)]+)\)/g,
+                          (_, text) => {
+                            return `${text} (link)`;
+                          }
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500 italic">
+                    This is a preview of how the banner will appear on your
+                    site. Links are not clickable in the preview.
+                  </p>
+                </div>
+
+                <form onSubmit={updateMaintenanceBanner} className="space-y-4">
+                  <div className="flex items-center mb-4">
+                    <input
+                      type="checkbox"
+                      id="isActive"
+                      name="isActive"
+                      checked={maintenanceBanner.isActive}
+                      onChange={handleBannerChange}
+                      className="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                    />
+                    <label
+                      htmlFor="isActive"
+                      className="ml-2 block text-sm text-gray-700"
+                    >
+                      Show Maintenance Banner
+                    </label>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="bannerType"
+                      className="block text-sm font-medium text-gray-700 mb-1"
+                    >
+                      Banner Type
+                    </label>
+                    <select
+                      id="bannerType"
+                      name="type"
+                      value={maintenanceBanner.type}
+                      onChange={handleBannerChange}
+                      className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50"
+                    >
+                      <option value="info">Info (Blue)</option>
+                      <option value="success">Success (Green)</option>
+                      <option value="warning">Warning (Yellow)</option>
+                      <option value="error">Error (Red)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="message"
+                      className="block text-sm font-medium text-gray-700 mb-1"
+                    >
+                      Banner Message
+                    </label>
+                    <textarea
+                      id="message"
+                      name="message"
+                      value={maintenanceBanner.message}
+                      onChange={handleBannerChange}
+                      rows={3}
+                      className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50"
+                      placeholder="Enter maintenance banner message"
+                    />
+                    <p className="mt-1 text-xs text-gray-600">
+                      To add links, use the format:{' '}
+                      <code className="bg-gray-100 px-1 py-0.5 rounded">
+                        We're performing maintenance. [contact us](/support) if
+                        you have issues.
+                      </code>
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label
+                        htmlFor="startTime"
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
+                        Start Time (optional)
+                      </label>
+                      <input
+                        type="datetime-local"
+                        id="startTime"
+                        name="startTime"
+                        value={maintenanceBanner.startTime}
+                        onChange={handleBannerChange}
+                        className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="endTime"
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
+                        End Time (optional)
+                      </label>
+                      <input
+                        type="datetime-local"
+                        id="endTime"
+                        name="endTime"
+                        value={maintenanceBanner.endTime}
+                        onChange={handleBannerChange}
+                        className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Custom Styling Section */}
+                  <div className="border-t pt-4 mt-4">
+                    <h3 className="text-md font-medium mb-3">Custom Styling</h3>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                      <div>
+                        <label
+                          htmlFor="customBgColor"
+                          className="block text-sm font-medium text-gray-700 mb-1"
+                        >
+                          Background Color
+                        </label>
+                        <div className="flex items-center">
+                          <input
+                            type="color"
+                            id="customBgColorPicker"
+                            value={maintenanceBanner.customBgColor || '#f3f4f6'}
+                            onChange={(e) =>
+                              setMaintenanceBanner({
+                                ...maintenanceBanner,
+                                customBgColor: e.target.value,
+                              })
+                            }
+                            className="h-8 w-10 border-0 p-0 mr-2"
+                          />
+                          <input
+                            type="text"
+                            id="customBgColor"
+                            name="customBgColor"
+                            value={maintenanceBanner.customBgColor || ''}
+                            onChange={handleBannerChange}
+                            placeholder="#f3f4f6"
+                            className="flex-1 px-4 py-2 rounded-lg border-2 bg-gray-50"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="customTextColor"
+                          className="block text-sm font-medium text-gray-700 mb-1"
+                        >
+                          Text Color
+                        </label>
+                        <div className="flex items-center">
+                          <input
+                            type="color"
+                            id="customTextColorPicker"
+                            value={
+                              maintenanceBanner.customTextColor || '#000000'
+                            }
+                            onChange={(e) =>
+                              setMaintenanceBanner({
+                                ...maintenanceBanner,
+                                customTextColor: e.target.value,
+                              })
+                            }
+                            className="h-8 w-10 border-0 p-0 mr-2"
+                          />
+                          <input
+                            type="text"
+                            id="customTextColor"
+                            name="customTextColor"
+                            value={maintenanceBanner.customTextColor || ''}
+                            onChange={handleBannerChange}
+                            placeholder="#000000"
+                            className="flex-1 px-4 py-2 rounded-lg border-2 bg-gray-50"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="customBorderColor"
+                          className="block text-sm font-medium text-gray-700 mb-1"
+                        >
+                          Border Color
+                        </label>
+                        <div className="flex items-center">
+                          <input
+                            type="color"
+                            id="customBorderColorPicker"
+                            value={
+                              maintenanceBanner.customBorderColor || '#e5e7eb'
+                            }
+                            onChange={(e) =>
+                              setMaintenanceBanner({
+                                ...maintenanceBanner,
+                                customBorderColor: e.target.value,
+                              })
+                            }
+                            className="h-8 w-10 border-0 p-0 mr-2"
+                          />
+                          <input
+                            type="text"
+                            id="customBorderColor"
+                            name="customBorderColor"
+                            value={maintenanceBanner.customBorderColor || ''}
+                            onChange={handleBannerChange}
+                            placeholder="#e5e7eb"
+                            className="flex-1 px-4 py-2 rounded-lg border-2 bg-gray-50"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-6 mb-2">
+                      <div className="flex items-center">
+                        <input
+                          type="checkbox"
+                          id="isBold"
+                          name="isBold"
+                          checked={maintenanceBanner.isBold}
+                          onChange={handleBannerChange}
+                          className="h-4 w-4 text-blue-600 border-gray-300 rounded mr-2"
+                        />
+                        <label
+                          htmlFor="isBold"
+                          className="block text-sm text-gray-700"
+                        >
+                          Bold Text
+                        </label>
+                      </div>
+
+                      <div className="flex items-center">
+                        <input
+                          type="checkbox"
+                          id="isFullWidth"
+                          name="isFullWidth"
+                          checked={maintenanceBanner.isFullWidth}
+                          onChange={handleBannerChange}
+                          className="h-4 w-4 text-blue-600 border-gray-300 rounded mr-2"
+                        />
+                        <label
+                          htmlFor="isFullWidth"
+                          className="block text-sm text-gray-700"
+                        >
+                          Full Width (no max width)
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="bg-gray-50 p-3 rounded-lg border text-sm text-gray-600 mt-3">
+                      <p>
+                        If you leave the custom colors empty, the default colors
+                        for the selected type will be used. Use HEX color codes
+                        (e.g., #ff0000 for red).
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
+                    <button
+                      type="submit"
+                      disabled={updatingBanner}
+                      className={`w-full py-2 px-4 rounded-lg text-white font-medium ${
+                        updatingBanner
+                          ? 'bg-gray-400 cursor-not-allowed'
+                          : 'bg-blue-600 hover:bg-blue-700'
+                      }`}
+                    >
+                      {updatingBanner
+                        ? 'Updating...'
+                        : 'Update Banner Settings'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={testBanner}
+                      className="w-full py-2 px-4 rounded-lg text-white font-medium bg-purple-600 hover:bg-purple-700"
+                    >
+                      Test Banner (10 sec)
+                    </button>
+                  </div>
+                </form>
               </div>
 
               {/* Broadcast Message Section */}
               <div className="border rounded-xl p-6 mb-8">
-                <h2 className="text-xl font-semibold mb-4">Send Message to All Users</h2>
+                <h2 className="text-xl font-semibold mb-4">
+                  Send Message to All Users
+                </h2>
                 <form onSubmit={sendBroadcast} className="space-y-4">
                   <div>
-                    <label htmlFor="type" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label
+                      htmlFor="type"
+                      className="block text-sm font-medium text-gray-700 mb-1"
+                    >
                       Message Type
                     </label>
                     <select
@@ -196,7 +858,9 @@ export default function InternalAdmin() {
                       value={alertType}
                       onChange={(e) => setAlertType(e.target.value)}
                       className={`w-full px-4 py-2 rounded-lg border-2 ${
-                        isSending ? 'bg-gray-100 cursor-not-allowed' : 'bg-gray-50'
+                        isSending
+                          ? 'bg-gray-100 cursor-not-allowed'
+                          : 'bg-gray-50'
                       }`}
                       disabled={isSending}
                     >
@@ -206,7 +870,10 @@ export default function InternalAdmin() {
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label
+                      htmlFor="message"
+                      className="block text-sm font-medium text-gray-700 mb-1"
+                    >
                       Message
                     </label>
                     <textarea
@@ -215,7 +882,9 @@ export default function InternalAdmin() {
                       onChange={(e) => setAlertMessage(e.target.value)}
                       placeholder="Enter your message to all users"
                       className={`w-full px-4 py-2 rounded-lg border-2 min-h-[100px] ${
-                        isSending ? 'bg-gray-100 cursor-not-allowed' : 'bg-gray-50'
+                        isSending
+                          ? 'bg-gray-100 cursor-not-allowed'
+                          : 'bg-gray-50'
                       }`}
                       maxLength={500}
                       disabled={isSending}
@@ -224,17 +893,32 @@ export default function InternalAdmin() {
                       {500 - alertMessage.length} characters remaining
                     </div>
                   </div>
-                  <button
-                    type="submit"
-                    disabled={isSending || !alertMessage.trim()}
-                    className={`w-full px-4 py-2 text-white rounded-lg transition-colors ${
-                      isSending || !alertMessage.trim()
-                        ? 'bg-gray-400 cursor-not-allowed'
-                        : 'bg-blue-600 hover:bg-blue-700'
-                    }`}
-                  >
-                    {isSending ? 'Sending...' : 'Send Broadcast'}
-                  </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
+                    <button
+                      type="submit"
+                      disabled={isSending || !alertMessage.trim()}
+                      className={`w-full px-4 py-2 text-white rounded-lg transition-colors ${
+                        isSending || !alertMessage.trim()
+                          ? 'bg-gray-400 cursor-not-allowed'
+                          : 'bg-blue-600 hover:bg-blue-700'
+                      }`}
+                    >
+                      {isSending ? 'Sending...' : 'Send Broadcast'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={clearTestAlerts}
+                      disabled={isClearing}
+                      className={`w-full px-4 py-2 text-white rounded-lg transition-colors ${
+                        isClearing
+                          ? 'bg-gray-400 cursor-not-allowed'
+                          : 'bg-red-600 hover:bg-red-700'
+                      }`}
+                    >
+                      {isClearing ? 'Clearing...' : 'Clear Test Alerts'}
+                    </button>
+                  </div>
                 </form>
               </div>
 
@@ -286,7 +970,9 @@ export default function InternalAdmin() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <p className="text-sm text-gray-600">Email</p>
-                        <p className="font-medium">{userResults.email || 'Not set'}</p>
+                        <p className="font-medium">
+                          {userResults.email || 'Not set'}
+                        </p>
                       </div>
                       <div>
                         <p className="text-sm text-gray-600">Created</p>
@@ -316,14 +1002,21 @@ export default function InternalAdmin() {
                   {/* User's Shouts */}
                   {userShouts.length > 0 && (
                     <div className="border rounded-xl p-6">
-                      <h3 className="text-lg font-semibold mb-4">User's Shouts</h3>
+                      <h3 className="text-lg font-semibold mb-4">
+                        User's Shouts
+                      </h3>
                       <div className="space-y-4">
                         {userShouts.map((shout) => (
-                          <div key={shout.id} className="bg-gray-50 rounded-lg p-4 flex items-start justify-between">
+                          <div
+                            key={shout.id}
+                            className="bg-gray-50 rounded-lg p-4 flex items-start justify-between"
+                          >
                             <div className="space-y-2">
                               <div className="flex items-center gap-2">
                                 <p className="text-sm text-gray-600">
-                                  {new Date(shout.createdAt).toLocaleDateString()}
+                                  {new Date(
+                                    shout.createdAt
+                                  ).toLocaleDateString()}
                                 </p>
                                 <p className="text-sm text-gray-600">•</p>
                                 <p className="text-sm text-gray-600">
@@ -348,13 +1041,22 @@ export default function InternalAdmin() {
                   {/* User's Links */}
                   {userLinks.length > 0 && (
                     <div className="border rounded-xl p-6">
-                      <h3 className="text-lg font-semibold mb-4">User's Links</h3>
+                      <h3 className="text-lg font-semibold mb-4">
+                        User's Links
+                      </h3>
                       <div className="space-y-4">
                         {userLinks.map((link) => (
-                          <div key={link.id} className="bg-gray-50 rounded-lg p-4 flex items-start justify-between">
+                          <div
+                            key={link.id}
+                            className="bg-gray-50 rounded-lg p-4 flex items-start justify-between"
+                          >
                             <div className="space-y-2">
-                              <p className="font-medium text-gray-900">{link.title}</p>
-                              <p className="text-sm text-gray-600">{link.url}</p>
+                              <p className="font-medium text-gray-900">
+                                {link.title}
+                              </p>
+                              <p className="text-sm text-gray-600">
+                                {link.url}
+                              </p>
                               <div className="flex items-center gap-2">
                                 <p className="text-xs text-gray-500">
                                   {link.clicks} clicks
@@ -380,7 +1082,8 @@ export default function InternalAdmin() {
                                 )}
                               </div>
                               <p className="text-xs text-gray-500">
-                                Created: {new Date(link.createdAt).toLocaleDateString()}
+                                Created:{' '}
+                                {new Date(link.createdAt).toLocaleDateString()}
                               </p>
                             </div>
                             <button
@@ -424,7 +1127,9 @@ export default function InternalAdmin() {
                               <span className="text-green-600">Active</span>
                             )}
                           </td>
-                          <td className="py-2">{new Date(user.createdAt).toLocaleDateString()}</td>
+                          <td className="py-2">
+                            {new Date(user.createdAt).toLocaleDateString()}
+                          </td>
                           <td className="py-2">
                             <button
                               onClick={() => editUser(user.id)}
@@ -438,11 +1143,13 @@ export default function InternalAdmin() {
                     </tbody>
                   </table>
                 </div>
-                
+
                 {/* Pagination */}
                 <div className="flex justify-between items-center mt-4">
                   <button
-                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.max(prev - 1, 1))
+                    }
                     disabled={currentPage === 1}
                     className="px-3 py-1 bg-slate-900 text-white rounded disabled:opacity-50"
                   >
@@ -452,7 +1159,9 @@ export default function InternalAdmin() {
                     Page {currentPage} of {totalPages}
                   </span>
                   <button
-                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                    }
                     disabled={currentPage === totalPages}
                     className="px-3 py-1 bg-slate-900 text-white rounded disabled:opacity-50"
                   >

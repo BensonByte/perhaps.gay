@@ -221,4 +221,20 @@ model PageView {
   @@index([timestamp])
 }
 
+model MaintenanceBanner {
+  id            String   @id @default(cuid())
+  isActive      Boolean  @default(false)
+  message       String   @default("Scheduled maintenance in progress. Some features may be unavailable.") @db.NVarChar(4000)
+  type          String   @default("info") // info, warning, success, error
+  startTime     DateTime?
+  endTime       DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  customBgColor     String? @db.NVarChar(50)
+  customTextColor   String? @db.NVarChar(50)
+  customBorderColor String? @db.NVarChar(50)
+  isBold            Boolean @default(false)
+  isFullWidth       Boolean @default(false)
+}
+
 
