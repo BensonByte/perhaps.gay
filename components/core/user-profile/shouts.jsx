@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue } from 'framer-motion';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
 import { BsTrash, BsHeart, BsHeartFill, BsPencil, BsFlag } from 'react-icons/bs';
@@ -7,8 +7,8 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import CustomAlert from '@/components/shared/alerts/custom-alert';
 import ReportShoutAlert from '@/components/shared/alerts/report-shout-alert';
-import { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { X, ZoomIn, ZoomOut } from 'lucide-react';
 
 // Function to extract imgur URLs from text
 const extractImgurUrls = (text) => {
@@ -44,6 +44,26 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
   const [editContent, setEditContent] = useState('');
   const [visibleShouts, setVisibleShouts] = useState(1);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1);
+  const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
+  const imageContainerRef = useRef(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragX = useMotionValue(0);
+  const dragY = useMotionValue(0);
+  const lastDragPosition = useRef({ x: 0, y: 0 });
+  const dragStartTime = useRef(0);
+  const dragDistance = useRef(0);
+  
+  // Reset drag values when zooming out
+  useEffect(() => {
+    if (!isZoomed) {
+      dragX.set(0);
+      dragY.set(0);
+      lastDragPosition.current = { x: 0, y: 0 };
+      dragDistance.current = 0;
+    }
+  }, [isZoomed]);
 
   const handleViewMore = () => {
     setVisibleShouts(prev => prev + 2);
@@ -178,6 +198,118 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
   const confirmDelete = () => {
     if (shoutToDelete) {
       deleteMutation.mutate(shoutToDelete.id);
+    }
+  };
+
+  const handleImageClick = (e) => {
+    // Prevent accidental zoom-out by checking drag distance and time
+    if (isDragging || dragDistance.current > 10) {
+      dragDistance.current = 0;
+      return;
+    }
+    
+    if (!isZoomed) {
+      // Get click position relative to the image
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      
+      // Set zoom position (translate values between -50 and 50)
+      setZoomPosition({ 
+        x: (x - 0.5) * -100, 
+        y: (y - 0.5) * -100 
+      });
+      
+      // Calculate scale to fill window
+      const img = e.currentTarget.querySelector('img');
+      if (img) {
+        const windowRatio = window.innerWidth / window.innerHeight;
+        const imageRatio = img.naturalWidth / img.naturalHeight;
+        
+        // Determine appropriate scale based on image and window dimensions
+        const scale = imageRatio > windowRatio 
+          ? window.innerWidth / img.getBoundingClientRect().width 
+          : window.innerHeight / img.getBoundingClientRect().height;
+          
+        // Apply a minimum scale factor and increase zoom level
+        setZoomScale(Math.max(scale * 1.3, 3.5));
+      } else {
+        setZoomScale(3.5); // Fallback with increased zoom
+      }
+      
+      // Reset drag values
+      dragX.set(0);
+      dragY.set(0);
+      lastDragPosition.current = { x: 0, y: 0 };
+      dragDistance.current = 0;
+      
+      setIsZoomed(true);
+    } else {
+      // Only allow zoom-out if we didn't just finish dragging
+      const timeSinceDragStart = Date.now() - dragStartTime.current;
+      if (timeSinceDragStart > 300 && dragDistance.current < 10) {
+        // Reset zoom
+        setZoomScale(1);
+        setZoomPosition({ x: 0, y: 0 });
+        setIsZoomed(false);
+      }
+      dragDistance.current = 0;
+    }
+  };
+  
+  const handleDragStart = (event, info) => {
+    dragStartTime.current = Date.now();
+    dragDistance.current = 0;
+    setIsDragging(true);
+  };
+  
+  const handleDrag = (event, info) => {
+    // Calculate cumulative drag distance
+    dragDistance.current += Math.sqrt(info.delta.x * info.delta.x + info.delta.y * info.delta.y);
+  };
+  
+  const handleDragEnd = (event, info) => {
+    // Update the last drag position
+    lastDragPosition.current = {
+      x: dragX.get(),
+      y: dragY.get()
+    };
+    
+    // Calculate time since drag started
+    const dragDuration = Date.now() - dragStartTime.current;
+    
+    // Keep isDragging true for a longer period after a significant drag
+    // This prevents accidental zoom-out after dragging
+    const delayTime = dragDistance.current > 20 ? 350 : 100;
+    
+    setTimeout(() => {
+      setIsDragging(false);
+    }, delayTime);
+  };
+
+  const handleOutsideClick = (e) => {
+    // If we're zoomed in or recently dragging, do nothing
+    if (isZoomed || isDragging || dragDistance.current > 10) {
+      dragDistance.current = 0;
+      return;
+    }
+    
+    // Check if the click is outside the image
+    const imageElement = imageContainerRef.current?.querySelector('img');
+    if (imageElement) {
+      const rect = imageElement.getBoundingClientRect();
+      const isClickOutsideImage = 
+        e.clientX < rect.left || 
+        e.clientX > rect.right || 
+        e.clientY < rect.top || 
+        e.clientY > rect.bottom;
+        
+      if (isClickOutsideImage) {
+        setSelectedImage(null);
+        setIsZoomed(false);
+        setZoomScale(1);
+        setZoomPosition({ x: 0, y: 0 });
+      }
     }
   };
 
@@ -427,30 +559,122 @@ const Shouts = ({ shouts = [], isLoading = false, user, theme, isOwner, handle }
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/80 z-50"
-              onClick={() => setSelectedImage(null)}
+              className="fixed inset-0 bg-black/90 z-50"
+              onClick={() => {
+                if (!isDragging && dragDistance.current < 10) {
+                  setSelectedImage(null);
+                  setIsZoomed(false);
+                  setZoomScale(1);
+                  setZoomPosition({ x: 0, y: 0 });
+                }
+                dragDistance.current = 0;
+              }}
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              className="fixed inset-4 z-50 flex items-center justify-center"
-              onClick={(e) => e.stopPropagation()}
+              className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none"
+              onClick={handleOutsideClick}
             >
-              <div className="relative max-w-5xl w-full h-full flex items-center justify-center">
+              <div className="relative w-full h-full flex items-center justify-center pointer-events-auto">
                 <button
-                  onClick={() => setSelectedImage(null)}
-                  className="absolute top-2 right-2 p-2 rounded-full bg-black/50 text-white hover:bg-black/75 transition-colors"
+                  onClick={() => {
+                    setSelectedImage(null);
+                    setIsZoomed(false);
+                    setZoomScale(1);
+                    setZoomPosition({ x: 0, y: 0 });
+                  }}
+                  className="absolute top-2 right-2 p-2 rounded-full bg-black/50 text-white hover:bg-black/75 transition-colors z-10"
                 >
                   <X size={24} />
                 </button>
-                <Image
-                  src={getImgurImageUrl(selectedImage)}
-                  alt="Full size image"
-                  width={500}
-                  height={300}
-                  className="max-w-full max-h-full object-contain"
-                />
+                
+                <button
+                  onClick={() => {
+                    if (isZoomed) {
+                      setZoomScale(1);
+                      setZoomPosition({ x: 0, y: 0 });
+                      setIsZoomed(false);
+                      
+                      // Reset drag values
+                      dragX.set(0);
+                      dragY.set(0);
+                      lastDragPosition.current = { x: 0, y: 0 };
+                      dragDistance.current = 0;
+                    } else {
+                      // Calculate scale to fill window
+                      const img = imageContainerRef.current?.querySelector('img');
+                      if (img) {
+                        const windowRatio = window.innerWidth / window.innerHeight;
+                        const imageRatio = img.naturalWidth / img.naturalHeight;
+                        
+                        // Determine scale based on image and window dimensions
+                        const scale = imageRatio > windowRatio 
+                          ? window.innerWidth / img.getBoundingClientRect().width 
+                          : window.innerHeight / img.getBoundingClientRect().height;
+                          
+                        setZoomScale(Math.max(scale * 1.3, 3.5));
+                      } else {
+                        setZoomScale(3.5); // Fallback with increased zoom
+                      }
+                      setIsZoomed(true);
+                    }
+                  }}
+                  className="absolute top-2 left-2 p-2 rounded-full bg-black/50 text-white hover:bg-black/75 transition-colors z-10"
+                >
+                  {isZoomed ? <ZoomOut size={24} /> : <ZoomIn size={24} />}
+                </button>
+                
+                <div 
+                  ref={imageContainerRef}
+                  className="w-full h-full flex items-center justify-center overflow-hidden"
+                  onClick={handleImageClick}
+                >
+                  <motion.div
+                    initial={false}
+                    animate={{ 
+                      scale: zoomScale,
+                      x: isZoomed ? `${zoomPosition.x}%` : 0,
+                      y: isZoomed ? `${zoomPosition.y}%` : 0,
+                      transition: { duration: 0.3 }
+                    }}
+                    className="relative"
+                    style={{ x: dragX, y: dragY }}
+                    drag={isZoomed}
+                    dragMomentum={false}
+                    dragElastic={0} // Disable elastic effect
+                    dragConstraints={{
+                      left: -2000,
+                      right: 2000,
+                      top: -2000,
+                      bottom: 2000
+                    }}
+                    onDragStart={handleDragStart}
+                    onDrag={handleDrag}
+                    onDragEnd={handleDragEnd}
+                    whileDrag={{ cursor: 'grabbing' }}
+                  >
+                    <Image
+                      src={getImgurImageUrl(selectedImage)}
+                      alt="Full size image"
+                      width={1000}
+                      height={800}
+                      quality={90}
+                      className={`max-w-full max-h-[90vh] object-contain ${isZoomed ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'}`}
+                      draggable={false}
+                      priority
+                    />
+                  </motion.div>
+                </div>
+                
+                {isZoomed ? (
+                  <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-4 py-2 rounded-lg text-sm">
+                   Drag to pan image • Click to exit zoom mode
+                </div>
+                ) : (
+            console.log("isNotZoomed")
+                )}
               </div>
             </motion.div>
           </>
