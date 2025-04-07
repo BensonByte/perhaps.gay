@@ -47,15 +47,15 @@ export default function MaintenanceBanner() {
             aria-hidden="true"
           />
           <p className="text-sm text-amber-800">
-            Server maintenance in progress. Changes made between 12:30 AM - 1:00
-            AM CST may be lost.{' '}
+            We are currently experiencing unusually high traffic. Pages may take
+            longer to load than normal.{' '}
             <Link
               href="https://x.com/VibezLinks"
               className="underline"
               target="_blank"
               rel="noopener noreferrer"
             >
-              You can track the status here
+              Check our status page for updates
             </Link>
             .
           </p>
