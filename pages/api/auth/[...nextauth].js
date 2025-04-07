@@ -51,6 +51,11 @@ const customAdapter = {
   }
 };
 
+// Handle multiple domains for callbacks
+const trustHosts = process.env.NEXT_PUBLIC_TRUSTED_HOSTS
+  ? process.env.NEXT_PUBLIC_TRUSTED_HOSTS.split(',')
+  : [];
+
 // Configuration object
 const authOptions = {
   adapter: customAdapter,
@@ -210,31 +215,38 @@ const authOptions = {
       // Only add essential user data to the session
       if (session?.user) {
         session.user.id = token.sub;
-        // Only include email and name - minimal data
         session.user.email = token.email;
-        session.user.name = token.name;
+        // Only add these if needed for immediate functionality
+        if (token.name) session.user.name = token.name;
       }
       return session;
     },
     async jwt({ token, user, account }) {
-      // Store minimal data to avoid large cookies
+      // Only store essential data in the JWT
       if (user) {
-        token.sub = user.id;
-        token.email = user.email;
-        token.name = user.name;
+        token.sub = user.id; // Keep the subject (user ID)
+        token.email = user.email; // Email is often needed
+        token.name = user.name; // Name is often displayed
+        // Don't store other fields unless absolutely necessary
       }
-      
-      // Remove any unneccesary data that might be stored
-      delete token.picture;
-      delete token.image;
-      delete token.iat;
-      delete token.exp;
-      delete token.jti;
-      
       return token;
     },
     async signIn({ user, account, profile }) {
       return true; // Allow sign in
+    },
+    async redirect({ url, baseUrl }) {
+      // Support multiple domains for callback URLs
+      if (url.startsWith('/')) {
+        return `${baseUrl}${url}`;
+      }
+      
+      // Check if the URL is from a trusted host
+      const hostname = new URL(url).hostname;
+      if (baseUrl.startsWith('https://' + hostname) || trustHosts.includes(hostname)) {
+        return url;
+      }
+      
+      return baseUrl;
     }
   },
   debug: process.env.NODE_ENV === 'development',
