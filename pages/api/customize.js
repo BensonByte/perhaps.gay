@@ -20,17 +20,30 @@ export default async function handler(req, res) {
       bodyFont,
     } = req.body;
 
-    // Check if trying to update fonts without PRO
-    if ((headingFont || bodyFont) && !currentUser.hasPurchasedPro) {
+    // Define free fonts
+    const FREE_FONTS = ['Inter', 'Gochi Hand', 'Righteous'];
+
+    // Check if trying to update with pro fonts without PRO subscription
+    if (
+      (headingFont &&
+        !FREE_FONTS.includes(headingFont) &&
+        !currentUser.hasPurchasedPro) ||
+      (bodyFont &&
+        !FREE_FONTS.includes(bodyFont) &&
+        !currentUser.hasPurchasedPro)
+    ) {
       return res
         .status(403)
-        .json({ error: 'Font customization requires PRO subscription' });
+        .json({ error: 'You must be a PRO member to use this font.' });
     }
 
     // Validate theme data if provided
     if (themePalette) {
       try {
-        const parsedTheme = typeof themePalette === 'string' ? JSON.parse(themePalette) : themePalette;
+        const parsedTheme =
+          typeof themePalette === 'string'
+            ? JSON.parse(themePalette)
+            : themePalette;
         if (!parsedTheme.name || !Array.isArray(parsedTheme.palette)) {
           return res.status(400).json({ error: 'Invalid theme format' });
         }
@@ -40,19 +53,24 @@ export default async function handler(req, res) {
     }
 
     const updateData = {
-      ...(themePalette !== undefined && { themePalette: typeof themePalette === 'string' ? themePalette : JSON.stringify(themePalette) }),
+      ...(themePalette !== undefined && {
+        themePalette:
+          typeof themePalette === 'string'
+            ? themePalette
+            : JSON.stringify(themePalette),
+      }),
       ...(buttonStyle !== undefined && { buttonStyle }),
       ...(linksLocation !== undefined && { linksLocation }),
       ...(linksLayout !== undefined && { linksLayout }),
       ...(backgroundImage !== undefined && { backgroundImage }),
       ...(musicUrl !== undefined && { musicUrl }),
       ...(profilePictureShape !== undefined && { profilePictureShape }),
-      ...((headingFont !== undefined && (currentUser.hasPurchasedPro || headingFont === 'Inter' || headingFont === 'Gochi Hand')) && { headingFont }),
-      ...((bodyFont !== undefined && (currentUser.hasPurchasedPro || bodyFont === 'Inter' || bodyFont === 'Gochi Hand')) && { bodyFont }),
+      ...(headingFont !== undefined && { headingFont }),
+      ...(bodyFont !== undefined && { bodyFont }),
     };
 
     // Remove null or empty string values to allow field clearing
-    Object.keys(updateData).forEach(key => {
+    Object.keys(updateData).forEach((key) => {
       if (updateData[key] === null || updateData[key] === '') {
         delete updateData[key];
       }
@@ -68,6 +86,8 @@ export default async function handler(req, res) {
     return res.status(200).json(updatedUser);
   } catch (error) {
     console.error('Error in customize API:', error);
-    return res.status(500).json({ error: 'Internal server error', details: error.message });
+    return res
+      .status(500)
+      .json({ error: 'Internal server error', details: error.message });
   }
 }

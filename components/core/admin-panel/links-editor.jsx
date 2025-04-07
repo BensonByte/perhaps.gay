@@ -32,7 +32,7 @@ import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-mo
 import { AlertTriangle } from 'lucide-react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import CustomAlert from '@/components/shared/alerts/custom-alert';
-import Shouts from '@/components/core/user-profile/shouts';
+import AdminShouts from './admin-shouts';
 
 const LinksEditor = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -40,8 +40,6 @@ const LinksEditor = () => {
   const userId = currentUser?.id ? currentUser.id : null;
   const [newShout, setNewShout] = useState('');
   const [isProModalOpen, setIsProModalOpen] = useState(false);
-  const [showDeleteAlert, setShowDeleteAlert] = useState(false);
-  const [shoutToDelete, setShoutToDelete] = useState(null);
 
   // Fetch shouts
   const { data: shouts, isLoading: shoutsLoading } = useQuery(
@@ -51,7 +49,7 @@ const LinksEditor = () => {
       return response.data;
     },
     {
-      enabled: !!currentUser?.id
+      enabled: !!currentUser?.id,
     }
   );
 
@@ -69,25 +67,7 @@ const LinksEditor = () => {
       },
       onError: (error) => {
         toast.error(error.response?.data?.error || 'Failed to create shout');
-      }
-    }
-  );
-
-  // Delete shout mutation
-  const deleteShoutMutation = useMutation(
-    async (shoutId) => {
-      const response = await axios.delete(`/api/shouts?id=${shoutId}`);
-      return response.data;
-    },
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries(['shouts', currentUser?.id]);
-        toast.success('Shout deleted successfully!');
-        setShoutToDelete(null);
       },
-      onError: (error) => {
-        toast.error(error.response?.data?.error || 'Failed to delete shout');
-      }
     }
   );
 
@@ -95,18 +75,6 @@ const LinksEditor = () => {
     e.preventDefault();
     if (!newShout.trim()) return;
     await createShoutMutation.mutateAsync(newShout);
-  };
-
-  const handleDeleteShout = async (id) => {
-    setShoutToDelete(id);
-    setShowDeleteAlert(true);
-  };
-
-  const confirmDeleteShout = async () => {
-    if (shoutToDelete) {
-      await deleteShoutMutation.mutateAsync(shoutToDelete);
-    }
-    setShowDeleteAlert(false);
   };
 
   const mouseSensor = useSensor(MouseSensor);
@@ -123,11 +91,11 @@ const LinksEditor = () => {
       // Only send IDs and their new order positions
       const orderUpdates = newLinks.map((link, index) => ({
         id: link.id,
-        order: index
+        order: index,
       }));
-      
+
       await axios.put(`/api/links`, {
-        links: orderUpdates
+        links: orderUpdates,
       });
     },
     {
@@ -147,7 +115,7 @@ const LinksEditor = () => {
 
       // Optimistically update the UI
       queryClient.setQueryData(['links', currentUser?.id], () => newLinks);
-      
+
       // Send the update to the server
       await toast.promise(updateLinksOrderMutation.mutateAsync(newLinks), {
         loading: 'Syncing changes',
@@ -157,7 +125,8 @@ const LinksEditor = () => {
     }
   };
 
-  const nonSocialLinks = userLinks?.filter(link => !link.isSocial && !link.archived) || [];
+  const nonSocialLinks =
+    userLinks?.filter((link) => !link.isSocial && !link.archived) || [];
 
   return (
     <>
@@ -191,16 +160,42 @@ const LinksEditor = () => {
                 </div>
                 {!currentUser?.hasPurchasedPro ? (
                   <div className="text-sm">
-                    <span className={`font-medium ${userLinks?.filter(link => link.isSocial && !link.archived).length >= 5 ? 'text-red-500' : 'text-gray-600'}`}>
-                      {userLinks?.filter(link => link.isSocial && !link.archived).length}
+                    <span
+                      className={`font-medium ${
+                        userLinks?.filter(
+                          (link) => link.isSocial && !link.archived
+                        ).length >= 5
+                          ? 'text-red-500'
+                          : 'text-gray-600'
+                      }`}
+                    >
+                      {
+                        userLinks?.filter(
+                          (link) => link.isSocial && !link.archived
+                        ).length
+                      }
                     </span>
                     <span className="text-gray-500"> / </span>
-                    <span className={`${userLinks?.filter(link => link.isSocial && !link.archived).length >= 5 ? 'text-red-500' : 'text-gray-500'}`}>5</span>
+                    <span
+                      className={`${
+                        userLinks?.filter(
+                          (link) => link.isSocial && !link.archived
+                        ).length >= 5
+                          ? 'text-red-500'
+                          : 'text-gray-500'
+                      }`}
+                    >
+                      5
+                    </span>
                   </div>
                 ) : (
                   <div className="text-sm">
                     <span className="font-medium text-gray-600">
-                      {userLinks?.filter(link => link.isSocial && !link.archived).length}
+                      {
+                        userLinks?.filter(
+                          (link) => link.isSocial && !link.archived
+                        ).length
+                      }
                     </span>
                     <span className="text-gray-500"> / </span>
                     <span className="text-gray-500">∞</span>
@@ -209,24 +204,26 @@ const LinksEditor = () => {
               </div>
               <div className="space-y-3">
                 {!isLoading
-                  ? userLinks?.filter(link => link.isSocial).map(({ id, ...userLink }) => (
-                      <React.Fragment key={id}>
-                        <motion.div
-                          key={id}
-                          initial={{ opacity: 0, y: -20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -20 }}
-                          transition={{ duration: 0.5 }}
-                        >
-                          <SortableContext
-                            items={userLinks && userLinks}
-                            strategy={verticalListSortingStrategy}
+                  ? userLinks
+                      ?.filter((link) => link.isSocial)
+                      .map(({ id, ...userLink }) => (
+                        <React.Fragment key={id}>
+                          <motion.div
+                            key={id}
+                            initial={{ opacity: 0, y: -20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -20 }}
+                            transition={{ duration: 0.5 }}
                           >
-                            <Link id={id} {...userLink} />
-                          </SortableContext>
-                        </motion.div>
-                      </React.Fragment>
-                    ))
+                            <SortableContext
+                              items={userLinks && userLinks}
+                              strategy={verticalListSortingStrategy}
+                            >
+                              <Link id={id} {...userLink} />
+                            </SortableContext>
+                          </motion.div>
+                        </React.Fragment>
+                      ))
                   : Array.from({ length: 3 }).map((_, index) => (
                       <LinkSkeleton key={index} />
                     ))}
@@ -263,21 +260,32 @@ const LinksEditor = () => {
                       <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium text-gray-900 truncate">Instant Redirect</span>
-                            <span className="text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">Active</span>
+                            <span className="font-medium text-gray-900 truncate">
+                              Instant Redirect
+                            </span>
+                            <span className="text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
+                              Active
+                            </span>
                           </div>
-                          <div className="text-sm text-gray-500 truncate">{currentUser.redirectUrl}</div>
+                          <div className="text-sm text-gray-500 truncate">
+                            {currentUser.redirectUrl}
+                          </div>
                         </div>
                         <button
                           onClick={async () => {
                             try {
-                              await axios.patch('/api/edit', { redirectUrl: null });
+                              await axios.patch('/api/edit', {
+                                redirectUrl: null,
+                              });
                               queryClient.invalidateQueries(['currentUser']);
                               queryClient.invalidateQueries(['users']);
                               toast.success('Redirect URL removed');
                               signalIframe();
                             } catch (error) {
-                              console.error('Failed to remove redirect URL:', error);
+                              console.error(
+                                'Failed to remove redirect URL:',
+                                error
+                              );
                               toast.error('Failed to remove redirect URL');
                             }
                           }}
@@ -296,7 +304,8 @@ const LinksEditor = () => {
                       transition={{ duration: 0.5 }}
                     >
                       <div className="text-sm text-gray-500 text-center p-4 rounded-xl border-2 border-dashed border-gray-200">
-                        No instant redirect set. Add one using the "Add Link" button above.
+                        No instant redirect set. Add one using the "Add Link"
+                        button above.
                       </div>
                     </motion.div>
                   )}
@@ -312,16 +321,42 @@ const LinksEditor = () => {
                 </div>
                 {!currentUser?.hasPurchasedPro ? (
                   <div className="text-sm">
-                    <span className={`font-medium ${userLinks?.filter(link => !link.isSocial && !link.archived).length >= 5 ? 'text-red-500' : 'text-gray-600'}`}>
-                      {userLinks?.filter(link => !link.isSocial && !link.archived).length}
+                    <span
+                      className={`font-medium ${
+                        userLinks?.filter(
+                          (link) => !link.isSocial && !link.archived
+                        ).length >= 5
+                          ? 'text-red-500'
+                          : 'text-gray-600'
+                      }`}
+                    >
+                      {
+                        userLinks?.filter(
+                          (link) => !link.isSocial && !link.archived
+                        ).length
+                      }
                     </span>
                     <span className="text-gray-500"> / </span>
-                    <span className={`${userLinks?.filter(link => !link.isSocial && !link.archived).length >= 5 ? 'text-red-500' : 'text-gray-500'}`}>5</span>
+                    <span
+                      className={`${
+                        userLinks?.filter(
+                          (link) => !link.isSocial && !link.archived
+                        ).length >= 5
+                          ? 'text-red-500'
+                          : 'text-gray-500'
+                      }`}
+                    >
+                      5
+                    </span>
                   </div>
                 ) : (
                   <div className="text-sm">
                     <span className="font-medium text-gray-600">
-                      {userLinks?.filter(link => !link.isSocial && !link.archived).length}
+                      {
+                        userLinks?.filter(
+                          (link) => !link.isSocial && !link.archived
+                        ).length
+                      }
                     </span>
                     <span className="text-gray-500"> / </span>
                     <span className="text-gray-500">∞</span>
@@ -330,40 +365,46 @@ const LinksEditor = () => {
               </div>
               <div className="space-y-3">
                 {!isLoading
-                  ? userLinks?.filter(link => !link.isSocial).map(({ id, ...userLink }) => (
-                      <React.Fragment key={id}>
-                        <motion.div
-                          key={id}
-                          initial={{ opacity: 0, y: -20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -20 }}
-                          transition={{ duration: 0.5 }}
-                        >
-                          <SortableContext
-                            items={userLinks && userLinks}
-                            strategy={verticalListSortingStrategy}
+                  ? userLinks
+                      ?.filter((link) => !link.isSocial)
+                      .map(({ id, ...userLink }) => (
+                        <React.Fragment key={id}>
+                          <motion.div
+                            key={id}
+                            initial={{ opacity: 0, y: -20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -20 }}
+                            transition={{ duration: 0.5 }}
                           >
-                            <Link key={id} id={id} {...userLink} />
-                          </SortableContext>
-                        </motion.div>
-                      </React.Fragment>
-                    ))
-                  : Array.from({ length: 2 }).map((_, i) => <LinkSkeleton key={`regular-${i}`} />)}
+                            <SortableContext
+                              items={userLinks && userLinks}
+                              strategy={verticalListSortingStrategy}
+                            >
+                              <Link key={id} id={id} {...userLink} />
+                            </SortableContext>
+                          </motion.div>
+                        </React.Fragment>
+                      ))
+                  : Array.from({ length: 2 }).map((_, i) => (
+                      <LinkSkeleton key={`regular-${i}`} />
+                    ))}
               </div>
-              {!currentUser?.hasPurchasedPro && userLinks?.filter(link => !link.isSocial && !link.archived).length >= 5 && (
-                <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200">
-                  <p className="text-sm text-gray-600">
-                    You've reached the maximum number of free regular links. 
-                    <button 
-                      onClick={() => setIsProModalOpen(true)}
-                      className="text-blue-600 hover:text-blue-800 font-medium ml-1"
-                    >
-                      Upgrade to PRO
-                    </button>
-                    {' '}for unlimited links!
-                  </p>
-                </div>
-              )}
+              {!currentUser?.hasPurchasedPro &&
+                userLinks?.filter((link) => !link.isSocial && !link.archived)
+                  .length >= 5 && (
+                  <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200">
+                    <p className="text-sm text-gray-600">
+                      You've reached the maximum number of free regular links.
+                      <button
+                        onClick={() => setIsProModalOpen(true)}
+                        className="text-blue-600 hover:text-blue-800 font-medium ml-1"
+                      >
+                        Upgrade to PRO
+                      </button>{' '}
+                      for unlimited links!
+                    </p>
+                  </div>
+                )}
             </div>
 
             {!isLoading && userLinks?.length === 0 && (
@@ -407,31 +448,38 @@ const LinksEditor = () => {
                     />
                     <button
                       type="submit"
-                      disabled={createShoutMutation.isLoading || !newShout.trim()}
+                      disabled={
+                        createShoutMutation.isLoading || !newShout.trim()
+                      }
                       className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {createShoutMutation.isLoading ? 'Posting...' : 'Post'}
                     </button>
                   </div>
                   <p className="text-sm text-gray-500 mt-2">
-                    💡 Tip: Add images by pasting an Imgur link (e.g., https://imgur.com/xxxxx) - the link will be automatically converted to an image!
+                    💡 Tip: Add images by pasting an Imgur link (e.g.,
+                    https://imgur.com/xxxxx) - the link will be automatically
+                    converted to an image!
                   </p>
                 </form>
 
                 {/* Shouts List */}
                 {shoutsLoading ? (
-                  <div className="text-center text-gray-500 py-4">Loading shouts...</div>
+                  <div className="text-center text-gray-500 py-4">
+                    Loading shouts...
+                  </div>
                 ) : shouts?.length > 0 ? (
-                  <Shouts 
-                    shouts={shouts} 
-                    user={currentUser} 
+                  <AdminShouts
+                    shouts={shouts}
+                    user={currentUser}
                     theme={{
-                      palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8']
+                      palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
                     }}
-                    isOwner={true}
                   />
                 ) : (
-                  <div className="text-center text-gray-500 py-4">No shouts yet. Share your first update!</div>
+                  <div className="text-center text-gray-500 py-4">
+                    No shouts yet. Share your first update!
+                  </div>
                 )}
               </div>
             </div>
@@ -441,18 +489,7 @@ const LinksEditor = () => {
         </div>
       </DndContext>
 
-      {/* Delete Shout Alert */}
-      <AlertDialog.Root open={showDeleteAlert} onOpenChange={setShowDeleteAlert}>
-        <CustomAlert
-          title="Delete Shout"
-          desc="Are you sure you want to delete this shout? This action cannot be undone."
-          confirmMsg="Delete"
-          action={confirmDeleteShout}
-          close={() => setShowDeleteAlert(false)}
-        />
-      </AlertDialog.Root>
-
-      <ProSubscriptionModal 
+      <ProSubscriptionModal
         isOpen={isProModalOpen}
         onClose={() => setIsProModalOpen(false)}
       />

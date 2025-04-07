@@ -3,9 +3,19 @@ import Layout from '@/components/layout/Layout';
 import Footer from '@/components/layout/footer/footer';
 import ButtonSelector from '@/components/core/custom-buttons/buttons-selector';
 import ThemesPicker from '@/components/core/custom-page-themes/themes-picker';
+import FontsPicker from '@/components/core/custom-fonts/fonts-picker';
 import Head from 'next/head';
 import * as Switch from '@radix-ui/react-switch';
-import { BsCheckCircleFill, BsBuilding, BsGlobe, BsShieldFill, BsStarFill, BsAwardFill, BsImage, BsMusicNote } from 'react-icons/bs';
+import {
+  BsCheckCircleFill,
+  BsBuilding,
+  BsGlobe,
+  BsShieldFill,
+  BsStarFill,
+  BsAwardFill,
+  BsImage,
+  BsMusicNote,
+} from 'react-icons/bs';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
@@ -14,7 +24,12 @@ import { signalIframe, isAdultContentUrl } from '@/utils/helpers';
 import { AlertTriangle, Crown } from 'lucide-react';
 import ProDowngradeModal from '@/components/shared/modals/pro-downgrade-modal';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
-import { STAFF_HANDLES, PARTNER_HANDLES, EARLY_SUPPORTER_HANDLES, VERIFIED_HANDLES } from '@/utils/constants';
+import {
+  STAFF_HANDLES,
+  PARTNER_HANDLES,
+  EARLY_SUPPORTER_HANDLES,
+  VERIFIED_HANDLES,
+} from '@/utils/constants';
 import useLinks from '@/hooks/useLinks';
 import Image from 'next/image';
 
@@ -35,8 +50,6 @@ const Customize = () => {
   const [musicUrl, setMusicUrl] = useState('');
   const [musicUrlError, setMusicUrlError] = useState('');
   const [profilePictureShape, setProfilePictureShape] = useState('circle');
-  const [headingFont, setHeadingFont] = useState('Inter');
-  const [bodyFont, setBodyFont] = useState('Inter');
   const queryClient = useQueryClient();
   const [domain, setDomain] = useState('');
   const [companyNameTimeout, setCompanyNameTimeout] = useState(null);
@@ -59,13 +72,20 @@ const Customize = () => {
       setBackgroundImage(currentUser.backgroundImage || '');
       setMusicUrl(currentUser.musicUrl || '');
       setProfilePictureShape(currentUser.profilePictureShape || 'circle');
-      setHeadingFont(currentUser.headingFont || 'Inter');
-      setBodyFont(currentUser.bodyFont || 'Inter');
     }
   }, [currentUser]);
 
   const editMutation = useMutation(
-    async ({ isVerified, isCompany, companyName, isAdultContent, isPro, isStaff, isPartner, isEarlySupporter }) => {
+    async ({
+      isVerified,
+      isCompany,
+      companyName,
+      isAdultContent,
+      isPro,
+      isStaff,
+      isPartner,
+      isEarlySupporter,
+    }) => {
       await axios.patch('/api/edit', {
         isVerified,
         isCompany,
@@ -74,7 +94,7 @@ const Customize = () => {
         isPro,
         isStaff,
         isPartner,
-        isEarlySupporter
+        isEarlySupporter,
       });
     },
     {
@@ -85,14 +105,14 @@ const Customize = () => {
       },
       onError: () => {
         toast.error('An error occurred');
-      }
+      },
     }
   );
 
   const handleCompanyNameChange = async (e) => {
     const newCompanyName = e.target.value;
     setCompanyName(newCompanyName);
-    
+
     // Clear any existing timeout
     if (companyNameTimeout) {
       clearTimeout(companyNameTimeout);
@@ -101,9 +121,9 @@ const Customize = () => {
     // Set new timeout
     const timeoutId = setTimeout(async () => {
       try {
-        await editMutation.mutateAsync({ 
+        await editMutation.mutateAsync({
           isCompany,
-          companyName: newCompanyName
+          companyName: newCompanyName,
         });
         toast.success('Company name updated');
       } catch (error) {
@@ -117,15 +137,17 @@ const Customize = () => {
   const handleCompanyToggle = async (checked) => {
     setIsCompany(checked);
     try {
-      await editMutation.mutateAsync({ 
+      await editMutation.mutateAsync({
         isCompany: checked,
         companyName: checked ? companyName : null,
-        isAdultContent
+        isAdultContent,
       });
       if (!checked) {
         setCompanyName('');
       }
-      toast.success(checked ? 'Business profile enabled' : 'Business profile disabled');
+      toast.success(
+        checked ? 'Business profile enabled' : 'Business profile disabled'
+      );
     } catch (error) {
       setIsCompany(!checked);
       toast.error('Failed to update business status');
@@ -134,9 +156,13 @@ const Customize = () => {
 
   const handleAdultContentToggle = async (checked) => {
     if (!checked) {
-      const hasAdultContent = userLinks?.some(link => isAdultContentUrl(link.url));
+      const hasAdultContent = userLinks?.some((link) =>
+        isAdultContentUrl(link.url)
+      );
       if (hasAdultContent) {
-        toast.error('Cannot disable adult content while you have adult content links');
+        toast.error(
+          'Cannot disable adult content while you have adult content links'
+        );
         return;
       }
     }
@@ -144,7 +170,9 @@ const Customize = () => {
     setIsAdultContent(checked);
     try {
       await editMutation.mutateAsync({ isAdultContent: checked });
-      toast.success(checked ? 'Adult content enabled' : 'Adult content disabled');
+      toast.success(
+        checked ? 'Adult content enabled' : 'Adult content disabled'
+      );
     } catch (error) {
       setIsAdultContent(!checked);
       toast.error('Failed to update adult content status');
@@ -167,7 +195,7 @@ const Customize = () => {
         isPro: currentUser?.isPro,
         isStaff: isStaffVisible,
         isPartner: isPartnerVisible,
-        isEarlySupporter: isEarlySupporterVisible
+        isEarlySupporter: isEarlySupporterVisible,
       });
       toast.success(checked ? 'Profile verified' : 'Profile unverified');
     } catch (error) {
@@ -185,24 +213,24 @@ const Customize = () => {
     // Store current state to revert if needed
     const previousState = currentUser?.isPro;
     // Optimistically update the UI through query client
-    queryClient.setQueryData(['users', 'current'], old => ({
+    queryClient.setQueryData(['users', 'current'], (old) => ({
       ...old,
-      isPro: checked
+      isPro: checked,
     }));
 
     try {
-      await editMutation.mutateAsync({ 
+      await editMutation.mutateAsync({
         isPro: checked,
         isCompany,
         companyName,
-        isAdultContent
+        isAdultContent,
       });
       toast.success(checked ? 'PRO badge enabled' : 'PRO badge hidden');
     } catch (error) {
       // Revert on error
-      queryClient.setQueryData(['users', 'current'], old => ({
+      queryClient.setQueryData(['users', 'current'], (old) => ({
         ...old,
-        isPro: previousState
+        isPro: previousState,
       }));
       toast.error('Failed to update badge visibility');
     }
@@ -219,7 +247,7 @@ const Customize = () => {
         isPro: currentUser?.isPro,
         isVerified: currentUser?.isVerified,
         isPartner: isPartnerVisible,
-        isEarlySupporter: isEarlySupporterVisible
+        isEarlySupporter: isEarlySupporterVisible,
       });
       toast.success(checked ? 'Staff badge enabled' : 'Staff badge hidden');
     } catch (error) {
@@ -239,7 +267,7 @@ const Customize = () => {
         isPro: currentUser?.isPro,
         isVerified: currentUser?.isVerified,
         isStaff: isStaffVisible,
-        isEarlySupporter: isEarlySupporterVisible
+        isEarlySupporter: isEarlySupporterVisible,
       });
       toast.success(checked ? 'Partner badge enabled' : 'Partner badge hidden');
     } catch (error) {
@@ -259,9 +287,13 @@ const Customize = () => {
         isPro: currentUser?.isPro,
         isVerified: currentUser?.isVerified,
         isStaff: isStaffVisible,
-        isPartner: isPartnerVisible
+        isPartner: isPartnerVisible,
       });
-      toast.success(checked ? 'Early supporter badge enabled' : 'Early supporter badge hidden');
+      toast.success(
+        checked
+          ? 'Early supporter badge enabled'
+          : 'Early supporter badge hidden'
+      );
     } catch (error) {
       setIsEarlySupporterVisible(!checked);
       toast.error('Failed to update early supporter badge');
@@ -271,10 +303,17 @@ const Customize = () => {
   const handleBackgroundImageSubmit = async () => {
     try {
       setBackgroundImageError('');
-      
+
       // Basic validation for Imgur URL
-      if (backgroundImage && !backgroundImage.match(/^https?:\/\/(?:i\.)?imgur\.com\/[a-zA-Z0-9]{7}\.[a-zA-Z]{3,4}$/)) {
-        setBackgroundImageError('Please enter a valid Imgur direct image link (e.g., https://i.imgur.com/abcd123.jpg)');
+      if (
+        backgroundImage &&
+        !backgroundImage.match(
+          /^https?:\/\/(?:i\.)?imgur\.com\/[a-zA-Z0-9]{7}\.[a-zA-Z]{3,4}$/
+        )
+      ) {
+        setBackgroundImageError(
+          'Please enter a valid Imgur direct image link (e.g., https://i.imgur.com/abcd123.jpg)'
+        );
         return;
       }
 
@@ -285,7 +324,11 @@ const Customize = () => {
       });
 
       queryClient.invalidateQueries('users');
-      toast.success(backgroundImage ? 'Background image updated' : 'Background image removed');
+      toast.success(
+        backgroundImage
+          ? 'Background image updated'
+          : 'Background image removed'
+      );
       signalIframe();
     } catch (error) {
       console.error('Failed to update background image:', error);
@@ -296,17 +339,21 @@ const Customize = () => {
   const handleMusicUrlSubmit = async () => {
     try {
       setMusicUrlError('');
-      
+
       let processedMusicUrl = musicUrl;
-      
+
       // Basic validation for YouTube URL
       if (musicUrl) {
-        const youtubeMatch = musicUrl.match(/^https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})$/);
+        const youtubeMatch = musicUrl.match(
+          /^https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})$/
+        );
         if (!youtubeMatch) {
-          setMusicUrlError('Please enter a valid YouTube video URL (e.g., https://www.youtube.com/watch?v=dQw4w9WgXcQ)');
+          setMusicUrlError(
+            'Please enter a valid YouTube video URL (e.g., https://www.youtube.com/watch?v=dQw4w9WgXcQ)'
+          );
           return;
         }
-        
+
         // Store the clean URL without any parameters
         const videoId = youtubeMatch[1];
         processedMusicUrl = `https://www.youtube.com/watch?v=${videoId}`;
@@ -332,7 +379,7 @@ const Customize = () => {
     setProfilePictureShape(shape);
     try {
       await axios.patch('/api/customize', {
-        profilePictureShape: shape
+        profilePictureShape: shape,
       });
       queryClient.invalidateQueries('users');
       toast.success('Profile picture shape updated');
@@ -343,66 +390,15 @@ const Customize = () => {
     }
   };
 
-  const handleFontChange = async (type, value) => {
-    const originalHeadingFont = headingFont;
-    const originalBodyFont = bodyFont;
-
-    try {
-      // Update local state immediately for better UX
-      if (type === 'headingFont') {
-        setHeadingFont(value);
-      } else if (type === 'bodyFont') {
-        setBodyFont(value);
-      }
-
-      // Only allow Pro fonts for Pro users
-      if (!currentUser?.hasPurchasedPro && value !== 'Inter' && value !== 'Gochi Hand') {
-        setIsProUpgradeModalOpen(true);
-        // Revert the changes
-        setHeadingFont(originalHeadingFont);
-        setBodyFont(originalBodyFont);
-        return;
-      }
-
-      await axios.patch('/api/customize', {
-        [type]: value,
-        themePalette: currentUser?.themePalette,
-        buttonStyle: currentUser?.buttonStyle
-      });
-
-      queryClient.invalidateQueries('users');
-      toast.success('Font updated successfully');
-      signalIframe();
-    } catch (error) {
-      console.error('Error updating font:', error);
-      toast.error('Failed to update font');
-      
-      // Revert to original values on error
-      if (type === 'headingFont') {
-        setHeadingFont(originalHeadingFont);
-      } else if (type === 'bodyFont') {
-        setBodyFont(originalBodyFont);
-      }
-    }
-  };
-
-  // Update the font buttons section
-  const fontOptions = [
-    { name: 'Inter', proOnly: false },
-    { name: 'Gochi Hand', proOnly: false },
-    { name: 'Roboto', proOnly: true },
-    { name: 'Poppins', proOnly: true },
-    { name: 'Montserrat', proOnly: true },
-    { name: 'Open Sans', proOnly: true },
-    { name: 'Playfair Display', proOnly: true }
-  ];
-
   return (
     <>
       <Head>
         <title>{domain} | Customize</title>
-        {/* Load custom fonts */}
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Gochi+Hand&display=swap" rel="stylesheet" />
+        {/* Load custom fonts - Update to include all fonts from FontsPicker */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Gochi+Hand&family=Lato:wght@400;700&family=Raleway:wght@400;500;700&family=Oswald:wght@400;500;700&family=Nunito:wght@400;500;700&family=Merriweather:wght@400;700&family=Ubuntu:wght@400;500;700&family=Quicksand:wght@400;500;700&family=Josefin+Sans:wght@400;500;700&family=Pacifico&family=Dancing+Script:wght@400;700&family=Comfortaa:wght@400;700&family=Righteous&display=swap"
+          rel="stylesheet"
+        />
         <style jsx global>{`
           .heart-shape {
             position: relative;
@@ -410,7 +406,7 @@ const Customize = () => {
             height: 32px;
             transform: rotate(45deg);
           }
-          
+
           .heart-shape::before,
           .heart-shape::after {
             content: '';
@@ -420,12 +416,12 @@ const Customize = () => {
             border-radius: 50%;
             background-color: currentColor;
           }
-          
+
           .heart-shape::before {
             left: 0;
             bottom: 0;
           }
-          
+
           .heart-shape::after {
             top: -16px;
             right: 16px;
@@ -444,11 +440,14 @@ const Customize = () => {
         <div className="w-full lg:basis-3/5 pl-4 pr-4 border-r overflow-auto">
           <ThemesPicker />
           <ButtonSelector />
+          <FontsPicker />
           <div className="max-w-[640px] mx-auto my-6">
             {/* Background Customization Section */}
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <h3 className="text-xl font-semibold">Background Customization</h3>
+                <h3 className="text-xl font-semibold">
+                  Background Customization
+                </h3>
                 <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
                   Customize your profile's look
                 </div>
@@ -460,7 +459,9 @@ const Customize = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <BsMusicNote className="w-5 h-5 text-gray-700" />
-                    <span className="font-medium text-gray-900">Background Music</span>
+                    <span className="font-medium text-gray-900">
+                      Background Music
+                    </span>
                   </div>
                   <div className="mt-2">
                     <input
@@ -471,7 +472,9 @@ const Customize = () => {
                       className="w-full px-4 py-2 rounded-lg border bg-gray-50 text-black focus:border-slate-900 text-sm"
                     />
                     {musicUrlError && (
-                      <p className="text-sm text-red-500 mt-1">{musicUrlError}</p>
+                      <p className="text-sm text-red-500 mt-1">
+                        {musicUrlError}
+                      </p>
                     )}
                     <p className="text-sm text-gray-500 mt-1">
                       Paste a YouTube video URL here
@@ -502,7 +505,9 @@ const Customize = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <BsImage className="w-5 h-5 text-gray-700" />
-                    <span className="font-medium text-gray-900">Background Image</span>
+                    <span className="font-medium text-gray-900">
+                      Background Image
+                    </span>
                   </div>
                   <div className="mt-2">
                     <input
@@ -513,10 +518,21 @@ const Customize = () => {
                       className="w-full px-4 py-2 rounded-lg border bg-gray-50 text-black focus:border-slate-900 text-sm"
                     />
                     {backgroundImageError && (
-                      <p className="text-sm text-red-500 mt-1">{backgroundImageError}</p>
+                      <p className="text-sm text-red-500 mt-1">
+                        {backgroundImageError}
+                      </p>
                     )}
                     <p className="text-sm text-gray-500 mt-1">
-                      Upload to <a href="https://imgur.com/upload" target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:text-gray-900 underline">Imgur</a> and paste the direct link
+                      Upload to{' '}
+                      <a
+                        href="https://imgur.com/upload"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-gray-700 hover:text-gray-900 underline"
+                      >
+                        Imgur
+                      </a>{' '}
+                      and paste the direct link
                     </p>
                   </div>
                   <div className="flex justify-end items-center gap-3 mt-3">
@@ -563,7 +579,9 @@ const Customize = () => {
 
             {/* Profile Picture Shape */}
             <div className="mb-6">
-              <div className="text-sm text-gray-700 mb-2 font-medium">Profile Picture Shape</div>
+              <div className="text-sm text-gray-700 mb-2 font-medium">
+                Profile Picture Shape
+              </div>
               <div className="p-4 rounded-xl border-2 border-gray-200 bg-white">
                 <div className="flex items-center gap-4">
                   {['circle', 'square'].map((shape) => (
@@ -571,12 +589,12 @@ const Customize = () => {
                       key={shape}
                       onClick={() => handleProfilePictureShapeChange(shape)}
                       className={`relative w-12 h-12 rounded-lg flex items-center justify-center border-2 transition-all ${
-                        profilePictureShape === shape 
-                          ? 'border-gray-900 bg-gray-50' 
+                        profilePictureShape === shape
+                          ? 'border-gray-900 bg-gray-50'
                           : 'border-gray-200 hover:border-gray-400'
                       }`}
                     >
-                      <div 
+                      <div
                         className={`w-8 h-8 bg-gray-900 ${
                           shape === 'circle' ? 'rounded-full' : 'rounded-none'
                         }`}
@@ -595,45 +613,11 @@ const Customize = () => {
               </div>
             </div>
 
-            {/* Font Customization */}
-            <div className="mb-6">
-              <div className="text-sm text-gray-700 mb-2 font-medium">Font Style</div>
-              <div className="p-4 rounded-xl border-2 border-gray-200 bg-white">
-                <div className="grid grid-cols-2 gap-4">
-                  {fontOptions.map(({ name: font, proOnly }) => (
-                    <button
-                      key={font}
-                      onClick={() => {
-                        handleFontChange('headingFont', font);
-                        handleFontChange('bodyFont', font);
-                      }}
-                      className={`relative p-4 rounded-lg flex items-center justify-center border-2 transition-all ${
-                        headingFont === font
-                          ? 'border-gray-900 bg-gray-50'
-                          : 'border-gray-200 hover:border-gray-400'
-                      }`}
-                      style={{ fontFamily: font }}
-                    >
-                      <span className="text-lg">{font}</span>
-                      {proOnly && !currentUser?.hasPurchasedPro && (
-                        <span className="absolute top-1 right-1 text-xs bg-yellow-400 text-black px-1 rounded">
-                          PRO
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-sm text-gray-500 mt-4">
-                  {currentUser?.hasPurchasedPro 
-                    ? 'Choose any font style for your profile'
-                    : 'Upgrade to PRO to unlock all font styles'}
-                </p>
-              </div>
-            </div>
-
             {/* Profile Type Settings */}
             <div className="mb-6">
-              <div className="text-sm text-gray-700 mb-2 font-medium">Profile Type</div>
+              <div className="text-sm text-gray-700 mb-2 font-medium">
+                Profile Type
+              </div>
               <div className="space-y-3">
                 {/* Business Profile Toggle */}
                 <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
@@ -642,8 +626,12 @@ const Customize = () => {
                       <div className="flex items-center gap-2">
                         <BsBuilding className="w-5 h-5 text-gray-700" />
                         <div>
-                          <span className="font-medium text-gray-900">Business Profile</span>
-                          <p className="text-sm text-gray-500 mt-0.5">Mark this profile as a business or organization</p>
+                          <span className="font-medium text-gray-900">
+                            Business Profile
+                          </span>
+                          <p className="text-sm text-gray-500 mt-0.5">
+                            Mark this profile as a business or organization
+                          </p>
                         </div>
                       </div>
                       <Switch.Root
@@ -675,8 +663,13 @@ const Customize = () => {
                       <div className="flex items-center gap-2">
                         <AlertTriangle className="w-5 h-5 text-gray-700" />
                         <div>
-                          <span className="font-medium text-gray-900">Adult Content / Age Restricted</span>
-                          <p className="text-sm text-gray-500 mt-0.5">Enable if your profile contains adult or age-restricted content</p>
+                          <span className="font-medium text-gray-900">
+                            Adult Content / Age Restricted
+                          </span>
+                          <p className="text-sm text-gray-500 mt-0.5">
+                            Enable if your profile contains adult or
+                            age-restricted content
+                          </p>
                         </div>
                       </div>
                       <Switch.Root
@@ -692,12 +685,23 @@ const Customize = () => {
                         <div className="flex items-start gap-2">
                           <AlertTriangle className="w-5 h-5 text-gray-700 mt-0.5 flex-shrink-0" />
                           <div className="text-sm text-gray-700">
-                            <p className="font-medium mb-1">Important Notice:</p>
+                            <p className="font-medium mb-1">
+                              Important Notice:
+                            </p>
                             <ul className="list-disc pl-4 space-y-1">
-                              <li>Visitors will see an age verification prompt before accessing your profile</li>
-                              <li>Your profile will be marked as containing adult content</li>
+                              <li>
+                                Visitors will see an age verification prompt
+                                before accessing your profile
+                              </li>
+                              <li>
+                                Your profile will be marked as containing adult
+                                content
+                              </li>
                               <li>Some features may be restricted</li>
-                              <li>You must comply with our content guidelines and local laws</li>
+                              <li>
+                                You must comply with our content guidelines and
+                                local laws
+                              </li>
                             </ul>
                           </div>
                         </div>
@@ -710,7 +714,9 @@ const Customize = () => {
 
             {/* Badges and Verification */}
             <div className="mb-6">
-              <div className="text-sm text-gray-700 mb-2 font-medium">Badges & Verification</div>
+              <div className="text-sm text-gray-700 mb-2 font-medium">
+                Badges & Verification
+              </div>
               <div className="space-y-3">
                 {/* Verified Profile Toggle */}
                 <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
@@ -719,8 +725,12 @@ const Customize = () => {
                       <div className="flex items-center gap-2">
                         <BsCheckCircleFill className="w-5 h-5 text-gray-700" />
                         <div>
-                          <span className="font-medium text-gray-900">Verified Profile</span>
-                          <p className="text-sm text-gray-500 mt-0.5">Toggle your verified badge if requirements are met</p>
+                          <span className="font-medium text-gray-900">
+                            Verified Profile
+                          </span>
+                          <p className="text-sm text-gray-500 mt-0.5">
+                            Toggle your verified badge if requirements are met
+                          </p>
                         </div>
                       </div>
                       <Switch.Root
@@ -736,7 +746,10 @@ const Customize = () => {
                         <div className="flex items-start gap-2">
                           <AlertTriangle className="w-5 h-5 text-gray-700 mt-0.5 flex-shrink-0" />
                           <div className="text-sm text-gray-700">
-                            <p className="font-medium">You do not meet the requirements to enable this feature.</p>
+                            <p className="font-medium">
+                              You do not meet the requirements to enable this
+                              feature.
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -751,11 +764,13 @@ const Customize = () => {
                       <div className="flex items-center gap-2">
                         <Crown className="w-5 h-5 text-gray-700" />
                         <div>
-                          <span className="font-medium text-gray-900">PRO Badge</span>
+                          <span className="font-medium text-gray-900">
+                            PRO Badge
+                          </span>
                           <p className="text-sm text-gray-500 mt-0.5">
-                            {currentUser?.hasPurchasedPro 
-                              ? "Show or hide your PRO badge" 
-                              : "Upgrade to PRO to display the badge"}
+                            {currentUser?.hasPurchasedPro
+                              ? 'Show or hide your PRO badge'
+                              : 'Upgrade to PRO to display the badge'}
                           </p>
                         </div>
                       </div>
@@ -778,8 +793,12 @@ const Customize = () => {
                         <div className="flex items-center gap-2">
                           <BsShieldFill className="w-5 h-5 text-gray-700" />
                           <div>
-                            <span className="font-medium text-gray-900">Staff Badge</span>
-                            <p className="text-sm text-gray-500 mt-0.5">Show or hide your staff badge</p>
+                            <span className="font-medium text-gray-900">
+                              Staff Badge
+                            </span>
+                            <p className="text-sm text-gray-500 mt-0.5">
+                              Show or hide your staff badge
+                            </p>
                           </div>
                         </div>
                         <Switch.Root
@@ -802,8 +821,12 @@ const Customize = () => {
                         <div className="flex items-center gap-2">
                           <BsStarFill className="w-5 h-5 text-gray-700" />
                           <div>
-                            <span className="font-medium text-gray-900">Partner Badge</span>
-                            <p className="text-sm text-gray-500 mt-0.5">Show or hide your partner badge</p>
+                            <span className="font-medium text-gray-900">
+                              Partner Badge
+                            </span>
+                            <p className="text-sm text-gray-500 mt-0.5">
+                              Show or hide your partner badge
+                            </p>
                           </div>
                         </div>
                         <Switch.Root
@@ -826,8 +849,12 @@ const Customize = () => {
                         <div className="flex items-center gap-2">
                           <BsAwardFill className="w-5 h-5 text-gray-700" />
                           <div>
-                            <span className="font-medium text-gray-900">Early Supporter Badge</span>
-                            <p className="text-sm text-gray-500 mt-0.5">Show or hide your early supporter badge</p>
+                            <span className="font-medium text-gray-900">
+                              Early Supporter Badge
+                            </span>
+                            <p className="text-sm text-gray-500 mt-0.5">
+                              Show or hide your early supporter badge
+                            </p>
                           </div>
                         </div>
                         <Switch.Root
@@ -849,11 +876,11 @@ const Customize = () => {
       </Layout>
 
       {/* Modals */}
-      <ProDowngradeModal 
+      <ProDowngradeModal
         isOpen={isProDowngradeModalOpen}
         onClose={() => setIsProDowngradeModalOpen(false)}
       />
-      <ProSubscriptionModal 
+      <ProSubscriptionModal
         isOpen={isProUpgradeModalOpen}
         onClose={() => setIsProUpgradeModalOpen(false)}
       />

@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { signalIframe } from '@/utils/helpers';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import CustomAlert from '../alerts/custom-alert';
+import DeleteAlert from '../alerts/delete-alert';
 import useMediaQuery from '@/hooks/use-media-query';
 import PopoverMobile from './popover-mobile';
 import { Drawer } from 'vaul';
@@ -37,7 +38,7 @@ const PopoverDesktop = ({ id, title, url, archived }) => {
       },
       onError: () => {
         toast.error('Failed to update link');
-      }
+      },
     }
   );
 
@@ -60,7 +61,7 @@ const PopoverDesktop = ({ id, title, url, archived }) => {
       },
       onError: () => {
         toast.error('Failed to delete link');
-      }
+      },
     }
   );
 
@@ -133,7 +134,7 @@ const PopoverDesktop = ({ id, title, url, archived }) => {
             className="z-50 w-[180px] rounded-xl border border-gray-200 bg-white p-2 shadow-lg outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2"
           >
             <div className="space-y-1">
-              <button 
+              <button
                 onClick={() => setIsEditModalOpen(true)}
                 className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-gray-600 transition-colors hover:bg-gray-100"
               >
@@ -168,7 +169,7 @@ const PopoverDesktop = ({ id, title, url, archived }) => {
                     <Trash className="h-4 w-4" />
                   </button>
                 </AlertDialog.Trigger>
-                <CustomAlert {...deleteAlertProps} />
+                <DeleteAlert {...deleteAlertProps} />
               </AlertDialog.Root>
             </div>
           </PopoverPrimitive.Content>

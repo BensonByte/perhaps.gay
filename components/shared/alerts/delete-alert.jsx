@@ -1,0 +1,48 @@
+import React from 'react';
+import * as AlertDialog from '@radix-ui/react-alert-dialog';
+
+const DeleteAlert = ({ action, title, desc, confirmMsg, close }) => {
+  return (
+    <>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-gray-800/50 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-[400px] -translate-x-1/2 -translate-y-1/2 p-4 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]">
+          <div className="rounded-2xl bg-white p-6 shadow-xl">
+            <AlertDialog.Title className="text-xl font-semibold text-gray-900">
+              {title}
+            </AlertDialog.Title>
+
+            <AlertDialog.Description className="mt-3 text-sm text-gray-500">
+              {desc}
+            </AlertDialog.Description>
+
+            <div className="mt-6 flex gap-3">
+              <AlertDialog.Cancel asChild>
+                <button
+                  onClick={close}
+                  className="flex-1 rounded-xl px-4 py-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100"
+                >
+                  Cancel
+                </button>
+              </AlertDialog.Cancel>
+
+              <AlertDialog.Action asChild>
+                <button
+                  onClick={() => {
+                    if (action) action();
+                    if (close) close();
+                  }}
+                  className="flex-1 rounded-xl px-4 py-3 text-sm font-medium text-white transition-colors bg-red-500 hover:bg-red-600"
+                >
+                  {confirmMsg || 'Delete'}
+                </button>
+              </AlertDialog.Action>
+            </div>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </>
+  );
+};
+
+export default DeleteAlert;
