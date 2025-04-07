@@ -124,7 +124,7 @@ const AppealsPage = () => {
   return (
     <div className="relative min-h-screen">
       <Head>
-        <title>{domain} | Account Appeal</title>
+        <title>{`${domain} | Account Appeal`}</title>
       </Head>
       <div
         className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center 

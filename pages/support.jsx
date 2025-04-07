@@ -140,7 +140,7 @@ const SupportPage = () => {
   return (
     <>
       <Head>
-        <title>{domain} | Support</title>
+        <title>{`${domain} | Support`}</title>
         <meta name="description" content="Get help with your Links account" />
       </Head>
 

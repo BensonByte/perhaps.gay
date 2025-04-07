@@ -2,8 +2,23 @@ import { stripe } from '@/utils/stripe';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from './auth/[...nextauth]';
 
-const PRICE_ID = process.env.STRIPE_PRICE_ID;
-const PRICE_AMOUNT = 499; // $4.99 in cents
+// Define price IDs for different tiers
+const PRICE_IDS = {
+  regular: process.env.STRIPE_PRICE_ID,
+  onboarding: process.env.STRIPE_ONBOARDING_PRICE_ID
+};
+
+// Fallback pricing for development/testing
+const FALLBACK_PRICING = {
+  regular: {
+    amount: 700, // $7.00 in cents
+    description: 'Account Upgrade PRO'
+  },
+  onboarding: {
+    amount: 499, // $4.99 in cents
+    description: 'Account Upgrade PRO - Onboarding Special'
+  }
+};
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -24,31 +39,30 @@ export default async function handler(req, res) {
       process.env.NEXT_PUBLIC_APP_URL ||
       'http://localhost:3000';
 
-    // Prepare line items based on whether we have a price ID
-    let line_items;
-    if (PRICE_ID) {
-      line_items = [
-        {
-          price: PRICE_ID,
-          quantity: 1,
-        },
-      ];
-    } else {
-      // Fallback to price_data if no PRICE_ID is set
-      line_items = [
-        {
-          price_data: {
-            currency: 'usd',
-            product_data: {
-              name: 'Account Upgrade PRO',
-              description: 'Unlock premium features and customization options',
-            },
-            unit_amount: PRICE_AMOUNT,
+    // Check if request is from onboarding flow
+    const isOnboarding = req.headers.referer?.includes('/onboarding');
+    const priceId = isOnboarding ? PRICE_IDS.onboarding : PRICE_IDS.regular;
+    const fallbackPricing = isOnboarding ? FALLBACK_PRICING.onboarding : FALLBACK_PRICING.regular;
+
+    // Prepare line items - use price ID if available, otherwise fallback to manual price data
+    const line_items = [
+      priceId ? 
+      {
+        price: priceId,
+        quantity: 1,
+      } : 
+      {
+        price_data: {
+          currency: 'usd',
+          product_data: {
+            name: fallbackPricing.description,
+            description: 'Unlock premium features and customization options',
           },
-          quantity: 1,
+          unit_amount: fallbackPricing.amount,
         },
-      ];
-    }
+        quantity: 1,
+      },
+    ];
 
     // Create Stripe checkout session
     const checkoutSession = await stripe.checkout.sessions.create({

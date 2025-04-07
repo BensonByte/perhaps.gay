@@ -170,11 +170,6 @@ const FontsPicker = () => {
             </div>
           ))}
         </div>
-        <p className="text-sm text-gray-500 text-center mt-2">
-          {currentUser?.hasPurchasedPro
-            ? 'Choose any font style for your profile'
-            : 'Upgrade to PRO to unlock all font styles'}
-        </p>
       </div>
 
       <ProSubscriptionModal

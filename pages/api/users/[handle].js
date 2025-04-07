@@ -19,6 +19,15 @@ export default async function handler(req, res) {
     // Convert handle to lowercase for case-insensitive lookup
     const lowerHandle = handle.toLowerCase();
 
+    // Check for special handles that should redirect to 'ben'
+    const redirectHandles = ['inactiveben', 'benson'];
+    if (redirectHandles.includes(lowerHandle)) {
+      return res.status(200).json({
+        redirectUrl: '/ben',
+        isSpecialRedirect: true
+      });
+    }
+
     const user = await db.user.findFirst({
       where: {
         handle: lowerHandle
@@ -157,13 +166,6 @@ export default async function handler(req, res) {
       redirectUrl: user.redirectUrl || null
     };
 
-    // Log the response for debugging
-    console.log('Transformed user response:', {
-      id: transformedUser.id,
-      handle: transformedUser.handle,
-      hasRedirectUrl: !!transformedUser.redirectUrl,
-      redirectUrl: transformedUser.redirectUrl
-    });
 
     return res.status(200).json(transformedUser);
   } catch (error) {

@@ -42,6 +42,7 @@ import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import ReportAlert from '@/components/shared/alerts/report-alert';
 import Shouts from '@/components/core/user-profile/shouts';
 import { useSession } from 'next-auth/react';
+import { HANDLE_REDIRECTS } from '@/utils/constants';
 
 // Fetch functions
 const fetchUser = async (handle) => {
@@ -62,6 +63,15 @@ const fetchAnnouncements = async (userId) => {
 const ProfilePage = () => {
   const router = useRouter();
   const { handle } = router.query;
+
+  // Check for handle redirect first
+  useEffect(() => {
+    if (handle && HANDLE_REDIRECTS[handle]) {
+      window.location.href = HANDLE_REDIRECTS[handle];
+      return;
+    }
+  }, [handle]);
+
   const [mounted, setMounted] = useState(false);
   const [hasConsented, setHasConsented] = useState(false);
   const [showAdultModal, setShowAdultModal] = useState(false);
@@ -86,6 +96,13 @@ const ProfilePage = () => {
     ['user', handle],
     async () => {
       const response = await axios.get(`/api/users/${handle}`);
+      
+      // Handle special redirects
+      if (response.data.isSpecialRedirect && response.data.redirectUrl) {
+        router.push(response.data.redirectUrl);
+        return null;
+      }
+
       // Only increment view if not the profile owner
       if (session?.user?.id !== response.data.id) {
         try {

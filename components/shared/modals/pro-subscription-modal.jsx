@@ -6,11 +6,13 @@ import toast from 'react-hot-toast';
 import { TinyLoader } from '@/components/utils/tiny-loader';
 import Image from 'next/image';
 import closeSVG from '@/public/close_button.svg';
-import { Crown } from 'lucide-react';
+import { Crown, Tag } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import usePricing from '@/hooks/usePricing';
 
 const ProSubscriptionModal = ({ isOpen, onClose }) => {
   const [isLoading, setIsLoading] = useState(false);
+  const pricing = usePricing();
 
   const handleSubscribe = async () => {
     try {
@@ -122,8 +124,20 @@ const ProSubscriptionModal = ({ isOpen, onClose }) => {
                           <TinyLoader color="white" size={24} stroke={2} />
                         ) : (
                           <>
-                            Upgrade Now
-                            <span className="ml-2" role="img" aria-label="sparkles">✨</span>
+                            {pricing.isSpecialOffer ? (
+                            <>
+                              Upgrade Now - {pricing.display}
+                              <span className="inline-flex items-center ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-800 text-sm font-medium">
+                                <Tag className="w-3.5 h-3.5 mr-1" />
+                                {pricing.savingsPercent}% OFF
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              Upgrade Now - {pricing.display}
+                              <span className="ml-2" role="img" aria-label="sparkles">✨</span>
+                            </>
+                          )}
                           </>
                         )}
                       </button>
@@ -139,4 +153,4 @@ const ProSubscriptionModal = ({ isOpen, onClose }) => {
   );
 };
 
-export default ProSubscriptionModal; 
+export default ProSubscriptionModal;

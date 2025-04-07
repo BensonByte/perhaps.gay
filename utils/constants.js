@@ -54,6 +54,7 @@ export const RESTRICTED_HANDLES = [
 
   // Owner handles
   'benson',
+  'inactiveben',
 ];
 
 // Special apex domains mapping (short domains to their full versions)
@@ -296,3 +297,11 @@ export const VERIFIED_HANDLES = ['ben', 'demo', 'diseasewhy'];
 
 // Admin emails that have access to internal tools
 export const ADMIN_EMAILS = ['wizzbots66@gmail.com'];
+
+// Handle redirects configuration
+export const HANDLE_REDIRECTS = {
+  // Example format:
+  // 'handle': 'https://destination-url.com',
+  'benson': '/ben',
+  'inactiveben': '/ben',
+};

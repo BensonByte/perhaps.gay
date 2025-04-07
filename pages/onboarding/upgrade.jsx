@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Crown, Sparkles, Zap, Shield, ArrowRight, ChevronRight } from 'lucide-react';
+import { Crown, Sparkles, Zap, Shield, ArrowRight, ChevronRight, Tag } from 'lucide-react';
+import usePricing from '@/hooks/usePricing';
 import { getStripe } from '@/utils/stripe';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -9,12 +10,16 @@ import useCurrentUser from '@/hooks/useCurrentUser';
 import Balancer from 'react-wrap-balancer';
 import { TinyLoader } from '@/components/utils/tiny-loader';
 import Head from 'next/head';
+import OnboardingAlert from '@/components/shared/alerts/onboarding-alert';
+import TooltipWrapper from '@/components/utils/tooltip';
 
 const UpgradePage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [domain, setDomain] = useState('');
+  const [showConfirmSkip, setShowConfirmSkip] = useState(false);
   const router = useRouter();
   const { data: currentUser, isLoading: isUserLoading } = useCurrentUser();
+  const pricing = usePricing();
 
   useEffect(() => {
     // Get the current domain
@@ -59,7 +64,7 @@ const UpgradePage = () => {
     {
       icon: <Shield className="w-5 h-5" />,
       title: "Ad-Free Experience",
-      description: "Remove promotional banners from your page"
+      description: "Enjoy a clean, professional profile without ads"
     }
   ];
 
@@ -71,23 +76,6 @@ const UpgradePage = () => {
       <Head>
         <title>{domain} | Upgrade to Pro</title>
       </Head>
-      {/* Skip Button */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.1 }}
-        className="absolute top-4 right-4 sm:top-8 sm:right-8"
-      >
-        <motion.button
-          onClick={() => router.push('/admin')}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="text-sm text-gray-500 hover:text-gray-800 transition-colors duration-200 flex items-center gap-1"
-        >
-          Skip to Dashboard
-          <ChevronRight className="w-3 h-3" />
-        </motion.button>
-      </motion.div>
 
       <motion.div
         key="upgrade"
@@ -166,36 +154,55 @@ const UpgradePage = () => {
                 className="mt-8 flex flex-col items-center space-y-4"
               >
                 <div className="w-full space-y-2">
+                  {pricing.isSpecialOffer && (
+                    <div className="flex justify-center mb-2">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-green-100 text-green-800 text-sm font-medium">
+                        <Tag className="w-4 h-4 mr-1" />
+                        Enjoy a {pricing.savingsPercent}% discount with this special offer
+                      </span>
+                    </div>
+                  )}
                   <motion.button
                     onClick={handleUpgrade}
                     disabled={isLoading}
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 transition-all duration-200 disabled:opacity-70"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 transition-all duration-200 disabled:opacity-70"
                   >
                     {isLoading ? (
                       <div className="flex justify-center w-[100px]">
                         <TinyLoader color="white" size={20} stroke={2} />
                       </div>
                     ) : (
-                      <>
-                        Upgrade to PRO for $4.99
-                        <span className="ml-2">✨</span>
-                      </>
+                      <span>Upgrade Now - {pricing.display}</span>
                     )}
                   </motion.button>
-                  <motion.p
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.3, delay: 0.8 }}
-                    className="text-center text-xs text-gray-500"
-                  >
-                    One-time payment, lifetime access
-                  </motion.p>
                 </div>
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.3, delay: 0.8 }}
+                  className="text-center text-xs text-gray-500"
+                >
+                  {pricing.isSpecialOffer ? (
+                    <>
+                      <span className="text-green-600 font-medium">Limited time offer</span> - Save ${(pricing.savings/100).toFixed(2)} off regular price (${(700/100).toFixed(2)})!
+                      <br />
+                      <TooltipWrapper
+                        component={<span className="cursor-help">One-time payment, lifetime access*</span>}
+                        title={<span>Terms and conditions may apply. <a href="/terms" className="underline hover:text-white">Visit terms</a> for more info.</span>}
+                      />
+                    </>
+                  ) : (
+                    <TooltipWrapper
+                      component={<span className="cursor-help">One-time payment, lifetime access</span>}
+                      title={<span>Terms and conditions may apply. <a href="/terms" className="underline hover:text-white">Visit terms</a> for more info.</span>}
+                    />
+                  )}
+                </motion.p>
                 
                 <motion.button
-                  onClick={() => router.push('/admin')}
+                  onClick={() => setShowConfirmSkip(true)}
                   className="text-sm text-gray-400 hover:text-gray-600 transition-colors inline-flex items-center gap-1"
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -215,6 +222,14 @@ const UpgradePage = () => {
                     <ArrowRight className="w-3.5 h-3.5" />
                   </motion.span>
                 </motion.button>
+
+                <OnboardingAlert
+                  isOpen={showConfirmSkip}
+                  onClose={() => setShowConfirmSkip(false)}
+                  onConfirm={() => router.push('/admin')}
+                  title="Are you sure?"
+                  description={`This is your last chance to get PRO for just ${pricing.display}! After this, the price will increase to $7.00. Don't miss out on this special offer and all the premium features!`}
+                />
               </motion.div>
             </motion.div>
           </div>
@@ -224,4 +239,4 @@ const UpgradePage = () => {
   );
 };
 
-export default UpgradePage; 
+export default UpgradePage;

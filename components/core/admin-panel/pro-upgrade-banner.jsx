@@ -29,7 +29,7 @@ const ProUpgradeBanner = () => {
             <h3 className="text-amber-700 font-semibold">Remove Promo Banner</h3>
           </div>
           <p className="text-gray-600 text-sm mb-3">
-            Upgrade to PRO for just $4.99/lifetime to remove the "Create Your Free Link Page" banner.
+            Upgrade to PRO for just $7.00 to remove ads and banners from your profile.
           </p>
           <button
             onClick={() => setIsProModalOpen(true)}
@@ -52,4 +52,4 @@ const ProUpgradeBanner = () => {
   );
 };
 
-export default ProUpgradeBanner; 
+export default ProUpgradeBanner;
