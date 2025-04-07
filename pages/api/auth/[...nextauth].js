@@ -1,11 +1,11 @@
 // fixed 4/7/2025
 
-import NextAuth from 'next-auth';
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
 import GoogleProvider from 'next-auth/providers/google';
 import GitHubProvider from 'next-auth/providers/github';
 import EmailProvider from 'next-auth/providers/email';
 import { db } from '@/lib/db';
+import NextAuth from 'next-auth/next';
 import { nanoid } from 'nanoid';
 import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
 
@@ -18,7 +18,6 @@ const sesClient = new SESClient({
   },
 });
 
-// Create a custom adapter by extending the Prisma adapter
 const prismaAdapter = PrismaAdapter(db);
 
 // Override the createUser function to handle username properly
@@ -51,56 +50,12 @@ const customAdapter = {
   }
 };
 
-// Get the list of trusted hosts from environment variable
-const trustHosts = process.env.NEXT_PUBLIC_TRUSTED_HOSTS
-  ? process.env.NEXT_PUBLIC_TRUSTED_HOSTS.split(',')
-  : [];
-
-// Configuration object
-const authOptions = {
+export const authOptions = {
   adapter: customAdapter,
-  secret: process.env.NEXTAUTH_SECRET,
   session: {
-    strategy: 'jwt', // Use JWT strategy to avoid database session issues
+    strategy: 'jwt',
     maxAge: 30 * 24 * 60 * 60, // 30 days
     updateAge: 24 * 60 * 60, // 24 hours
-  },
-  cookies: {
-    sessionToken: {
-      name: process.env.NODE_ENV === 'production' ? '__Secure-next-auth.session-token' : 'next-auth.session-token',
-      options: {
-        httpOnly: true,
-        sameSite: 'lax',
-        path: '/',
-        secure: process.env.NODE_ENV === 'production',
-        maxAge: 30 * 24 * 60 * 60, // 30 days
-      },
-    },
-  },
-  jwt: {
-    // Reduce JWT encoding size
-    encode: async ({ secret, token }) => {
-      // Minimum data in the token
-      const minimalToken = {
-        sub: token.sub, 
-        email: token.email,
-        name: token.name
-      };
-      
-      return require('jsonwebtoken').sign(minimalToken, secret, { 
-        algorithm: 'HS256',
-        // Short expiry, will be refreshed by session handler
-        expiresIn: '1d' 
-      });
-    },
-    decode: async ({ secret, token }) => {
-      if (!token) return null;
-      try {
-        return require('jsonwebtoken').verify(token, secret, { algorithms: ['HS256'] });
-      } catch (error) {
-        return null;
-      }
-    }
   },
   pages: {
     newUser: '/onboarding',
@@ -108,6 +63,7 @@ const authOptions = {
     error: '/login',
     verifyRequest: '/verify-request',
   },
+
   providers: [
     EmailProvider({
       server: {
@@ -177,6 +133,7 @@ const authOptions = {
         try {
           const command = new SendEmailCommand(params);
           await sesClient.send(command);
+          // console.log('Verification email sent successfully');
           return url;
         } catch (error) {
           console.error('SES error details:', {
@@ -188,6 +145,7 @@ const authOptions = {
             region: process.env.AWS_REGION || 'us-east-2'
           });
           
+          // Just throw the actual error now that we're in production
           throw new Error(`Failed to send verification email. Please try again or contact support.`);
         }
       },
@@ -196,13 +154,6 @@ const authOptions = {
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
       allowDangerousEmailAccountLinking: true,
-      authorization: {
-        params: {
-          prompt: "consent",
-          access_type: "offline",
-          response_type: "code"
-        }
-      },
     }),
     GitHubProvider({
       clientId: process.env.GITHUB_CLIENT_ID,
@@ -210,48 +161,89 @@ const authOptions = {
       allowDangerousEmailAccountLinking: true,
     }),
   ],
+
   callbacks: {
-    async session({ session, token }) {
-      // Only add essential user data to the session
-      if (session?.user) {
-        session.user.id = token.sub;
-        session.user.email = token.email;
-        if (token.name) session.user.name = token.name;
+    async session({ token, session }) {
+      if (!token) {
+        return null;
       }
+
+      const user = await db.user.findUnique({
+        where: { id: token.id }
+      });
+
+      if (!user) {
+        return null;
+      }
+
+      session.user = {
+        ...session.user,
+        id: token.id,
+        name: user.name,
+        email: user.email,
+        handle: user.handle,
+        isNewUser: token.isNewUser
+      };
+
       return session;
     },
-    async jwt({ token, user }) {
-      // Store minimal data to avoid large cookies
+
+    async jwt({ token, user, account, profile, isNewUser }) {
       if (user) {
-        token.sub = user.id; // Keep the subject (user ID)
-        token.email = user.email; // Email is often needed
-        token.name = user.name; // Name is often displayed
+        // Initial sign in
+        token.id = user.id;
+        token.isNewUser = isNewUser;
       }
-      return token;
+
+      // Return previous token if the user hasn't changed
+      const existingUser = await db.user.findFirst({
+        where: {
+          email: token.email,
+        },
+      });
+
+      if (!existingUser) {
+        return token;
+      }
+
+      return {
+        ...token,
+        id: existingUser.id,
+        name: existingUser.name,
+        email: existingUser.email,
+        handle: existingUser.handle,
+      };
     },
+
     async redirect({ url, baseUrl }) {
-      // Handle relative URLs properly
-      if (url.startsWith('/')) {
-        return `${baseUrl}${url}`;
-      }
-      
-      // Check for trusted hosts
-      try {
-        const hostname = new URL(url).hostname;
-        if (baseUrl.includes(hostname) || trustHosts.includes(hostname)) {
-          return url;
+      // Check if this is a callback URL
+      if (url.startsWith('/api/auth/callback')) {
+        // Get the token from the URL
+        const token = url.split('token=')[1]?.split('&')[0];
+        
+        if (token) {
+          // Find the verification token
+          const verificationToken = await db.verificationToken.findFirst({
+            where: { token }
+          });
+          
+          if (verificationToken) {
+            // Check if this is a new user
+            const user = await db.user.findFirst({
+              where: { email: verificationToken.identifier }
+            });
+            
+            if (!user || !user.handle) {
+              return `/onboarding`;
+            }
+          }
         }
-      } catch (error) {
-        // If URL parsing fails, default to base URL
-        return baseUrl;
       }
       
-      return baseUrl;
+      // Default redirect to admin
+      return '/admin';
     }
   },
-  debug: process.env.NODE_ENV === 'development',
 };
 
-// Export handlers
-export { authOptions };
 export default NextAuth(authOptions);
