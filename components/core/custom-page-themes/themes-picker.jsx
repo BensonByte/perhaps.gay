@@ -65,15 +65,20 @@ const ThemesPicker = () => {
 
   const mutateTheme = useMutation(
     async (theme) => {
-      await axios.patch('/api/customize', {
-        themePalette: theme,
+      const response = await axios.patch('/api/customize', {
+        themePalette: JSON.stringify(theme)
       });
+      return response.data;
     },
     {
       onSuccess: () => {
-        queryClient.invalidateQueries('users');
+        queryClient.invalidateQueries(['users']);
         signalIframe();
       },
+      onError: (error) => {
+        console.error('Error updating theme:', error);
+        throw new Error(error.response?.data?.error || 'Failed to update theme');
+      }
     }
   );
 
@@ -83,13 +88,17 @@ const ThemesPicker = () => {
       return;
     }
     
-    await toast.promise(mutateTheme.mutateAsync(theme), {
-      loading: 'Changing theme',
-      success: 'New theme applied',
-      error: 'An error occurred',
-    });
-    setSelectedTheme(theme);
-    localStorage.setItem('selectedTheme', theme.name);
+    try {
+      await toast.promise(mutateTheme.mutateAsync(theme), {
+        loading: 'Changing theme...',
+        success: 'Theme updated successfully',
+        error: (err) => err.message || 'Failed to update theme'
+      });
+      setSelectedTheme(theme);
+      localStorage.setItem('selectedTheme', theme.name);
+    } catch (error) {
+      console.error('Theme update error:', error);
+    }
   };
 
   return (

@@ -12,19 +12,18 @@ const Layout = ({children}) => {
   return (
     <div className="min-h-screen bg-slate-50">
       {session && <UserAlert />}
-      <section className="fixed overflow-hidden">
-        <Navbar showName={false} isHomePage={false} />
-        <main className="bg-[#F9FAFB] flex flex-row h-screen z-0 ">
+      <Navbar showName={false} isHomePage={false} />
+      <main className="bg-[#F9FAFB] flex flex-row min-h-screen pt-16">
+        <div className="flex-1 overflow-y-auto">
           {children}
-          {router.pathname != '/admin/analytics' && (
-            <div className="hidden lg:my-auto lg:block lg:basis-2/5 pl-4">
-              <Preview />
-            </div>
-          )}
-
-          <PreviewBtn />
-        </main>
-      </section>
+        </div>
+        {router.pathname !== '/admin/analytics' && (
+          <div className="hidden lg:block lg:w-2/5 sticky top-16 h-[calc(100vh-4rem)]">
+            <Preview />
+          </div>
+        )}
+        <PreviewBtn />
+      </main>
     </div>
   );
 };

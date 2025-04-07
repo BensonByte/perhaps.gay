@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { trackEvent } from '@/lib/posthog';
 import Link from 'next/link';
 
@@ -8,8 +8,8 @@ export default function MaintenanceBanner() {
 
   useEffect(() => {
     // Convert times to UTC for comparison
-    const startTime = new Date('2025-04-07T00:30:00-05:00'); // 12:30 AM CST
-    const endTime = new Date('2025-04-07T01:30:00-05:00'); // 1:00 AM CST
+    const startTime = new Date('2025-04-07T02:39:00-05:00'); // 2:39 AM CST
+    const endTime = new Date('2025-04-07T07:30:00-05:00'); // 7:30 AM CST
 
     const checkTime = () => {
       const now = new Date();
@@ -39,23 +39,22 @@ export default function MaintenanceBanner() {
   if (!shouldShow) return null;
 
   return (
-    <div className="bg-amber-50 border-b border-amber-200">
+    <div className="bg-green-50 border-b border-green-200">
       <div className="max-w-7xl mx-auto py-3 px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-center gap-x-3">
-          <AlertTriangle
-            className="h-5 w-5 text-amber-400"
+          <CheckCircle
+            className="h-5 w-5 text-green-400"
             aria-hidden="true"
           />
-          <p className="text-sm text-amber-800">
-            We are currently experiencing unusually high traffic. Pages may take
-            longer to load than normal.{' '}
+          <p className="text-sm text-green-800">
+            Database migration completed successfully. All systems are operating normally. If you have any issues, please{' '}
             <Link
-              href="https://x.com/VibezLinks"
+              href="/support"
               className="underline"
               target="_blank"
               rel="noopener noreferrer"
             >
-              Check our status page for updates
+              contact us
             </Link>
             .
           </p>

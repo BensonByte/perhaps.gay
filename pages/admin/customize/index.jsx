@@ -39,6 +39,7 @@ const Customize = () => {
   const [bodyFont, setBodyFont] = useState('Inter');
   const queryClient = useQueryClient();
   const [domain, setDomain] = useState('');
+  const [companyNameTimeout, setCompanyNameTimeout] = useState(null);
 
   useEffect(() => {
     // Get the current domain
@@ -87,6 +88,31 @@ const Customize = () => {
       }
     }
   );
+
+  const handleCompanyNameChange = async (e) => {
+    const newCompanyName = e.target.value;
+    setCompanyName(newCompanyName);
+    
+    // Clear any existing timeout
+    if (companyNameTimeout) {
+      clearTimeout(companyNameTimeout);
+    }
+
+    // Set new timeout
+    const timeoutId = setTimeout(async () => {
+      try {
+        await editMutation.mutateAsync({ 
+          isCompany,
+          companyName: newCompanyName
+        });
+        toast.success('Company name updated');
+      } catch (error) {
+        toast.error('Failed to update company name');
+      }
+    }, 500); // Wait 500ms after last keystroke before saving
+
+    setCompanyNameTimeout(timeoutId);
+  };
 
   const handleCompanyToggle = async (checked) => {
     setIsCompany(checked);
@@ -318,23 +344,58 @@ const Customize = () => {
   };
 
   const handleFontChange = async (type, value) => {
+    const originalHeadingFont = headingFont;
+    const originalBodyFont = bodyFont;
+
     try {
-      await axios.patch('/api/customize', {
-        [type]: value
-      });
-      
+      // Update local state immediately for better UX
       if (type === 'headingFont') {
         setHeadingFont(value);
       } else if (type === 'bodyFont') {
         setBodyFont(value);
       }
 
+      // Only allow Pro fonts for Pro users
+      if (!currentUser?.hasPurchasedPro && value !== 'Inter' && value !== 'Gochi Hand') {
+        setIsProUpgradeModalOpen(true);
+        // Revert the changes
+        setHeadingFont(originalHeadingFont);
+        setBodyFont(originalBodyFont);
+        return;
+      }
+
+      await axios.patch('/api/customize', {
+        [type]: value,
+        themePalette: currentUser?.themePalette,
+        buttonStyle: currentUser?.buttonStyle
+      });
+
+      queryClient.invalidateQueries('users');
       toast.success('Font updated successfully');
+      signalIframe();
     } catch (error) {
       console.error('Error updating font:', error);
       toast.error('Failed to update font');
+      
+      // Revert to original values on error
+      if (type === 'headingFont') {
+        setHeadingFont(originalHeadingFont);
+      } else if (type === 'bodyFont') {
+        setBodyFont(originalBodyFont);
+      }
     }
   };
+
+  // Update the font buttons section
+  const fontOptions = [
+    { name: 'Inter', proOnly: false },
+    { name: 'Gochi Hand', proOnly: false },
+    { name: 'Roboto', proOnly: true },
+    { name: 'Poppins', proOnly: true },
+    { name: 'Montserrat', proOnly: true },
+    { name: 'Open Sans', proOnly: true },
+    { name: 'Playfair Display', proOnly: true }
+  ];
 
   return (
     <>
@@ -539,52 +600,33 @@ const Customize = () => {
               <div className="text-sm text-gray-700 mb-2 font-medium">Font Style</div>
               <div className="p-4 rounded-xl border-2 border-gray-200 bg-white">
                 <div className="grid grid-cols-2 gap-4">
-                  {['Inter', 'Roboto', 'Poppins', 'Montserrat', 'Open Sans', 'Gochi Hand'].map((font) => (
+                  {fontOptions.map(({ name: font, proOnly }) => (
                     <button
                       key={font}
-                      onClick={async () => {
-                        if (currentUser?.hasPurchasedPro || font === 'Inter') {
-                          try {
-                            await axios.patch('/api/customize', {
-                              headingFont: font,
-                              bodyFont: font
-                            });
-                            setHeadingFont(font);
-                            setBodyFont(font);
-                            toast.success('Font updated successfully');
-                            queryClient.invalidateQueries('users');
-                          } catch (error) {
-                            console.error('Error updating font:', error);
-                            toast.error('Failed to update font');
-                          }
-                        } else {
-                          setIsProUpgradeModalOpen(true);
-                        }
+                      onClick={() => {
+                        handleFontChange('headingFont', font);
+                        handleFontChange('bodyFont', font);
                       }}
                       className={`relative p-4 rounded-lg flex items-center justify-center border-2 transition-all ${
-                        headingFont === font 
-                          ? 'border-gray-900 bg-gray-50' 
+                        headingFont === font
+                          ? 'border-gray-900 bg-gray-50'
                           : 'border-gray-200 hover:border-gray-400'
                       }`}
+                      style={{ fontFamily: font }}
                     >
-                      <p style={{ fontFamily: `"${font}", sans-serif` }} className="text-lg">
-                        {font}
-                      </p>
-                      {headingFont === font && (
-                        <div className="absolute -top-2 -right-2 w-4 h-4 bg-gray-900 rounded-full flex items-center justify-center">
-                          <BsCheckCircleFill className="w-4 h-4 text-white" />
-                        </div>
-                      )}
-                      {!currentUser?.hasPurchasedPro && font !== 'Inter' && (
-                        <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/60">
-                          <p className="text-white text-sm font-medium">PRO</p>
-                        </div>
+                      <span className="text-lg">{font}</span>
+                      {proOnly && !currentUser?.hasPurchasedPro && (
+                        <span className="absolute top-1 right-1 text-xs bg-yellow-400 text-black px-1 rounded">
+                          PRO
+                        </span>
                       )}
                     </button>
                   ))}
                 </div>
                 <p className="text-sm text-gray-500 mt-4">
-                  Choose a font style for your profile
+                  {currentUser?.hasPurchasedPro 
+                    ? 'Choose any font style for your profile'
+                    : 'Upgrade to PRO to unlock all font styles'}
                 </p>
               </div>
             </div>
@@ -617,7 +659,7 @@ const Customize = () => {
                         <input
                           type="text"
                           value={companyName}
-                          onChange={(e) => setCompanyName(e.target.value)}
+                          onChange={handleCompanyNameChange}
                           placeholder="Enter company name"
                           className="w-full px-4 py-2 rounded-lg border bg-gray-50 text-black focus:border-slate-900 text-sm"
                         />

@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { db } from '@/lib/db';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -7,64 +7,88 @@ export default async function handler(req, res) {
 
   try {
     const { handle, filter } = req.query;
-    const endpoint = 'https://api.tinybird.co/v0/pipes/libre_page_views.json';
 
     if (!handle || typeof handle !== 'string') {
       return res.status(404).end();
     }
 
-    const analytics = await axios.get(
-      `${endpoint}?token=${process.env.ANALYTICS_TOKEN}&filter=${filter}&handle=/${handle}`
-    );
+    // Find the user first
+    const user = await db.user.findFirst({
+      where: {
+        handle: handle.toLowerCase(),
+      },
+      select: {
+        id: true,
+      },
+    });
 
-    let analytics_formatted;
-
-    if (filter !== 'last_24_hours' && filter !== 'last_hour') {
-      analytics_formatted = analytics.data.data.map(({ t, visits }) => ({
-        t: formatDate(t),
-        visits,
-      }));
-    } else {
-      analytics_formatted = analytics.data.data.map(({ t, visits }) => ({
-        t: formatTime(t),
-        visits,
-      }));
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
     }
+
+    let startDate = new Date();
+    switch (filter) {
+      case 'last_hour':
+        startDate.setHours(startDate.getHours() - 1);
+        break;
+      case 'last_24_hours':
+        startDate.setHours(startDate.getHours() - 24);
+        break;
+      case 'last_7_days':
+        startDate.setDate(startDate.getDate() - 7);
+        break;
+      case 'last_30_days':
+        startDate.setDate(startDate.getDate() - 30);
+        break;
+      default:
+        startDate.setDate(startDate.getDate() - 7); // Default to last 7 days
+    }
+
+    // Get views data
+    const views = await db.pageView.groupBy({
+      by: ['timestamp'],
+      where: {
+        userId: user.id,
+        timestamp: {
+          gte: startDate,
+        },
+      },
+      _count: {
+        timestamp: true,
+      },
+      orderBy: {
+        timestamp: 'asc',
+      },
+    });
+
+    // Format the data
+    const analytics_formatted = views.map((view) => ({
+      t: filter === 'last_hour' || filter === 'last_24_hours'
+        ? formatTime(view.timestamp)
+        : formatDate(view.timestamp),
+      visits: view._count.timestamp,
+    }));
 
     return res.status(200).json(analytics_formatted);
   } catch (error) {
-    console.log(error);
-    return res.status(500).end();
+    console.error('Error fetching views:', error);
+    return res.status(500).json({ error: 'Failed to fetch views' });
   }
 }
-function formatDate(dateStr) {
-  const dateObj = new Date(dateStr);
-  const monthNames = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  const month = monthNames[dateObj.getMonth()];
-  const day = dateObj.getDate();
-  return `${month} ${day}`;
+
+function formatDate(date) {
+  return new Date(date).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
-function formatTime(dateStr) {
-  const dateObj = new Date(dateStr);
-  let hours = dateObj.getHours();
-  const minutes = dateObj.getMinutes().toString().padStart(2, '0');
-  const amPM = hours >= 12 ? 'PM' : 'AM';
-  hours = hours % 12 || 12; // Convert to 12-hour clock
-  return `${hours}:${minutes} ${amPM}`;
+function formatTime(date) {
+  return new Date(date).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
 }
 
 //   if (req.method !== "POST" && req.method !== "GET") {
@@ -204,3 +228,4 @@ function formatTime(dateStr) {
 //     .replace("HH", hours)
 //     .replace("mm", minutes);
 // }
+

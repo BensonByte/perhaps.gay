@@ -1,3 +1,5 @@
+// fixed 4/7/2025
+
 import { db } from '@/lib/db';
 
 export default async function handler(req, res) {
@@ -16,7 +18,7 @@ export default async function handler(req, res) {
     // Count all users (handles)
     const totalHandles = await db.user.count();
 
-    // Get sum of all user views
+    // Get sum of all user views using SQL Server compatible aggregation
     const viewsResult = await db.user.aggregate({
       _sum: {
         totalViews: true,

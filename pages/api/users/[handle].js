@@ -1,3 +1,4 @@
+// fixed 4/7/2025
 import { db } from '@/lib/db';
 import { getToken } from 'next-auth/jwt';
 
@@ -9,10 +10,10 @@ export default async function handler(req, res) {
   try {
     const { handle } = req.query;
     const token = await getToken({ req });
-    const currentUserId = token?.sub;
+    const currentUserId = token?.id || token?.sub;
 
     if (!handle || typeof handle !== 'string') {
-      return res.status(404).json({ message: 'Invalid handle' });
+      return res.status(400).json({ error: 'Invalid handle format' });
     }
 
     // Convert handle to lowercase for case-insensitive lookup
@@ -20,10 +21,7 @@ export default async function handler(req, res) {
 
     const user = await db.user.findFirst({
       where: {
-        handle: {
-          equals: lowerHandle,
-          mode: 'insensitive',
-        },
+        handle: lowerHandle
       },
       select: {
         id: true,
@@ -49,22 +47,48 @@ export default async function handler(req, res) {
         totalViews: true,
         createdAt: true,
         updatedAt: true,
-        contactInfo: true,
+        contactInfo: {
+          select: {
+            email: true,
+            phone: true,
+            location: true,
+            website: true
+          }
+        },
         redirectUrl: true,
         backgroundImage: true,
         musicUrl: true,
         profilePictureShape: true,
         headingFont: true,
         bodyFont: true,
-        // Include relations
         links: {
           where: { archived: false },
           orderBy: { order: 'asc' },
+          select: {
+            id: true,
+            title: true,
+            url: true,
+            order: true,
+            isSocial: true,
+            isFeatured: true,
+            clicks: true
+          }
         },
-        socialLinks: true,
+        socialLinks: {
+          select: {
+            id: true,
+            platform: true,
+            username: true,
+            url: true
+          }
+        },
         shouts: {
           orderBy: { createdAt: 'desc' },
-          include: {
+          select: {
+            id: true,
+            content: true,
+            createdAt: true,
+            updatedAt: true,
             user: {
               select: {
                 id: true,
@@ -76,41 +100,74 @@ export default async function handler(req, res) {
                 profilePictureShape: true,
               },
             },
-            likedBy: currentUserId
-              ? {
-                  where: { userId: currentUserId },
-                }
-              : undefined,
             _count: {
               select: {
                 likedBy: true,
               },
             },
-          },
+            ...(currentUserId ? {
+              likedBy: {
+                where: { userId: currentUserId },
+                select: { userId: true }
+              }
+            } : {})
+          }
         },
       },
     });
 
     if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+      return res.status(404).json({ error: 'User not found' });
     }
 
-    // Transform shouts to include hasLiked
-    const transformedShouts = user.shouts.map((shout) => ({
-      ...shout,
-      hasLiked: shout.likedBy?.length > 0,
-      likes: shout._count.likedBy,
-    }));
+    // Parse JSON string to object for themePalette
+    if (user.themePalette) {
+      try {
+        user.themePalette = typeof user.themePalette === 'string' 
+          ? JSON.parse(user.themePalette)
+          : user.themePalette;
+      } catch (e) {
+        console.error('Error parsing themePalette:', e);
+        user.themePalette = null;
+      }
+    }
 
-    // Remove likedBy and _count from the response since we've transformed it
+    // Transform shouts to include hasLiked and ensure proper data structure
+    const transformedShouts = user.shouts.map((shout) => {
+      const { likedBy, _count, ...rest } = shout;
+      return {
+        ...rest,
+        hasLiked: Boolean(likedBy?.length),
+        likes: _count?.likedBy || 0
+      };
+    });
+
+    // Clean up the response object
     const transformedUser = {
       ...user,
-      shouts: transformedShouts.map(({ likedBy, _count, ...shout }) => shout),
+      shouts: transformedShouts,
+      // Ensure these fields have default values if null
+      themePalette: user.themePalette || {},
+      buttonStyle: user.buttonStyle || 'default',
+      linksLocation: user.linksLocation || 'bottom',
+      totalViews: user.totalViews || 0,
+      links: user.links || [],
+      socialLinks: user.socialLinks || [],
+      contactInfo: user.contactInfo || null,
+      redirectUrl: user.redirectUrl || null
     };
+
+    // Log the response for debugging
+    console.log('Transformed user response:', {
+      id: transformedUser.id,
+      handle: transformedUser.handle,
+      hasRedirectUrl: !!transformedUser.redirectUrl,
+      redirectUrl: transformedUser.redirectUrl
+    });
 
     return res.status(200).json(transformedUser);
   } catch (error) {
-    console.log(error);
-    return res.status(404).json({ message: 'User not found' });
+    console.error('Error in [handle].js:', error);
+    return res.status(500).json({ error: 'Internal server error', details: error.message });
   }
 }

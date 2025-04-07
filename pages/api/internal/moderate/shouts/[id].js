@@ -1,5 +1,6 @@
-import { getToken } from 'next-auth/jwt';
-import prisma from '@/lib/prisma';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '../../../auth/[...nextauth]';
+import { db } from '@/lib/db';
 import { ADMIN_EMAILS } from '@/utils/constants';
 
 export default async function handler(req, res) {
@@ -8,16 +9,16 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Verify admin token
-    const token = await getToken({ req });
-    if (!token?.email || !ADMIN_EMAILS.includes(token.email)) {
+    // Verify admin session
+    const session = await getServerSession(req, res, authOptions);
+    if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
       return res.status(403).json({ error: 'Not authorized' });
     }
 
     const { id } = req.query;
 
     // Delete the shout
-    await prisma.shout.delete({
+    await db.shout.delete({
       where: { id },
     });
 

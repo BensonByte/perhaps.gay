@@ -195,7 +195,10 @@ export default function InternalAdmin() {
                       id="type"
                       value={alertType}
                       onChange={(e) => setAlertType(e.target.value)}
-                      className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50"
+                      className={`w-full px-4 py-2 rounded-lg border-2 ${
+                        isSending ? 'bg-gray-100 cursor-not-allowed' : 'bg-gray-50'
+                      }`}
+                      disabled={isSending}
                     >
                       <option value="info">Information</option>
                       <option value="warning">Warning</option>
@@ -211,19 +214,27 @@ export default function InternalAdmin() {
                       value={alertMessage}
                       onChange={(e) => setAlertMessage(e.target.value)}
                       placeholder="Enter your message to all users"
-                      className="w-full px-4 py-2 rounded-lg border-2 bg-gray-50 min-h-[100px]"
+                      className={`w-full px-4 py-2 rounded-lg border-2 min-h-[100px] ${
+                        isSending ? 'bg-gray-100 cursor-not-allowed' : 'bg-gray-50'
+                      }`}
                       maxLength={500}
-                    />
-                  </div>
-                  <div className="flex justify-end">
-                    <button
-                      type="submit"
                       disabled={isSending}
-                      className="px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50"
-                    >
-                      {isSending ? 'Sending...' : 'Send to All Users'}
-                    </button>
+                    />
+                    <div className="mt-1 text-sm text-gray-500">
+                      {500 - alertMessage.length} characters remaining
+                    </div>
                   </div>
+                  <button
+                    type="submit"
+                    disabled={isSending || !alertMessage.trim()}
+                    className={`w-full px-4 py-2 text-white rounded-lg transition-colors ${
+                      isSending || !alertMessage.trim()
+                        ? 'bg-gray-400 cursor-not-allowed'
+                        : 'bg-blue-600 hover:bg-blue-700'
+                    }`}
+                  >
+                    {isSending ? 'Sending...' : 'Send Broadcast'}
+                  </button>
                 </form>
               </div>
 

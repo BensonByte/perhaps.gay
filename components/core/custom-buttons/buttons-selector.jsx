@@ -28,13 +28,21 @@ const ButtonSelector = () => {
     async (buttonCSS) => {
       await axios.patch('/api/customize', {
         buttonStyle: buttonCSS,
+        themePalette: currentUser?.themePalette
       });
     },
     {
       onSuccess: () => {
         queryClient.invalidateQueries('users');
         signalIframe();
+        toast.success('Button style updated');
       },
+      onError: (error) => {
+        console.error('Error updating button style:', error);
+        toast.error('Failed to update button style');
+        // Revert to previous style on error
+        setButtonStyle(buttonFromDB || localStorage.getItem('button-style'));
+      }
     }
   );
 
@@ -44,13 +52,13 @@ const ButtonSelector = () => {
       return;
     }
 
-    await toast.promise(mutateButtonStyle.mutateAsync(buttonCSS), {
-      loading: 'Applying style',
-      success: 'Style applied successfully',
-      error: 'An error occurred',
-    });
-    setButtonStyle(buttonCSS);
-    localStorage.setItem('button-style', buttonCSS);
+    try {
+      setButtonStyle(buttonCSS);
+      localStorage.setItem('button-style', buttonCSS);
+      await mutateButtonStyle.mutateAsync(buttonCSS);
+    } catch (error) {
+      console.error('Error in handleChangeBtn:', error);
+    }
   };
 
   const getThemeStyles = (css) => {

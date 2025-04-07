@@ -6,13 +6,26 @@ export default async function handler(req, res) {
     const { currentUser } = await serverAuth(req, res);
 
     if (req.method === 'GET') {
-      const contactInfo = await db.contactInfo.findUnique({
+      const user = await db.user.findUnique({
         where: {
-          userId: currentUser.id
-        }
+          id: currentUser.id
+        },
+        select: {
+          contactInfo: {
+            select: {
+              id: true,
+              email: true,
+              phone: true,
+              location: true,
+              website: true,
+              createdAt: true,
+              updatedAt: true,
+            },
+          },
+        },
       });
 
-      return res.status(200).json(contactInfo || {});
+      return res.status(200).json(user?.contactInfo || {});
     }
 
     if (req.method === 'PATCH') {
@@ -21,7 +34,14 @@ export default async function handler(req, res) {
       const existingContactInfo = await db.contactInfo.findUnique({
         where: {
           userId: currentUser.id
-        }
+        },
+        select: {
+          id: true,
+          email: true,
+          phone: true,
+          location: true,
+          website: true,
+        },
       });
 
       if (existingContactInfo) {
@@ -33,8 +53,18 @@ export default async function handler(req, res) {
             email: email !== undefined ? email : existingContactInfo.email,
             phone: phone !== undefined ? phone : existingContactInfo.phone,
             location: location !== undefined ? location : existingContactInfo.location,
-            website: website !== undefined ? website : existingContactInfo.website
-          }
+            website: website !== undefined ? website : existingContactInfo.website,
+            updatedAt: new Date(),
+          },
+          select: {
+            id: true,
+            email: true,
+            phone: true,
+            location: true,
+            website: true,
+            createdAt: true,
+            updatedAt: true,
+          },
         });
 
         return res.status(200).json(updatedContactInfo);
@@ -45,8 +75,19 @@ export default async function handler(req, res) {
             email,
             phone,
             location,
-            website
-          }
+            website,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+          select: {
+            id: true,
+            email: true,
+            phone: true,
+            location: true,
+            website: true,
+            createdAt: true,
+            updatedAt: true,
+          },
         });
 
         return res.status(201).json(newContactInfo);

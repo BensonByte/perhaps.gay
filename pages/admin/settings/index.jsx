@@ -501,18 +501,46 @@ const Settings = () => {
 
   const imageUpdateMutation = useMutation(
     async (newImage) => {
-      await axios.patch('/api/edit', {
-        image: newImage
-      });
+      try {
+       //  console.log('Attempting to update image...');
+        const response = await axios.patch('/api/edit', {
+          image: newImage || '' // Ensure we send an empty string if no image
+        }, {
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          withCredentials: true
+        });
+       //  console.log('Image update response:', response.data);
+        return response.data;
+      } catch (error) {
+        console.error('Detailed error:', {
+          status: error.response?.status,
+          statusText: error.response?.statusText,
+          data: error.response?.data,
+          error: error.message
+        });
+        
+        if (error.response?.status === 401) {
+          toast.error('Please sign in to update your profile picture');
+          signOut({ callbackUrl: '/auth/signin' });
+        } else if (error.response?.status === 500) {
+          toast.error(error.response?.data?.error || 'Server error while updating profile picture');
+        } else {
+          toast.error(error.response?.data?.error || 'Failed to update profile picture');
+        }
+        throw error;
+      }
     },
     {
       onSuccess: () => {
-        queryClient.invalidateQueries('users');
+        queryClient.invalidateQueries(['users']);
+        queryClient.invalidateQueries(['currentUser']);
         toast.success('Profile picture updated');
         signalIframe();
       },
-      onError: () => {
-        toast.error('Failed to update profile picture');
+      onError: (error) => {
+        console.error('Error in mutation:', error);
       },
     }
   );
@@ -615,27 +643,29 @@ const Settings = () => {
 
   const handleImageUpdate = useCallback(async (newImage) => {
     try {
+      if (!newImage && newImage !== '') {
+        toast.error('Invalid image data');
+        return;
+      }
+      
+     //  console.log('Starting image update...');
       await imageUpdateMutation.mutateAsync(newImage);
       setFormData(prev => ({ ...prev, image: newImage }));
     } catch (error) {
-      toast.error('Failed to update profile picture');
+      console.error('Error in handleImageUpdate:', error);
     }
   }, [imageUpdateMutation]);
 
   const handleDeletePfp = useCallback(async () => {
-    if (formData.image === '') {
-      toast.error('There is nothing to delete');
-      return;
-    }
-    toast.loading('Removing profile picture');
     try {
       await imageUpdateMutation.mutateAsync('');
       setFormData(prev => ({ ...prev, image: '' }));
       toast.success('Profile picture removed');
     } catch (error) {
+      console.error('Error removing profile picture:', error);
       toast.error('Failed to remove profile picture');
     }
-  }, [formData.image, imageUpdateMutation]);
+  }, [imageUpdateMutation]);
 
   const handleDeleteUser = useCallback(async () => {
     await toast.promise(deleteMutation.mutateAsync(), {
@@ -717,74 +747,81 @@ const Settings = () => {
         <title>{domain} | Settings</title>
       </Head>
       <Layout>
-        <div className="w-full lg:basis-3/5 pl-4 pr-4 border-r overflow-auto">
-          {/* Profile Section */}
-          <ProfileSection 
-            formData={formData}
-            handleInputChange={handleInputChange}
-            handleProfileUpdate={handleProfileUpdate}
-            handleDeletePfp={handleDeletePfp}
-            isLoading={isLoading}
-            handleError={''}
-            setIsUploadModalOpen={setIsUploadModalOpen}
-            currentUser={currentUser}
-            setIsHandleModalOpen={setIsHandleModalOpen}
-          />
+        <div className="min-h-screen bg-gray-50">
+          <div className="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
+            {/* Profile Section */}
+            <ProfileSection 
+              formData={formData}
+              handleInputChange={handleInputChange}
+              handleProfileUpdate={handleProfileUpdate}
+              handleDeletePfp={handleDeletePfp}
+              isLoading={isLoading}
+              setIsUploadModalOpen={setIsUploadModalOpen}
+              currentUser={currentUser}
+              setIsHandleModalOpen={setIsHandleModalOpen}
+            />
 
-          {/* Contact Information */}
-          <ContactSection 
-            contactInfo={contactInfo}
-            setContactInfo={setContactInfo}
-            handleUpdateContactInfo={handleUpdateContactInfo}
-          />
+            {/* Upload Modal */}
+            <UploadModal
+              isOpen={isUploadModalOpen}
+              setIsOpen={setIsUploadModalOpen}
+              onChange={handleImageUpdate}
+              value={formData.image || ''}
+              submit={async () => {
+                const response = await imageUpdateMutation.mutateAsync(formData.image);
+                return response;
+              }}
+            />
 
-          {/* PRO Plan Management */}
-          {currentUser?.hasPurchasedPro && (
-            <div className="max-w-[690px] mx-auto my-10">
-              <h3 className="text-xl font-semibold text-amber-600 mb-4">Plan Management</h3>
-              <div className="rounded-2xl border-2 border-amber-200 bg-amber-50 p-6 w-full">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-3 mb-2">
-                      <Crown className="w-5 h-5 text-amber-600" />
-                      <h4 className="font-medium text-amber-700">PRO Plan Active</h4>
+            {/* Contact Information */}
+            <ContactSection 
+              contactInfo={contactInfo}
+              setContactInfo={setContactInfo}
+              handleUpdateContactInfo={handleUpdateContactInfo}
+            />
+
+            {/* PRO Plan Management */}
+            {currentUser?.hasPurchasedPro && (
+              <div className="max-w-[690px] mx-auto my-10">
+                <h3 className="text-xl font-semibold text-amber-600 mb-4">Plan Management</h3>
+                <div className="rounded-2xl border-2 border-amber-200 bg-amber-50 p-6 w-full">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-3 mb-2">
+                        <Crown className="w-5 h-5 text-amber-600" />
+                        <h4 className="font-medium text-amber-700">PRO Plan Active</h4>
+                      </div>
+                      <p className="text-sm text-amber-600 mb-2">
+                        You have access to all PRO features. Downgrade anytime.
+                      </p>
                     </div>
-                    <p className="text-sm text-amber-600 mb-2">
-                      You have access to all PRO features. Downgrade anytime.
-                    </p>
+                    <button
+                      onClick={() => setIsDowngradeModalOpen(true)}
+                      className="px-4 py-2 h-fit rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition-colors"
+                    >
+                      Downgrade
+                    </button>
                   </div>
-                  <button
-                    onClick={() => setIsDowngradeModalOpen(true)}
-                    className="px-4 py-2 h-fit rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition-colors"
-                  >
-                    Downgrade
-                  </button>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Danger Zone */}
-          <DangerZone 
-            handleDeleteAccount={handleDeleteUser} 
-            isLoading={isLoading} 
-            setIsDeleteDialogOpen={setIsDeleteDialogOpen}
-          />
+            {/* Danger Zone */}
+            <DangerZone 
+              handleDeleteAccount={handleDeleteUser} 
+              isLoading={isLoading} 
+              setIsDeleteDialogOpen={setIsDeleteDialogOpen}
+            />
 
-          {isMobile ? (
-            <div className="h-[100px] mb-24" />
-          ) : (
-            <div className="h-[40px] mb-12" />
-          )}
+            {isMobile ? (
+              <div className="h-[100px] mb-24" />
+            ) : (
+              <div className="h-[40px] mb-12" />
+            )}
+          </div>
         </div>
 
         {/* Modals */}
-        <UploadModal
-          isOpen={isUploadModalOpen}
-          onClose={() => setIsUploadModalOpen(false)}
-          onUpload={handleImageUpdate}
-        />
-
         <HandleChangeModal
           isOpen={isHandleModalOpen}
           onClose={() => setIsHandleModalOpen(false)}

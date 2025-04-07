@@ -20,8 +20,14 @@ export default async function handler(req, res) {
       data: {
         clicks: {
           increment: 1
-        }
-      }
+        },
+        updatedAt: new Date(),
+      },
+      select: {
+        id: true,
+        clicks: true,
+        updatedAt: true,
+      },
     });
 
     return res.status(200).json(updatedLink);

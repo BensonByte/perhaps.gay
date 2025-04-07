@@ -3,20 +3,19 @@ generator client {
 }
 
 datasource db {
-  provider = "mongodb"
-  url      = env("DATABASE_URL")
-  relationMode = "prisma"
+  provider = "sqlserver"
+  url      = env("AZURE_DATABASE_URL")
 }
 
 model User {
-  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  id             String    @id @default(cuid())
   name           String?
   username       String?
   bio            String?
   pronouns       String?
   email          String?   @unique
   emailVerified  DateTime?
-  image          String?
+  image          String?   @db.Text
   handle         String?   @unique
   hashedPassword String?
   createdAt      DateTime  @default(now())
@@ -32,16 +31,16 @@ model User {
   isSuspended    Boolean   @default(false)
   companyName    String?
   redirectUrl    String?
-  backgroundImage String?  // Custom background image URL from Imgur
-  musicUrl       String?   // YouTube music URL for autoplay
-  profilePictureShape String @default("circle") // Shape of the profile picture: circle, square, heart, triangle
-  headingFont    String    @default("Inter") // Font for headings
-  bodyFont       String    @default("Inter") // Font for body text
+  backgroundImage String?
+  musicUrl       String?
+  profilePictureShape String @default("circle")
+  headingFont    String    @default("Inter")
+  bodyFont       String    @default("Inter")
   accounts       Account[]
   links          Link[]
   linksLocation  String?   @default("top")
   linksLayout    String    @default("list")
-  themePalette   Json?     @default("{\"name\": \"Light\", \"palette\": [\"#FFFFFF\", \"#F2F2F2\", \"#1F2937\", \"#6170F8\"]}")
+  themePalette   String    @default("{\"name\": \"Light\", \"palette\": [\"#FFFFFF\", \"#F2F2F2\", \"#1F2937\", \"#6170F8\"]}")
   buttonStyle    String    @default("rounded-md")
   totalViews     Int       @default(0)
   announcements  Announcement[]
@@ -49,49 +48,50 @@ model User {
   contactInfo    ContactInfo?
   socialLinks    SocialLink[]
   alerts         UserAlert[]
-  likedShouts   ShoutLike[]
-  comments      ShoutComment[]
+  likedShouts    ShoutLike[]
+  comments       ShoutComment[]
+  pageViews      PageView[]
 
   @@unique([handle, email], name: "handle_email_unique")
 }
 
 model ContactInfo {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  id          String   @id @default(cuid())
   email       String?
   phone       String?
   location    String?
   website     String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  userId      String   @db.ObjectId @unique
+  userId      String   @unique
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model SocialLink {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  platform  String   // e.g., "twitter", "instagram", "linkedin"
+  id        String   @id @default(cuid())
+  platform  String
   username  String
   url       String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  userId    String   @db.ObjectId
+  userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
 
 model Account {
-  id                 String  @id @default(cuid()) @map("_id")
-  userId             String  @db.ObjectId
+  id                 String  @id @default(cuid())
+  userId             String
   type               String
   provider           String
   providerAccountId  String
-  refresh_token      String?
-  access_token       String?
+  refresh_token      String? @db.Text
+  access_token       String? @db.Text
   expires_at         Int?
   token_type         String?
   scope              String?
-  id_token          String?
+  id_token          String? @db.Text
   session_state     String?
   oauth_token_secret String?
   oauth_token       String?
@@ -99,29 +99,30 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 model Link {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  id          String   @id @default(cuid())
   title       String
   url         String
   archived    Boolean  @default(false)
   order       Int
   isSocial    Boolean @default(false)
-  isFeatured  Boolean @default(false)  // New field for featured links
+  isFeatured  Boolean @default(false)
   clicks      Int     @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  userId      String   @db.ObjectId
+  userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   @@index([userId])
 }
 
 model UserAlert {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String   @db.ObjectId
-  type      String   // 'warning', 'info', 'violation'
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
   message   String
   createdAt DateTime @default(now())
   dismissed Boolean  @default(false)
@@ -131,66 +132,82 @@ model UserAlert {
 }
 
 model Announcement {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(cuid())
   content   String
   active    Boolean  @default(true)
   likes     Int      @default(0)
   comments  Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  userId    String   @db.ObjectId
+  userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
 
 model Shout {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(cuid())
   content   String
-  userId    String   @db.ObjectId
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   likes     Int      @default(0)
   comments  Int      @default(0)
   views     Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Add relations to likes and comments
   likedBy     ShoutLike[]    @relation("ShoutLikes")
   commentList ShoutComment[] @relation("ShoutComments")
+
+  @@index([userId])
 }
 
 model ShoutLike {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String   @db.ObjectId
-  shoutId   String   @db.ObjectId
+  id        String   @id @default(cuid())
+  userId    String
+  shoutId   String
   createdAt DateTime @default(now())
 
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  shout Shout @relation("ShoutLikes", fields: [shoutId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  shout Shout @relation("ShoutLikes", fields: [shoutId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([userId, shoutId])
+  @@index([shoutId])
 }
 
 model ShoutComment {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(cuid())
   content   String
-  userId    String   @db.ObjectId
-  shoutId   String   @db.ObjectId
+  userId    String
+  shoutId   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  shout Shout @relation("ShoutComments", fields: [shoutId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  shout Shout @relation("ShoutComments", fields: [shoutId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([shoutId])
 }
 
 model VerificationToken {
-  id         String   @id @default(auto()) @map("_id") @db.ObjectId
   identifier String
   token      String   @unique
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+model PageView {
+  id          String   @id @default(cuid())
+  userId      String
+  timestamp   DateTime @default(now())
+  userAgent   String
+  ipAddress   String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([timestamp])
 }
 
 

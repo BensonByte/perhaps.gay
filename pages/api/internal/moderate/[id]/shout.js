@@ -1,31 +1,36 @@
+// fixed 4/7/2025
+
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../../../auth/[...nextauth]';
 import { db } from '@/lib/db';
 import { ADMIN_EMAILS } from '@/utils/constants';
 
 export default async function handler(req, res) {
-  const session = await getServerSession(req, res, authOptions);
-
-  // Check if user is authenticated and is an admin
-  if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
-    return res.status(403).json({ error: 'Unauthorized' });
-  }
-
-  if (req.method !== 'DELETE') {
-    return res.status(405).end();
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
+    // Verify admin session
+    const session = await getServerSession(req, res, authOptions);
+    if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
+      return res.status(403).json({ error: 'Not authorized' });
+    }
+
     const { id } = req.query;
 
-    // Delete user's shout
-    await db.shout.deleteMany({
-      where: { userId: id },
+    // Delete the user's shout
+    await db.user.update({
+      where: { id },
+      data: {
+        shout: null,
+        shoutUpdatedAt: null,
+      },
     });
 
-    return res.status(200).json({ message: 'Shout deleted successfully' });
+    return res.status(200).json({ success: true });
   } catch (error) {
-    console.error('Error deleting shout:', error);
-    return res.status(500).json({ message: 'Internal server error' });
+    console.error('Delete shout error:', error);
+    return res.status(500).json({ error: 'Failed to delete shout' });
   }
 }

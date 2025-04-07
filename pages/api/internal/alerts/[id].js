@@ -1,3 +1,5 @@
+// fixed 4/7/2025
+
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../../auth/[...nextauth]';
 import { db } from '@/lib/db';
@@ -28,17 +30,20 @@ export default async function handler(req, res) {
 
     // Validate alert type
     if (!['warning', 'info', 'violation'].includes(type)) {
-      console.log('Invalid alert type:', type);
+    //   console.log('Invalid alert type:', type);
       return res.status(400).json({ message: 'Invalid alert type' });
     }
 
     // Validate user exists
     const user = await db.user.findUnique({
       where: { id },
+      select: {
+        id: true,
+      },
     });
 
     if (!user) {
-      console.log('User not found:', id);
+    //   console.log('User not found:', id);
       return res.status(404).json({ message: 'User not found' });
     }
 
@@ -49,11 +54,19 @@ export default async function handler(req, res) {
         type: type,
         message: message || '',
         createdAt: new Date(),
+        updatedAt: new Date(),
         dismissed: false,
+      },
+      select: {
+        id: true,
+        type: true,
+        message: true,
+        createdAt: true,
+        dismissed: true,
       },
     });
 
-    console.log('Alert created successfully:', alert);
+   //  console.log('Alert created successfully:', alert);
     return res.status(200).json(alert);
   } catch (error) {
     console.error('Detailed error in alert creation:', {

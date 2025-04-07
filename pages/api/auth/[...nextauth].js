@@ -1,3 +1,5 @@
+// fixed 4/7/2025
+
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
 import GoogleProvider from 'next-auth/providers/google';
 import GitHubProvider from 'next-auth/providers/github';
@@ -52,6 +54,8 @@ export const authOptions = {
   adapter: customAdapter,
   session: {
     strategy: 'jwt',
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+    updateAge: 24 * 60 * 60, // 24 hours
   },
   pages: {
     newUser: '/onboarding',
@@ -129,7 +133,7 @@ export const authOptions = {
         try {
           const command = new SendEmailCommand(params);
           await sesClient.send(command);
-          console.log('Verification email sent successfully');
+          // console.log('Verification email sent successfully');
           return url;
         } catch (error) {
           console.error('SES error details:', {
@@ -159,10 +163,11 @@ export const authOptions = {
   ],
 
   callbacks: {
-
-    // handle the case where the user is not found in the database or deletes acc
-    // i was fighting before so maybe this fixes, it seemed to in testing
     async session({ token, session }) {
+      if (!token) {
+        return null;
+      }
+
       const user = await db.user.findUnique({
         where: { id: token.id }
       });
@@ -171,51 +176,42 @@ export const authOptions = {
         return null;
       }
 
-      if (token) {
-        session.user.id = token.id;
-        session.user.name = token.name;
-        session.user.email = token.email;
-        session.user.handle = token.handle;
-        session.user.isNewUser = token.isNewUser;
-      }
+      session.user = {
+        ...session.user,
+        id: token.id,
+        name: user.name,
+        email: user.email,
+        handle: user.handle,
+        isNewUser: token.isNewUser
+      };
+
       return session;
     },
 
     async jwt({ token, user, account, profile, isNewUser }) {
-      const dbUser = await db.user.findFirst({
+      if (user) {
+        // Initial sign in
+        token.id = user.id;
+        token.isNewUser = isNewUser;
+      }
+
+      // Return previous token if the user hasn't changed
+      const existingUser = await db.user.findFirst({
         where: {
           email: token.email,
         },
       });
 
-      if (!dbUser) {
-        if (user) {
-          token.id = user.id;
-          token.isNewUser = true;
-        }
+      if (!existingUser) {
         return token;
       }
 
-      if (!dbUser.handle) {
-        await db.user.update({
-          where: {
-            id: dbUser.id,
-          },
-          data: {
-            handle: nanoid(10),
-          },
-        });
-        token.isNewUser = true;
-      }
-
       return {
-        id: dbUser.id,
-        name: dbUser.name,
-        email: dbUser.email,
-        handle: dbUser.handle,
-        buttonStyle: dbUser.buttonStyle,
-        themePalette: dbUser.themePalette,
-        isNewUser: token.isNewUser,
+        ...token,
+        id: existingUser.id,
+        name: existingUser.name,
+        email: existingUser.email,
+        handle: existingUser.handle,
       };
     },
 

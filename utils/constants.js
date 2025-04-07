@@ -295,4 +295,4 @@ export const EARLY_SUPPORTER_HANDLES = [
 export const VERIFIED_HANDLES = ['ben', 'demo', 'diseasewhy'];
 
 // Admin emails that have access to internal tools
-export const ADMIN_EMAILS = ['bentrimmeryt@gmail.com'];
+export const ADMIN_EMAILS = ['jobs.btrimmer@gmail.com'];

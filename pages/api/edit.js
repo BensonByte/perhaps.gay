@@ -1,5 +1,8 @@
+// fixed 4/7/2025
+
 import { db } from '@/lib/db';
-import serverAuth from '@/lib/serverAuth';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/pages/api/auth/[...nextauth]';
 import {
   RESTRICTED_HANDLES,
   TRADEMARKED_HANDLES,
@@ -8,136 +11,216 @@ import {
 
 export default async function handler(req, res) {
   if (req.method !== 'PATCH' && req.method !== 'DELETE') {
-    return res.status(405).end();
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const { currentUser } = await serverAuth(req, res);
+ //   console.log('Starting edit request...');
+    const session = await getServerSession(req, res, authOptions);
+    
+    if (!session?.user?.id) {
+    //  console.log('No session or user ID found');
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
 
-    if (req.method === 'PATCH') {
-      const {
-        username,
-        bio,
-        image,
-        handle,
-        pronouns,
-        isAdultContent,
-        isCompany,
-        companyName,
-        isVerified,
-        isPro,
-        hasPurchasedPro,
-        isStaff,
-        isPartner,
-        isEarlySupporter,
-        linksLayout,
-        redirectUrl,
-      } = req.body;
+    const { id } = session.user;
+  //  console.log('User ID:', id);
+    
+    const { username, bio, image, pronouns, handle, redirectUrl, isAdultContent, isCompany, companyName, ...otherFields } = req.body;
+ //   console.log('Received fields:', { username, bio, hasImage: !!image, pronouns, handle, redirectUrl, isAdultContent, isCompany, companyName });
 
-      // Validate handle format if provided
-      if (handle) {
-        // Check handle format (alphanumeric and underscores only)
-        if (!/^[a-zA-Z0-9_]+$/.test(handle)) {
-          return res.status(400).json({
-            error: 'Handle can only contain letters, numbers, and underscores',
-            type: 'format',
-          });
-        }
+    // Handle DELETE request for account deletion
+    if (req.method === 'DELETE') {
+      await db.user.delete({
+        where: { id: id },
+      });
+      return res.status(200).end();
+    }
 
-        // Check handle length
-        if (handle.length < 3 || handle.length > 30) {
-          return res.status(400).json({
-            error: 'Handle must be between 3 and 30 characters',
-            type: 'length',
-          });
-        }
-
-        const lowerHandle = handle.toLowerCase();
-
-        // Check if handle is restricted (system reserved)
-        if (RESTRICTED_HANDLES.includes(lowerHandle)) {
-          return res.status(403).json({
-            error:
-              'This handle is reserved for system use and cannot be claimed.',
-            type: 'restricted',
-          });
-        }
-
-        // Check if handle is trademarked
-        if (TRADEMARKED_HANDLES.includes(lowerHandle)) {
-          return res.status(403).json({
-            error:
-              'This handle represents a trademark. If you are the trademark owner or authorized representative, please contact us to verify your identity and claim this handle.',
-            type: 'trademark',
-          });
-        }
-
-        // Check if handle is premium
-        if (PREMIUM_HANDLES.includes(lowerHandle)) {
-          return res.status(403).json({
-            error:
-              'This handle is reserved for verified political figures. If you are the person or their authorized representative, please contact us to verify your identity.',
-            type: 'premium',
-          });
-        }
-
-        // Check if handle is already taken by another user
-        const existingUser = await db.user.findFirst({
-          where: {
-            handle: {
-              equals: lowerHandle,
-              mode: 'insensitive',
-            },
-            id: {
-              not: currentUser.id,
-            },
-          },
-        });
-
-        if (existingUser) {
-          return res.status(400).json({
-            error: 'This handle is already taken',
-            type: 'taken',
+    // Build update data object
+    const updateData = {};
+    if (username !== undefined) updateData.name = username;
+    if (bio !== undefined) updateData.bio = bio;
+    if (pronouns !== undefined) updateData.pronouns = pronouns;
+    if (isAdultContent !== undefined) updateData.isAdultContent = isAdultContent;
+    if (isCompany !== undefined) updateData.isCompany = isCompany;
+    if (companyName !== undefined) updateData.companyName = companyName;
+    if (redirectUrl !== undefined) {
+      // Allow null to remove redirect URL
+      if (redirectUrl === null) {
+        updateData.redirectUrl = null;
+      } else {
+        // Validate URL format
+        try {
+          new URL(redirectUrl);
+          updateData.redirectUrl = redirectUrl;
+        } catch (error) {
+          return res.status(400).json({ 
+            error: 'Invalid redirect URL format' 
           });
         }
       }
-
-      const updateData = {
-        ...(username && { name: username }),
-        ...(bio && { bio }),
-        ...(image && { image }),
-        ...(handle && { handle: handle.toLowerCase() }),
-        ...(pronouns && { pronouns }),
-        ...(typeof isAdultContent !== 'undefined' && { isAdultContent }),
-        ...(typeof isCompany !== 'undefined' && { isCompany }),
-        ...(typeof companyName !== 'undefined' && { companyName }),
-        ...(typeof isVerified !== 'undefined' && { isVerified }),
-        ...(typeof isPro !== 'undefined' && { isPro }),
-        ...(typeof hasPurchasedPro !== 'undefined' && { hasPurchasedPro }),
-        ...(typeof isStaff !== 'undefined' && { isStaff }),
-        ...(typeof isPartner !== 'undefined' && { isPartner }),
-        ...(typeof isEarlySupporter !== 'undefined' && { isEarlySupporter }),
-        ...(typeof linksLayout !== 'undefined' && { linksLayout }),
-        ...(typeof redirectUrl !== 'undefined' && { redirectUrl }),
-      };
-
-      const updatedUser = await db.user.update({
-        where: { id: currentUser.id },
-        data: updateData,
-      });
-
-      return res.status(200).json(updatedUser);
     }
 
-    if (req.method === 'DELETE') {
-      await db.user.delete({
-        where: { id: currentUser.id },
+    // Handle image update
+    if (image !== undefined) {
+    //   console.log('Processing image update...');
+      // Allow empty string to remove image
+      if (image === '') {
+       //  console.log('Removing image');
+        updateData.image = '';
+      } else if (image.startsWith('data:image/')) {
+       //  console.log('Processing data URL image');
+        // Validate data URL format
+        const [header, base64Data] = image.split(',');
+        if (!header || !base64Data) {
+         //  console.log('Invalid image format: missing header or data');
+          return res.status(400).json({ 
+            error: 'Invalid image format: missing header or data' 
+          });
+        }
+
+        if (!header.match(/^data:image\/(jpeg|png|gif|webp);base64$/)) {
+          // console.log('Invalid image format: incorrect header format');
+          return res.status(400).json({ 
+            error: 'Invalid image format. Must be a data URL with jpeg, png, gif, or webp format.' 
+          });
+        }
+
+        try {
+          // Validate base64 data
+          const buffer = Buffer.from(base64Data, 'base64');
+          // Check if the image is too large (5MB)
+          if (buffer.length > 5 * 1024 * 1024) {
+            return res.status(400).json({ 
+              error: 'Image size too large. Maximum size is 5MB.' 
+            });
+          }
+          updateData.image = image;
+        //   console.log('Image validation successful');
+        } catch (error) {
+          console.error('Base64 validation error:', error);
+          return res.status(400).json({ error: 'Invalid base64 image data' });
+        }
+      } else if (image.startsWith('http')) {
+     //    console.log('Processing HTTP image URL');
+        updateData.image = image;
+      } else {
+      //   console.log('Invalid image format: not data URL or HTTP URL');
+        return res.status(400).json({ 
+          error: 'Invalid image format. Must be a data URL or HTTP URL.' 
+        });
+      }
+    }
+
+    // Handle special fields
+    if (handle !== undefined) {
+      // Validate handle format if provided
+      if (!/^[a-zA-Z0-9_]+$/.test(handle)) {
+        return res.status(400).json({
+          error: 'Handle can only contain letters, numbers, and underscores',
+          type: 'format',
+        });
+      }
+
+      // Check handle length
+      if (handle.length < 3 || handle.length > 30) {
+        return res.status(400).json({
+          error: 'Handle must be between 3 and 30 characters',
+          type: 'length',
+        });
+      }
+
+      const lowerHandle = handle.toLowerCase();
+
+      // Check if handle is restricted (system reserved)
+      if (RESTRICTED_HANDLES.includes(lowerHandle)) {
+        return res.status(403).json({
+          error:
+            'This handle is reserved for system use and cannot be claimed.',
+          type: 'restricted',
+        });
+      }
+
+      // Check if handle is trademarked
+      if (TRADEMARKED_HANDLES.includes(lowerHandle)) {
+        return res.status(403).json({
+          error:
+            'This handle represents a trademark. If you are the trademark owner or authorized representative, please contact us to verify your identity and claim this handle.',
+          type: 'trademark',
+        });
+      }
+
+      // Check if handle is premium
+      if (PREMIUM_HANDLES.includes(lowerHandle)) {
+        return res.status(403).json({
+          error:
+            'This handle is reserved for verified political figures. If you are the person or their authorized representative, please contact us to verify your identity.',
+          type: 'premium',
+        });
+      }
+
+      // Check if handle is already taken by another user
+      const existingUser = await db.user.findFirst({
+        where: {
+          handle: lowerHandle,
+          id: {
+            not: id,
+          },
+        },
       });
 
-      return res.status(200).end();
+      if (existingUser) {
+        return res.status(400).json({
+          error: 'This handle is already taken',
+          type: 'taken',
+        });
+      }
+
+      updateData.handle = lowerHandle;
     }
+
+   //  console.log('Updating user with data:', updateData);
+
+    // Update user
+    const updatedUser = await db.user.update({
+      where: { id },
+      data: updateData,
+      select: {
+        id: true,
+        name: true,
+        bio: true,
+        image: true,
+        pronouns: true,
+        handle: true,
+        themePalette: true,
+        redirectUrl: true,
+        isAdultContent: true,
+        isCompany: true,
+        companyName: true
+      }
+    });
+
+   //  console.log('User updated successfully');
+    return res.status(200).json(updatedUser);
   } catch (error) {
-    console.log(error);
-    return res.status(400).end();
+    console.error('Error in edit API:', {
+      message: error.message,
+      stack: error.stack,
+      code: error.code
+    });
+    
+    // Handle specific database errors
+    if (error.code === 'P2025') {
+      return res.status(404).json({ 
+        error: 'User not found',
+        details: 'The user record could not be found or has been deleted.'
+      });
+    }
+    
+    return res.status(500).json({ 
+      error: 'Failed to update user',
+      details: error.message
+    });
   }
 }

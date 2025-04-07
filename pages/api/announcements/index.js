@@ -1,3 +1,5 @@
+// fixed 4/7/2025
+
 import { db } from '@/lib/db';
 import serverAuth from '@/lib/serverAuth';
 
@@ -16,7 +18,14 @@ export default async function handler(req, res) {
           },
           orderBy: {
             createdAt: 'desc'
-          }
+          },
+          select: {
+            id: true,
+            content: true,
+            active: true,
+            createdAt: true,
+            updatedAt: true,
+          },
         });
 
         return res.status(200).json(announcements);
@@ -31,7 +40,14 @@ export default async function handler(req, res) {
             },
             orderBy: {
               createdAt: 'desc'
-            }
+            },
+            select: {
+              id: true,
+              content: true,
+              active: true,
+              createdAt: true,
+              updatedAt: true,
+            },
           });
 
           return res.status(200).json(announcements);
@@ -53,8 +69,18 @@ export default async function handler(req, res) {
       const announcement = await db.announcement.create({
         data: {
           content,
-          userId: currentUser.id
-        }
+          userId: currentUser.id,
+          active: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        select: {
+          id: true,
+          content: true,
+          active: true,
+          createdAt: true,
+          updatedAt: true,
+        },
       });
 
       return res.status(201).json(announcement);

@@ -12,13 +12,10 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Handle is required' });
     }
 
-    // First find the user with case-insensitive handle
+    // Find the user with case-insensitive handle using LOWER() function
     const user = await db.user.findFirst({
       where: {
-        handle: {
-          equals: handle,
-          mode: 'insensitive',
-        },
+        handle: handle.toLowerCase()
       },
     });
 
@@ -33,6 +30,7 @@ export default async function handler(req, res) {
         totalViews: {
           increment: 1,
         },
+        updatedAt: new Date(), // Update the timestamp
       },
       select: {
         totalViews: true,
@@ -42,6 +40,9 @@ export default async function handler(req, res) {
     return res.status(200).json({ totalViews: updatedUser.totalViews });
   } catch (error) {
     console.error('View increment error:', error);
-    return res.status(500).json({ error: 'Failed to increment view count' });
+    return res.status(500).json({ 
+      error: 'Failed to increment view count',
+      details: error.message
+    });
   }
 }

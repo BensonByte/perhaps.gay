@@ -206,6 +206,7 @@ export default function EditUser() {
       const response = await axios.get(`/api/internal/users/${id}`);
       setUserData(response.data);
     } catch (error) {
+      console.error('Remove links error:', error);
       toast.error('Failed to remove links');
     }
   };
@@ -216,12 +217,13 @@ export default function EditUser() {
     }
 
     try {
-      await axios.post(`/api/internal/moderate/${userData.id}/delete-shout`);
+      await axios.post(`/api/internal/moderate/${userData.id}/shout`);
       toast.success('Shout deleted successfully');
       // Refresh user data
       const response = await axios.get(`/api/internal/users/${id}`);
       setUserData(response.data);
     } catch (error) {
+      console.error('Delete shout error:', error);
       toast.error('Failed to delete shout');
     }
   };

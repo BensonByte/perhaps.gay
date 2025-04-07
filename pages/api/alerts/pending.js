@@ -1,3 +1,5 @@
+// fixed 4/7/2025
+
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]';
 import { db } from '@/lib/db';
@@ -22,6 +24,13 @@ export default async function handler(req, res) {
       },
       orderBy: {
         createdAt: 'desc',
+      },
+      select: {
+        id: true,
+        type: true,
+        message: true,
+        createdAt: true,
+        dismissed: true,
       },
     });
 

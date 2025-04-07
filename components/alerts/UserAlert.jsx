@@ -5,6 +5,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import closeSVG from '@/public/close_button.svg';
+import { toast } from 'react-hot-toast';
 
 export default function UserAlert() {
   const { data: session } = useSession();
@@ -37,7 +38,10 @@ export default function UserAlert() {
     if (!alerts[currentAlertIndex]) return;
 
     try {
-      await axios.post(`/api/alerts/${alerts[currentAlertIndex].id}/dismiss`);
+      const alertId = alerts[currentAlertIndex].id;
+   //   console.log('Dismissing alert:', alertId);
+
+      await axios.post(`/api/alerts/${alertId}/dismiss`);
       
       // Move to next alert or close modal if no more alerts
       if (currentAlertIndex < alerts.length - 1) {
@@ -45,9 +49,11 @@ export default function UserAlert() {
       } else {
         setIsOpen(false);
         setAlerts([]);
+        setCurrentAlertIndex(0);
       }
     } catch (error) {
       console.error('Failed to dismiss alert:', error);
+      toast.error('Failed to dismiss alert');
     }
   };
 

@@ -1,5 +1,7 @@
+// fixed 4/7/2025
+
 import { getToken } from 'next-auth/jwt';
-import prisma from '@/lib/prisma';
+import { db } from '@/lib/db';
 import { ADMIN_EMAILS } from '@/utils/constants';
 
 export default async function handler(req, res) {
@@ -17,7 +19,7 @@ export default async function handler(req, res) {
     const { id } = req.query;
 
     // Get user's links
-    const links = await prisma.link.findMany({
+    const links = await db.link.findMany({
       where: { userId: id },
       orderBy: { order: 'asc' },
       select: {
@@ -30,6 +32,7 @@ export default async function handler(req, res) {
         isSocial: true,
         isFeatured: true,
         createdAt: true,
+        updatedAt: true,
       },
     });
 

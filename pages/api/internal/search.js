@@ -1,3 +1,5 @@
+// fixed 4/7/2025
+
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]';
 import { db } from '@/lib/db';
@@ -25,54 +27,31 @@ export default async function handler(req, res) {
     // Convert handle to lowercase for case-insensitive lookup
     const lowerHandle = handle.toLowerCase();
 
-    console.log('Searching for handle:', lowerHandle);
+    // console.log('Searching for handle:', lowerHandle);
 
     const user = await db.user.findFirst({
       where: {
-        handle: {
-          equals: lowerHandle,
-          mode: 'insensitive',
-        },
+        handle: lowerHandle,
       },
     });
 
     if (!user) {
-      console.log('No user found for handle:', lowerHandle);
+    //   console.log('No user found for handle:', lowerHandle);
       return res.status(404).json({ message: 'User not found' });
     }
 
-    console.log('Found user:', user.id);
+    // Parse JSON fields
+    if (user.themePalette) {
+      try {
+        user.themePalette = JSON.parse(user.themePalette);
+      } catch (e) {
+        console.error('Error parsing themePalette:', e);
+        user.themePalette = null;
+      }
+    }
 
-    // Add hasLifetimeAccess to the response
-    const response = {
-      id: user.id,
-      name: user.name,
-      username: user.username,
-      bio: user.bio,
-      email: user.email,
-      pronouns: user.pronouns,
-      image: user.image,
-      handle: user.handle,
-      isAdultContent: user.isAdultContent,
-      isVerified: user.isVerified,
-      isPro: user.isPro,
-      isCompany: user.isCompany,
-      companyName: user.companyName,
-      isStaff: user.isStaff,
-      isPartner: user.isPartner,
-      isEarlySupporter: user.isEarlySupporter,
-      isSuspended: user.isSuspended,
-      themePalette: user.themePalette,
-      buttonStyle: user.buttonStyle,
-      linksLocation: user.linksLocation,
-      totalViews: user.totalViews,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-      contactInfo: user.contactInfo,
-      hasLifetimeAccess: user.hasPurchasedPro || false, // Using hasPurchasedPro instead of subscription
-    };
-
-    return res.status(200).json(response);
+    // console.log('Found user:', user.id);
+    return res.status(200).json(user);
   } catch (error) {
     console.error('Detailed error in search API:', {
       error: error.message,

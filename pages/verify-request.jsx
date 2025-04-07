@@ -20,7 +20,7 @@ export default function VerifyRequest() {
       const params = new URLSearchParams(window.location.search);
       const codeFromParams = params.get('code');
       if (codeFromParams) {
-        console.log('Setting code from params:', codeFromParams);
+       //  console.log('Setting code from params:', codeFromParams);
         setExpectedCode(codeFromParams);
       }
     }
@@ -81,8 +81,8 @@ export default function VerifyRequest() {
 
   // Handle verification
   const handleVerify = async (fullCode = code.join('')) => {
-    console.log('Verifying code:', fullCode);
-    console.log('Expected code:', expectedCode);
+    // console.log('Verifying code:', fullCode);
+   //  console.log('Expected code:', expectedCode);
     
     if (fullCode.length !== 6) {
       setError('Please enter all 6 digits');
@@ -94,7 +94,7 @@ export default function VerifyRequest() {
     const email = router.query.email;
     
     if (fullCode === expectedCode) {
-      console.log('Code matched! Redirecting to:', callbackUrl);
+     //  console.log('Code matched! Redirecting to:', callbackUrl);
       try {
         // Verify the token with the API
         const response = await fetch('/api/auth/verify-code', {
@@ -119,9 +119,9 @@ export default function VerifyRequest() {
         setError(error.message || 'Error during verification. Please try again.');
       }
     } else {
-      console.log('Code mismatch!');
-      console.log('Entered:', fullCode);
-      console.log('Expected:', expectedCode);
+     //  console.log('Code mismatch!');
+     //  console.log('Entered:', fullCode);
+     //  console.log('Expected:', expectedCode);
       setError('Invalid verification code. Please check your email for the latest code.');
       // Clear the inputs for retry
       setCode(['', '', '', '', '', '']);

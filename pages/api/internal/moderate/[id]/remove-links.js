@@ -4,46 +4,38 @@ import { db } from '@/lib/db';
 import { ADMIN_EMAILS } from '@/utils/constants';
 
 export default async function handler(req, res) {
-  const session = await getServerSession(req, res, authOptions);
-
-  // Check if user is authenticated and is an admin
-  if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
-    return res.status(403).json({ error: 'Unauthorized' });
-  }
-
   if (req.method !== 'POST') {
-    return res.status(405).end();
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const { id } = req.query;
-
-    // Get current user
-    const user = await db.user.findUnique({
-      where: { id },
-    });
-
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+    // Verify admin session
+    const session = await getServerSession(req, res, authOptions);
+    if (!session?.user?.email || !ADMIN_EMAILS.includes(session.user.email)) {
+      return res.status(403).json({ error: 'Not authorized' });
     }
 
-    // Remove links from bio using regex
-    const bioWithoutLinks = user.bio.replace(
-      /https?:\/\/[^\s]+/g,
-      '[link removed]'
-    );
+    const { id } = req.query;
 
-    // Update user
-    const updatedUser = await db.user.update({
-      where: { id },
-      data: {
-        bio: bioWithoutLinks,
-      },
+    // Delete all links and clear bio in a transaction
+    const updatedUser = await db.$transaction(async (tx) => {
+      // Delete all links for the user
+      await tx.link.deleteMany({
+        where: { userId: id }
+      });
+
+      // Clear the user's bio
+      return tx.user.update({
+        where: { id },
+        data: {
+          bio: '',  // Clear bio to remove links
+        },
+      });
     });
 
     return res.status(200).json(updatedUser);
   } catch (error) {
-    console.error('Error removing links:', error);
-    return res.status(500).json({ message: 'Internal server error' });
+    console.error('Remove links error:', error);
+    return res.status(500).json({ error: 'Failed to remove links' });
   }
 }

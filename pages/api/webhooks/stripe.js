@@ -50,12 +50,12 @@ export default async function handler(req, res) {
     switch (event.type) {
       case 'checkout.session.completed':
         const session = event.data.object;
-        console.log('Payment successful:', session);
+         console.log('Payment successful:', session);
         await handlePaymentSuccess(session);
         break;
       
       default:
-        console.log(`Unhandled event type: ${event.type}`);
+         console.log(`Unhandled event type: ${event.type}`);
     }
 
     return res.status(200).json({ received: true });

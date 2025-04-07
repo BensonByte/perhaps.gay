@@ -1,3 +1,5 @@
+// fixed 4/7/2025
+
 import { db } from '@/lib/db';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../../auth/[...nextauth]';
@@ -24,7 +26,16 @@ export default async function handler(req, res) {
     // Find the shout
     const shout = await db.shout.findUnique({
       where: { id },
-      include: { user: true },
+      select: {
+        id: true,
+        userId: true,
+        user: {
+          select: {
+            id: true,
+            handle: true,
+          },
+        },
+      },
     });
 
     if (!shout) {
@@ -43,6 +54,8 @@ export default async function handler(req, res) {
         reporterId: session.user.id,
         reason: reason,
         status: 'PENDING',
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
     });
 

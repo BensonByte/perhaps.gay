@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import * as Dialog from '@radix-ui/react-dialog';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import closeSVG from '@/public/close_button.svg';
 import { Upload } from 'lucide-react';
@@ -9,36 +9,73 @@ import { useQueryClient } from '@tanstack/react-query';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
+import { processImage } from '@/utils/image-processing';
 
 const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
-  const [base64, setBase64] = useState(value);
+  const [base64, setBase64] = useState(value || '');
   const { data: currentUser } = useCurrentUser();
-  const [disableUpload, setDisableUpload] = useState(true);
+  const [disableUpload, setDisableUpload] = useState(!value);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const queryClient = useQueryClient();
+
+  // Update base64 when value prop changes
+  useEffect(() => {
+    setBase64(value || '');
+    setDisableUpload(!value);
+  }, [value]);
 
   const handleChange = useCallback(
-    (base64) => {
-      onChange(base64);
-      setDisableUpload(false);
+    async (base64) => {
+      try {
+        setIsProcessing(true);
+        // Process and compress the image
+        const processedImage = await processImage(base64);
+        
+        if (typeof onChange === 'function') {
+          onChange(processedImage);
+        }
+        setBase64(processedImage);
+        setDisableUpload(false);
+      } catch (error) {
+        console.error('Error processing image:', error);
+        toast.error('Failed to process image');
+      } finally {
+        setIsProcessing(false);
+      }
     },
     [onChange]
   );
 
-  const queryClient = useQueryClient();
-
   const handleDrop = useCallback(
     (files) => {
       const file = files[0];
-      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (!file) {
+        toast.error('No file selected');
+        return;
+      }
 
+      if (!file.type.startsWith('image/')) {
+        toast.error('Please upload an image file');
+        return;
+      }
+
+      const maxSize = 10 * 1024 * 1024; // 10MB initial limit before processing
       if (file.size > maxSize) {
-        toast.error('Max file size exceeded. Please upload a file under 5MB.');
+        toast.error('File size too large. Please select an image under 10MB.');
         return;
       }
 
       const reader = new FileReader();
       reader.onload = (event) => {
-        setBase64(event.target.result);
-        handleChange(event.target.result);
+        const result = event.target.result;
+        if (typeof result === 'string') {
+          handleChange(result);
+        } else {
+          toast.error('Failed to read image file');
+        }
+      };
+      reader.onerror = () => {
+        toast.error('Failed to read image file');
       };
       reader.readAsDataURL(file);
     },
@@ -51,27 +88,39 @@ const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
     accept: {
       'image/jpeg': [],
       'image/png': [],
+      'image/gif': [],
+      'image/webp': []
     },
   });
 
   const handleUploadPfp = async (e) => {
     e.preventDefault();
-    if (!disableUpload) {
-      try {
-        const response = await submit();
-        if (response?.status === 200) {
-          queryClient.invalidateQueries(['users', currentUser?.handle]);
-          toast.success('Profile picture updated successfully');
-          setBase64('');
-          setDisableUpload(true);
-          setIsOpen(false);
-        }
-      } catch (error) {
-        console.error('Upload error:', error);
-        toast.error('Failed to update profile picture');
-      }
-    } else {
-      toast.error('No file selected: Pick an image first');
+    if (!base64) {
+      toast.error('No image selected');
+      return;
+    }
+
+    if (isProcessing) {
+      toast.error('Please wait while the image is being processed');
+      return;
+    }
+
+    try {
+      await submit();
+      // Reset state and close modal
+      setBase64('');
+      setDisableUpload(true);
+      // Force close the modal
+      setIsOpen(false);
+      // Update queries and show success message after modal is closed
+      setTimeout(() => {
+        queryClient.invalidateQueries(['users', currentUser?.handle]);
+        queryClient.invalidateQueries(['currentUser']);
+        toast.success('Profile picture updated successfully');
+      }, 100);
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error(error.response?.data?.error || 'Failed to update profile picture');
     }
   };
 
@@ -160,7 +209,7 @@ const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
                                 Choose files or drag and drop
                               </h3>
                               <p className="text-gray-500 text-sm">
-                                (Max file size 5MB)
+                                (Max file size 10MB)
                               </p>
                             </div>
                             <Upload size={40} className="text-gray-400" />

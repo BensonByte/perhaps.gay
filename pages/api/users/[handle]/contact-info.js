@@ -15,28 +15,29 @@ export default async function handler(req, res) {
     // First find the user by handle
     const user = await db.user.findFirst({
       where: {
-        handle: {
-          equals: handle.toLowerCase(),
-          mode: 'insensitive'
-        }
+        handle: handle.toLowerCase(),
       },
       select: {
-        id: true
-      }
+        id: true,
+        contactInfo: {
+          select: {
+            id: true,
+            email: true,
+            phone: true,
+            location: true,
+            website: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+      },
     });
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Then get their contact info
-    const contactInfo = await db.contactInfo.findUnique({
-      where: {
-        userId: user.id
-      }
-    });
-
-    return res.status(200).json(contactInfo || {});
+    return res.status(200).json(user.contactInfo || {});
   } catch (error) {
     console.error('Contact Info API Error:', error);
     return res.status(500).json({ error: 'Internal server error' });

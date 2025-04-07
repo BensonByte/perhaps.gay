@@ -1,3 +1,5 @@
+// fixed 4/7/2025
+
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../../auth/[...nextauth]';
 import { db } from '@/lib/db';
@@ -22,6 +24,10 @@ export default async function handler(req, res) {
         id,
         userId: session.user.id,
       },
+      select: {
+        id: true,
+        userId: true,
+      },
     });
 
     if (!alert) {
@@ -31,7 +37,9 @@ export default async function handler(req, res) {
     // Mark the alert as dismissed
     await db.userAlert.update({
       where: { id },
-      data: { dismissed: true },
+      data: { 
+        dismissed: true
+      },
     });
 
     return res.status(200).json({ message: 'Alert dismissed' });

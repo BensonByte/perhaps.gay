@@ -227,6 +227,46 @@ const ProfilePage = () => {
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Gochi+Hand&display=swap" rel="stylesheet" />
       </Head>
 
+      {/* Redirect Warning Dialog */}
+      <AlertDialog.Root open={showRedirectWarning} onOpenChange={setShowRedirectWarning}>
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50" />
+          <AlertDialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl p-6 w-[90vw] max-w-[500px] shadow-xl z-50">
+            <AlertDialog.Title className="text-xl font-semibold text-gray-900 mb-2">
+              External Redirect
+            </AlertDialog.Title>
+            <AlertDialog.Description className="text-gray-600 mb-6">
+              You are about to be redirected to:
+              <div className="mt-2 p-3 bg-gray-50 rounded-lg break-all">
+                <span className="font-medium text-gray-900">{user.redirectUrl}</span>
+              </div>
+              <div className="mt-4 flex items-start gap-2 text-sm text-amber-700 bg-amber-50 p-3 rounded-lg">
+                <AlertTriangle className="w-5 h-5 mt-0.5 flex-shrink-0" />
+                <p>Please note that you are leaving Trackly. We are not responsible for external websites.</p>
+              </div>
+            </AlertDialog.Description>
+            <div className="flex gap-3 justify-end">
+              <AlertDialog.Cancel asChild>
+                <button
+                  onClick={handleRedirectCancel}
+                  className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
+                >
+                  Cancel
+                </button>
+              </AlertDialog.Cancel>
+              <AlertDialog.Action asChild>
+                <button
+                  onClick={handleRedirectConfirm}
+                  className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                >
+                  Continue to Site
+                </button>
+              </AlertDialog.Action>
+            </div>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
+
       {/* YouTube Player */}
       {user.musicUrl && (
         <>

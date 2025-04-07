@@ -1,27 +1,13 @@
+// fixed 4/7/2025
 import { db } from '@/lib/db';
 import serverAuth from '@/lib/serverAuth';
-import { ObjectId } from 'mongodb';
-
-const isValidObjectId = (id) => {
-  try {
-    return ObjectId.isValid(id) && new ObjectId(id).toString() === id;
-  } catch (e) {
-    return false;
-  }
-};
 
 export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
-      // Check if userId is provided in query params (for public profile viewing)
       const { userId } = req.query;
 
       if (userId) {
-        // Validate userId is a valid ObjectId
-        if (!isValidObjectId(userId)) {
-          return res.status(400).json({ error: 'Invalid user ID format' });
-        }
-
         // Public request - get shouts for a specific user
         const shouts = await db.shout.findMany({
           where: {
@@ -53,48 +39,44 @@ export default async function handler(req, res) {
             hasLiked: shout.likedBy.length > 0,
           }))
         );
-      } else {
-        // Private request - get current user's shouts
-        try {
-          const { currentUser } = await serverAuth(req, res);
+      }
 
-          if (!isValidObjectId(currentUser.id)) {
-            return res.status(400).json({ error: 'Invalid user ID format' });
-          }
+      // Private request - get current user's shouts
+      try {
+        const { currentUser } = await serverAuth(req, res);
 
-          const shouts = await db.shout.findMany({
-            where: {
-              userId: currentUser.id,
-            },
-            orderBy: {
-              createdAt: 'desc',
-            },
-            include: {
-              user: {
-                select: {
-                  id: true,
-                  name: true,
-                  image: true,
-                  handle: true,
-                },
-              },
-              likedBy: {
-                where: {
-                  userId: currentUser.id,
-                },
+        const shouts = await db.shout.findMany({
+          where: {
+            userId: currentUser.id,
+          },
+          orderBy: {
+            createdAt: 'desc',
+          },
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                handle: true,
               },
             },
-          });
+            likedBy: {
+              where: {
+                userId: currentUser.id,
+              },
+            },
+          },
+        });
 
-          return res.status(200).json(
-            shouts.map((shout) => ({
-              ...shout,
-              hasLiked: shout.likedBy.length > 0,
-            }))
-          );
-        } catch (authError) {
-          return res.status(401).json({ error: 'Unauthorized' });
-        }
+        return res.status(200).json(
+          shouts.map((shout) => ({
+            ...shout,
+            hasLiked: shout.likedBy.length > 0,
+          }))
+        );
+      } catch (authError) {
+        return res.status(401).json({ error: 'Unauthorized' });
       }
     }
 
@@ -105,10 +87,6 @@ export default async function handler(req, res) {
 
       if (!content || typeof content !== 'string') {
         return res.status(400).json({ error: 'Invalid content' });
-      }
-
-      if (!isValidObjectId(currentUser.id)) {
-        return res.status(400).json({ error: 'Invalid user ID format' });
       }
 
       // Check if a shout with the same content already exists
@@ -155,7 +133,7 @@ export default async function handler(req, res) {
       const { currentUser } = await serverAuth(req, res);
       const { id } = req.query;
 
-      if (!id || !isValidObjectId(id)) {
+      if (!id) {
         return res.status(400).json({ error: 'Invalid shout ID' });
       }
 
