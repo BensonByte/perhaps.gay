@@ -83,23 +83,17 @@ const ProfilePage = () => {
   const [playerLoaded, setPlayerLoaded] = useState(false);
   const [domain, setDomain] = useState('');
   const [isMobile, setIsMobile] = useState(false);
+  const [player, setPlayer] = useState(null);
   const playerRef = useRef(null);
+  const playerReadyRef = useRef(false);
   const { data: session } = useSession();
   const [viewRecorded, setViewRecorded] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    // Get the current domain
-    setDomain(window.location.host);
-    // Check if user is on mobile
-    setIsMobile(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
-  }, []);
 
   const { data: user, isLoading: isLoadingUser } = useQuery(
     ['user', handle],
     async () => {
       const response = await axios.get(`/api/users/${handle}`);
-      
+
       // Handle special redirects
       if (response.data.isSpecialRedirect && response.data.redirectUrl) {
         router.push(response.data.redirectUrl);
@@ -127,6 +121,115 @@ const ProfilePage = () => {
       refetchOnWindowFocus: false,
     }
   );
+
+  useEffect(() => {
+    setMounted(true);
+    // Get the current domain
+    setDomain(window.location.host);
+    // Check if user is on mobile
+    setIsMobile(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
+  }, []);
+
+  // Separate effect for YouTube player initialization
+  useEffect(() => {
+    if (!user?.musicUrl) return;
+
+    let playerInstance = null;
+
+    // Load YouTube API
+    const loadYouTubeAPI = () => {
+      return new Promise((resolve) => {
+        if (window.YT && window.YT.Player) {
+          resolve();
+          return;
+        }
+
+        window.onYouTubeIframeAPIReady = () => {
+          resolve();
+        };
+
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        const firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+      });
+    };
+
+    const initializePlayer = async () => {
+      try {
+        await loadYouTubeAPI();
+
+        const videoId = user.musicUrl.split('v=')[1]?.split('&')[0];
+        if (!videoId) return;
+
+        // Destroy existing player if any
+        if (player) {
+          player.destroy();
+        }
+
+        playerInstance = new window.YT.Player('youtube-player', {
+          width: '1',
+          height: '1',
+          videoId: videoId,
+          playerVars: {
+            autoplay: 1,
+            controls: 0,
+            disablekb: 1,
+            enablejsapi: 1,
+            loop: 1,
+            modestbranding: 1,
+            playsinline: 1,
+            rel: 0,
+            mute: 1,
+            playlist: videoId,
+            origin: window.location.origin,
+          },
+          events: {
+            onReady: (event) => {
+              playerReadyRef.current = true;
+              setPlayerReady(true);
+              setPlayer(event.target);
+              event.target.setVolume(volume);
+              // Ensure initial mute state is set
+              if (isMuted) {
+                event.target.mute();
+              }
+            },
+            onStateChange: (event) => {
+              // -1 (unstarted), 0 (ended), 1 (playing), 2 (paused), 3 (buffering), 5 (video cued)
+              if (event.data === 1) {
+                setPlayerLoaded(true);
+              }
+            },
+            onError: (error) => {
+              console.error('YouTube player error:', error);
+              playerReadyRef.current = false;
+              setPlayerReady(false);
+            },
+          },
+        });
+      } catch (error) {
+        console.error('Failed to initialize YouTube player:', error);
+        playerReadyRef.current = false;
+        setPlayerReady(false);
+      }
+    };
+
+    initializePlayer();
+
+    return () => {
+      playerReadyRef.current = false;
+      if (playerInstance) {
+        playerInstance.destroy();
+      }
+      if (player) {
+        player.destroy();
+      }
+      setPlayer(null);
+      setPlayerReady(false);
+      setPlayerLoaded(false);
+    };
+  }, [user?.musicUrl]);
 
   // Use the data from the consolidated request
   const links = user?.links || [];
@@ -163,48 +266,46 @@ const ProfilePage = () => {
   // Function to handle volume change
   const handleVolumeChange = (newVolume) => {
     setVolume(newVolume);
-    // If volume is 0, mute the player, otherwise unmute
-    setIsMuted(newVolume === 0);
-    // Update YouTube player volume
-    if (playerRef.current?.contentWindow) {
-      playerRef.current.contentWindow.postMessage(
-        JSON.stringify({
-          event: 'command',
-          func: 'setVolume',
-          args: [newVolume],
-        }),
-        '*'
-      );
+    try {
+      if (player && playerReadyRef.current) {
+        player.setVolume(newVolume);
+        if (newVolume === 0) {
+          player.mute();
+          setIsMuted(true);
+        } else if (isMuted) {
+          player.unMute();
+          setIsMuted(false);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to change volume:', error);
     }
   };
 
   // Function to handle mute toggle
   const handleMuteToggle = () => {
-    const newMutedState = !isMuted;
-    setIsMuted(newMutedState);
-
-    // Load the player if it's not loaded yet and user is unmuting
-    if (!playerLoaded && !newMutedState) {
-      setPlayerLoaded(true);
-    }
-
-    // If player is already loaded, communicate with it
-    if (playerLoaded && playerRef.current?.contentWindow) {
-      // For mobile devices, we need to handle playback differently
-      if (isMobile && !newMutedState) {
-        // Force a reload of the iframe to trigger playback
-        const currentSrc = playerRef.current.src;
-        playerRef.current.src = currentSrc;
+    try {
+      if (!player || !playerReadyRef.current) {
+        console.log('Player not ready yet');
+        return;
       }
-      
-      playerRef.current.contentWindow.postMessage(
-        JSON.stringify({
-          event: 'command',
-          func: newMutedState ? 'mute' : 'unMute',
-          args: [],
-        }),
-        '*'
-      );
+
+      const newMutedState = !isMuted;
+      setIsMuted(newMutedState);
+
+      if (newMutedState) {
+        player.mute();
+      } else {
+        player.unMute();
+        player.playVideo();
+        player.setVolume(volume);
+      }
+
+      if (!playerLoaded) {
+        setPlayerLoaded(true);
+      }
+    } catch (error) {
+      console.error('Failed to toggle mute:', error);
     }
   };
 
@@ -290,9 +391,11 @@ const ProfilePage = () => {
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Gochi+Hand&family=Lato:wght@400;700&family=Raleway:wght@400;500;700&family=Oswald:wght@400;500;700&family=Nunito:wght@400;500;700&family=Merriweather:wght@400;700&family=Ubuntu:wght@400;500;700&family=Quicksand:wght@400;500;700&family=Josefin+Sans:wght@400;500;700&family=Pacifico&family=Dancing+Script:wght@400;700&family=Comfortaa:wght@400;700&family=Righteous&display=swap"
           rel="stylesheet"
         />
-        
+
         {/* Custom scrollbar styles based on user theme */}
-        <style dangerouslySetInnerHTML={{ __html: `
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
           /* Custom scrollbar for the profile page */
           body::-webkit-scrollbar {
             width: 10px;
@@ -318,7 +421,9 @@ const ProfilePage = () => {
             scrollbar-width: thin;
             scrollbar-color: ${theme.palette[0]}90 ${theme.palette[1]}80;
           }
-        `}} />
+        `,
+          }}
+        />
       </Head>
 
       {/* Redirect Warning Dialog */}
@@ -451,64 +556,19 @@ const ProfilePage = () => {
             }
           `}</style>
 
-          {/* Only load iframe when unmuted */}
-          {playerLoaded && (
-            <div
-              className="fixed opacity-0 pointer-events-none"
-              style={{ zIndex: -1 }}
-            >
-              <iframe
-                ref={playerRef}
-                width="1"
-                height="1"
-                src={`${user.musicUrl.replace(
-                  'watch?v=',
-                  'embed/'
-                )}?autoplay=1&controls=0&mute=${
-                  isMuted ? 1 : 0
-                }&enablejsapi=1&loop=1&playsinline=1&playlist=${
-                  user.musicUrl.split('v=')[1].split('&')[0]
-                }&origin=${encodeURIComponent(window.location.origin)}`}
-                allow="autoplay; encrypted-media"
-                title="Background Music"
-                onLoad={() => {
-                  setPlayerReady(true);
-                  // Initialize volume after player is ready
-                  if (playerRef.current?.contentWindow) {
-                    // For mobile, we need to handle volume differently
-                    if (!isMobile) {
-                      playerRef.current.contentWindow.postMessage(
-                        JSON.stringify({
-                          event: 'command',
-                          func: 'setVolume',
-                          args: [volume],
-                        }),
-                        '*'
-                      );
-                    }
-                    // Ensure it's unmuted if needed
-                    if (!isMuted) {
-                      playerRef.current.contentWindow.postMessage(
-                        JSON.stringify({
-                          event: 'command',
-                          func: 'unMute',
-                          args: [],
-                        }),
-                        '*'
-                      );
-                    }
-                  }
-                }}
-              />
-            </div>
-          )}
+          {/* YouTube Player Container */}
+          <div
+            id="youtube-player"
+            className="fixed opacity-0 pointer-events-none"
+            style={{ zIndex: -1 }}
+          ></div>
 
           {/* Music Control Button with Volume Slider */}
           <div className="fixed bottom-4 right-4 z-50">
             {/* Volume Slider */}
             <div
               className={`absolute bottom-0 right-0 pb-14 transition-all duration-300 ease-in-out transform ${
-                showVolumeSlider && playerLoaded
+                showVolumeSlider && playerLoaded && playerReady
                   ? 'opacity-100 translate-y-0'
                   : 'opacity-0 translate-y-4 pointer-events-none'
               }`}
@@ -536,13 +596,16 @@ const ProfilePage = () => {
                   e.target.tagName === 'svg' ||
                   e.target.tagName === 'path'
                 ) {
-                  if (playerLoaded) {
+                  if (playerReady) {
                     setShowVolumeSlider(!showVolumeSlider);
                   }
                 }
                 handleMuteToggle();
               }}
-              className="bg-black/80 text-white p-3 rounded-full shadow-lg hover:bg-black/90 transition-all duration-200 backdrop-blur-sm"
+              className={`bg-black/80 text-white p-3 rounded-full shadow-lg hover:bg-black/90 transition-all duration-200 backdrop-blur-sm ${
+                !playerReady ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
+              disabled={!playerReady}
               aria-label={isMuted ? 'Unmute music' : 'Mute music'}
             >
               {isMuted ? (
