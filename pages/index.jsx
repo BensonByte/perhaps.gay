@@ -545,8 +545,8 @@ const Home = () => {
                       </Link>
                     </li>
                     <li>
-                      <Link href="/templates" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
-                        Templates
+                      <Link href="/admin" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
+                        Dashboard
                         <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">→</span>
                       </Link>
                     </li>
