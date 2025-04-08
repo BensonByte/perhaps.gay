@@ -136,6 +136,7 @@ const ProfilePage = () => {
 
     let playerInstance = null;
 
+    // Load YouTube API
     const loadYouTubeAPI = () => {
       return new Promise((resolve) => {
         if (window.YT && window.YT.Player) {
@@ -161,17 +162,17 @@ const ProfilePage = () => {
         const videoId = user.musicUrl.split('v=')[1]?.split('&')[0];
         if (!videoId) return;
 
+        // Destroy existing player if any
         if (player) {
           player.destroy();
         }
 
-        // Different configuration for mobile
-        const playerConfig = {
+        playerInstance = new window.YT.Player('youtube-player', {
           width: '1',
           height: '1',
           videoId: videoId,
           playerVars: {
-            autoplay: isMobile ? 0 : 1, // Don't autoplay on mobile
+            autoplay: 1,
             controls: 0,
             disablekb: 1,
             enablejsapi: 1,
@@ -189,26 +190,15 @@ const ProfilePage = () => {
               setPlayerReady(true);
               setPlayer(event.target);
               event.target.setVolume(volume);
-
-              // On mobile, we don't auto-start
-              if (!isMobile) {
-                event.target.playVideo();
+              // Ensure initial mute state is set
+              if (isMuted) {
+                event.target.mute();
               }
             },
             onStateChange: (event) => {
-              // Handle mobile playback states
-              if (event.data === window.YT.PlayerState.PLAYING) {
+              // -1 (unstarted), 0 (ended), 1 (playing), 2 (paused), 3 (buffering), 5 (video cued)
+              if (event.data === 1) {
                 setPlayerLoaded(true);
-              } else if (
-                event.data === window.YT.PlayerState.PAUSED ||
-                event.data === window.YT.PlayerState.ENDED
-              ) {
-                // On mobile, if playback stops, try to resume if not muted
-                if (isMobile && !isMuted && playerReadyRef.current) {
-                  setTimeout(() => {
-                    event.target.playVideo();
-                  }, 1000);
-                }
               }
             },
             onError: (error) => {
@@ -217,9 +207,7 @@ const ProfilePage = () => {
               setPlayerReady(false);
             },
           },
-        };
-
-        playerInstance = new window.YT.Player('youtube-player', playerConfig);
+        });
       } catch (error) {
         console.error('Failed to initialize YouTube player:', error);
         playerReadyRef.current = false;
@@ -241,7 +229,7 @@ const ProfilePage = () => {
       setPlayerReady(false);
       setPlayerLoaded(false);
     };
-  }, [user?.musicUrl, isMobile]); // Add isMobile to dependencies
+  }, [user?.musicUrl]);
 
   // Use the data from the consolidated request
   const links = user?.links || [];
@@ -307,21 +295,10 @@ const ProfilePage = () => {
 
       if (newMutedState) {
         player.mute();
-        if (isMobile) {
-          player.pauseVideo();
-        }
       } else {
         player.unMute();
         player.playVideo();
         player.setVolume(volume);
-
-        // For mobile, we need to explicitly start playback
-        if (isMobile) {
-          // Small delay to ensure unmute happens first
-          setTimeout(() => {
-            player.playVideo();
-          }, 100);
-        }
       }
 
       if (!playerLoaded) {
