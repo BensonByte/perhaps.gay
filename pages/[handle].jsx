@@ -280,6 +280,35 @@ const ProfilePage = () => {
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Gochi+Hand&family=Lato:wght@400;700&family=Raleway:wght@400;500;700&family=Oswald:wght@400;500;700&family=Nunito:wght@400;500;700&family=Merriweather:wght@400;700&family=Ubuntu:wght@400;500;700&family=Quicksand:wght@400;500;700&family=Josefin+Sans:wght@400;500;700&family=Pacifico&family=Dancing+Script:wght@400;700&family=Comfortaa:wght@400;700&family=Righteous&display=swap"
           rel="stylesheet"
         />
+        
+        {/* Custom scrollbar styles based on user theme */}
+        <style dangerouslySetInnerHTML={{ __html: `
+          /* Custom scrollbar for the profile page */
+          body::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+          }
+          
+          body::-webkit-scrollbar-track {
+            background: ${theme.palette[2]}80;
+          }
+          
+          body::-webkit-scrollbar-thumb {
+            background: ${theme.palette[3]}90;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+          }
+          
+          body::-webkit-scrollbar-thumb:hover {
+            background: ${theme.palette[3]};
+          }
+          
+          /* For Firefox */
+          html {
+            scrollbar-width: thin;
+            scrollbar-color: ${theme.palette[0]}90 ${theme.palette[1]}80;
+          }
+        `}} />
       </Head>
 
       {/* Redirect Warning Dialog */}
@@ -524,6 +553,11 @@ const ProfilePage = () => {
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
           backgroundAttachment: 'fixed',
+          // Add CSS variables for theme colors that can be accessed by the iframe
+          '--theme-primary': theme.palette[0],
+          '--theme-secondary': theme.palette[1],
+          '--theme-text': theme.palette[2],
+          '--theme-accent': theme.palette[3],
         }}
       >
         {/* Add a semi-transparent overlay if background image exists */}

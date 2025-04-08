@@ -186,20 +186,38 @@ const ProfileSection = React.memo(
               ) : (
                 <>
                   <div className="space-y-2 border-2 rounded-lg bg-gray-50 p-4">
-                    {/* Common pronouns */}
+                    {/* Common pronouns with custom checkboxes */}
                     {COMMON_PRONOUNS.map((option) => (
-                      <div key={option.value} className="flex items-center">
+                      <div key={option.value} className="flex items-center py-1.5">
+                        <div 
+                          className={`h-5 w-5 flex items-center justify-center rounded border ${
+                            selectedPronouns.includes(option.value) 
+                              ? 'bg-slate-900 border-slate-900' 
+                              : 'border-gray-300 bg-white'
+                          } cursor-pointer transition-all duration-200`}
+                          onClick={() => {
+                            const checkbox = document.getElementById(`pronoun-${option.value}`);
+                            checkbox.checked = !checkbox.checked;
+                            handlePronounChange({ target: checkbox });
+                          }}
+                        >
+                          {selectedPronouns.includes(option.value) && (
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" className="w-3.5 h-3.5">
+                              <path fillRule="evenodd" d="M19.916 4.626a.75.75 0 01.208 1.04l-9 13.5a.75.75 0 01-1.154.114l-6-6a.75.75 0 011.06-1.06l5.353 5.353 8.493-12.739a.75.75 0 011.04-.208z" clipRule="evenodd" />
+                            </svg>
+                          )}
+                        </div>
                         <input
                           type="checkbox"
                           id={`pronoun-${option.value}`}
                           value={option.value}
                           checked={selectedPronouns.includes(option.value)}
                           onChange={handlePronounChange}
-                          className="h-4 w-4 text-slate-900 rounded border-gray-300 focus:ring-slate-900"
+                          className="sr-only" // Hide the actual checkbox
                         />
                         <label
                           htmlFor={`pronoun-${option.value}`}
-                          className="ml-2 text-sm text-gray-700"
+                          className="ml-2 text-sm text-gray-700 cursor-pointer select-none"
                         >
                           {option.label}
                         </label>
@@ -212,19 +230,37 @@ const ProfileSection = React.memo(
                         {ADDITIONAL_PRONOUNS.map((option) => (
                           <div
                             key={option.value}
-                            className="flex items-center mt-2"
+                            className="flex items-center py-1.5 mt-1"
                           >
+                            <div 
+                              className={`h-5 w-5 flex items-center justify-center rounded border ${
+                                selectedPronouns.includes(option.value) 
+                                  ? 'bg-slate-900 border-slate-900' 
+                                  : 'border-gray-300 bg-white'
+                              } cursor-pointer transition-all duration-200`}
+                              onClick={() => {
+                                const checkbox = document.getElementById(`pronoun-${option.value}`);
+                                checkbox.checked = !checkbox.checked;
+                                handlePronounChange({ target: checkbox });
+                              }}
+                            >
+                              {selectedPronouns.includes(option.value) && (
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" className="w-3.5 h-3.5">
+                                  <path fillRule="evenodd" d="M19.916 4.626a.75.75 0 01.208 1.04l-9 13.5a.75.75 0 01-1.154.114l-6-6a.75.75 0 011.06-1.06l5.353 5.353 8.493-12.739a.75.75 0 011.04-.208z" clipRule="evenodd" />
+                                </svg>
+                              )}
+                            </div>
                             <input
                               type="checkbox"
                               id={`pronoun-${option.value}`}
                               value={option.value}
                               checked={selectedPronouns.includes(option.value)}
                               onChange={handlePronounChange}
-                              className="h-4 w-4 text-slate-900 rounded border-gray-300 focus:ring-slate-900"
+                              className="sr-only" // Hide the actual checkbox
                             />
                             <label
                               htmlFor={`pronoun-${option.value}`}
-                              className="ml-2 text-sm text-gray-700"
+                              className="ml-2 text-sm text-gray-700 cursor-pointer select-none"
                             >
                               {option.label}
                             </label>
