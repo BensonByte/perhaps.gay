@@ -82,6 +82,7 @@ const ProfilePage = () => {
   const [playerReady, setPlayerReady] = useState(false);
   const [playerLoaded, setPlayerLoaded] = useState(false);
   const [domain, setDomain] = useState('');
+  const [isMobile, setIsMobile] = useState(false);
   const playerRef = useRef(null);
   const { data: session } = useSession();
   const [viewRecorded, setViewRecorded] = useState(false);
@@ -90,6 +91,8 @@ const ProfilePage = () => {
     setMounted(true);
     // Get the current domain
     setDomain(window.location.host);
+    // Check if user is on mobile
+    setIsMobile(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
   }, []);
 
   const { data: user, isLoading: isLoadingUser } = useQuery(
@@ -187,6 +190,13 @@ const ProfilePage = () => {
 
     // If player is already loaded, communicate with it
     if (playerLoaded && playerRef.current?.contentWindow) {
+      // For mobile devices, we need to handle playback differently
+      if (isMobile && !newMutedState) {
+        // Force a reload of the iframe to trigger playback
+        const currentSrc = playerRef.current.src;
+        playerRef.current.src = currentSrc;
+      }
+      
       playerRef.current.contentWindow.postMessage(
         JSON.stringify({
           event: 'command',
@@ -456,23 +466,26 @@ const ProfilePage = () => {
                   'embed/'
                 )}?autoplay=1&controls=0&mute=${
                   isMuted ? 1 : 0
-                }&enablejsapi=1&loop=1&playlist=${
+                }&enablejsapi=1&loop=1&playsinline=1&playlist=${
                   user.musicUrl.split('v=')[1].split('&')[0]
                 }&origin=${encodeURIComponent(window.location.origin)}`}
-                allow="autoplay"
+                allow="autoplay; encrypted-media"
                 title="Background Music"
                 onLoad={() => {
                   setPlayerReady(true);
                   // Initialize volume after player is ready
                   if (playerRef.current?.contentWindow) {
-                    playerRef.current.contentWindow.postMessage(
-                      JSON.stringify({
-                        event: 'command',
-                        func: 'setVolume',
-                        args: [volume],
-                      }),
-                      '*'
-                    );
+                    // For mobile, we need to handle volume differently
+                    if (!isMobile) {
+                      playerRef.current.contentWindow.postMessage(
+                        JSON.stringify({
+                          event: 'command',
+                          func: 'setVolume',
+                          args: [volume],
+                        }),
+                        '*'
+                      );
+                    }
                     // Ensure it's unmuted if needed
                     if (!isMuted) {
                       playerRef.current.contentWindow.postMessage(
