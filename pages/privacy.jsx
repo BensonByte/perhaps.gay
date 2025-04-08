@@ -57,7 +57,35 @@ export default function Privacy() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">3. How We Use Your Data</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">3. Multi-Domain Data Processing</h2>
+            <p className="text-gray-600 mb-4">
+              {domain} operates as part of a network of partner domains. By using our service, you acknowledge and agree that:
+            </p>
+            <ul className="list-disc pl-6 text-gray-600 mb-4">
+              <li>Your account data will be shared across all domains in our network</li>
+              <li>Your profile will be accessible from any of our partner domains</li>
+              <li>Analytics and usage statistics may be collected from any domain you use</li>
+              <li>The same privacy protections apply regardless of which domain you access</li>
+            </ul>
+            <p className="text-gray-600 mb-4">
+              Our network currently includes the following domains:
+            </p>
+            <ul className="list-disc pl-6 text-gray-600 mb-4">
+              <li>vibez.lol</li>
+              <li>perhaps.gay</li>
+              <li>linkhub.lol</li>
+              <li>librelinks.bio</li>
+            </ul>
+            <p className="text-gray-600 mb-4">
+              This multi-domain approach allows us to provide a seamless experience across all our services while maintaining consistent privacy standards and data security practices. <strong>We reserve the right to add new domains to our network at any time without prior notice, and your data will automatically be accessible through these new domains.</strong> Your continued use of our services following the addition of new domains constitutes your acceptance of this data sharing practice.
+            </p>
+            <p className="text-gray-600 mb-4">
+              For more detailed information about how your data is shared across our domain network, please refer to our <Link href="/data-sharing" className="text-emerald-600 hover:text-emerald-700">Data Sharing Policy</Link>.
+            </p>
+          </section>
+
+          <section className="mb-8">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">4. How We Use Your Data</h2>
             <p className="text-gray-600 mb-4">We use your data to:</p>
             <ul className="list-disc pl-6 text-gray-600 mb-4">
               <li>Provide and maintain our service</li>
@@ -69,7 +97,7 @@ export default function Privacy() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">4. Data Sharing and Transfer</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">5. Data Sharing and Transfer</h2>
             <p className="text-gray-600 mb-4">
               We do not sell your personal data. We may share your data with:
             </p>
@@ -81,7 +109,7 @@ export default function Privacy() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">5. Your Rights</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">6. Your Rights</h2>
             <p className="text-gray-600 mb-4">You have the right to:</p>
             <ul className="list-disc pl-6 text-gray-600 mb-4">
               <li>Access your personal data</li>
@@ -93,14 +121,14 @@ export default function Privacy() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">6. Security</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">7. Security</h2>
             <p className="text-gray-600 mb-4">
               We implement appropriate security measures to protect your personal data against unauthorized access, alteration, disclosure, or destruction.
             </p>
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">7. Contact Us</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">8. Contact Us</h2>
             <p className="text-gray-600 mb-4">
               If you have any questions about this Privacy Policy, please visit our{' '}
               <Link href="/support" className="text-emerald-600 hover:text-emerald-700">

@@ -7,16 +7,18 @@ import EmailProvider from 'next-auth/providers/email';
 import { db } from '@/lib/db';
 import NextAuth from 'next-auth/next';
 import { nanoid } from 'nanoid';
-import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
+import { sendEmail, generateEmailTemplate } from '@/lib/email';
 
-// Initialize AWS SES client
-const sesClient = new SESClient({
-  region: process.env.AWS_REGION || 'us-east-2',
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+// SMTP2GO configuration for NextAuth
+const SMTP_CONFIG = {
+  host: 'mail.smtp2go.com',
+  port: 2525, // or 587 for TLS
+  auth: {
+    user: 'vibez.lol', // Your SMTP2GO username
+    pass: process.env.SMTP2GO_API_KEY || 'api-9016A2B99B684B6197E33CE045AECCD0',
   },
-});
+  secure: false, // Use TLS, don't use SSL
+};
 
 const prismaAdapter = PrismaAdapter(db);
 
@@ -66,84 +68,59 @@ export const authOptions = {
 
   providers: [
     EmailProvider({
-      server: {
-        host: process.env.AWS_REGION || 'us-east-2',
-        port: 587,
-        auth: {
-          user: process.env.AWS_ACCESS_KEY_ID,
-          pass: process.env.AWS_SECRET_ACCESS_KEY,
-        },
-      },
-      from: process.env.AWS_SES_FROM_EMAIL,
+      server: SMTP_CONFIG,
+      from: process.env.EMAIL_FROM || 'no-reply@vibez.lol',
       maxAge: 24 * 60 * 60, // 24 hours
       async sendVerificationRequest({
         identifier: email,
         url,
         provider: { from },
       }) {
-        const emailHtml = `
-          <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background: #f9fafb;">
-            <tr>
-              <td align="center" style="padding: 30px 0;">
-                <table width="600" border="0" cellspacing="0" cellpadding="0" style="background: white; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
-                  <tr>
-                    <td style="padding: 30px;">
-                      <h1 style="color: #111827; font-size: 24px; margin: 0 0 16px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">Welcome to Trackly!</h1>
-                      <p style="color: #6b7280; font-size: 16px; margin: 0 0 32px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">Click the button below to sign in to your account.</p>
-                      <table border="0" cellspacing="0" cellpadding="0">
-                        <tr>
-                          <td align="center" style="border-radius: 8px;" bgcolor="#000000">
-                            <a href="${url}" target="_blank" style="font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #ffffff; text-decoration: none; border-radius: 8px; padding: 12px 24px; border: 1px solid #000000; display: inline-block; font-weight: 600;">Sign in to Trackly</a>
-                          </td>
-                        </tr>
-                      </table>
-                      <p style="color: #6b7280; font-size: 14px; margin: 32px 0 8px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">If you didn't request this email, you can safely ignore it.</p>
-                      <p style="color: #6b7280; font-size: 14px; margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">The link will expire in 24 hours.</p>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-          </table>
-        `;
-
-        const params = {
-          Source: 'Trackly <no-reply@skypad.cc>',
-          Destination: {
-            ToAddresses: [email],
-          },
-          Message: {
-            Subject: {
-              Data: 'Sign in to Trackly',
-              Charset: 'UTF-8',
-            },
-            Body: {
-              Text: {
-                Data: `Welcome to Trackly!\n\nClick this link to sign in:\n${url}\n\nIf you didn't request this email, you can safely ignore it.\n\nThe link will expire in 24 hours.`,
-                Charset: 'UTF-8',
-              },
-              Html: {
-                Data: emailHtml,
-                Charset: 'UTF-8',
-              },
-            },
-          },
-        };
-
         try {
-          const command = new SendEmailCommand(params);
-          await sesClient.send(command);
-          return url;
-        } catch (error) {
-          console.error('SES error details:', {
-            errorMessage: error.message,
-            errorCode: error.Code,
-            errorType: error.name,
-            sender: 'no-reply@skypad.cc',
-            recipient: email,
-            region: process.env.AWS_REGION || 'us-east-2'
+          // Get current hostname from URL
+          let domain = 'vibez.lol';
+          try {
+            // Parse the URL to get the host
+            const urlObj = new URL(url);
+            domain = urlObj.hostname;
+          } catch (e) {
+            console.error('Error parsing URL:', e);
+          }
+
+          // Generate email template
+          const emailHtml = generateEmailTemplate({
+            title: `Sign in to ${domain}`, 
+            message: 'We\'ve sent you a magic link to sign in to your account.',
+            buttonText: 'Continue to Sign In',
+            buttonUrl: url,
+            domain,
+            features: [
+              {
+                icon: 'clock',
+                title: 'Limited time access',
+                description: 'This magic link is valid for 24 hours only.'
+              },
+              {
+                icon: 'lock',
+                title: 'Secure one-time use',
+                description: 'For your security, this link will expire after use.'
+              }
+            ],
+            footer: "If you didn't request this email, you can safely ignore it."
+          });
+
+          // Send the email
+          await sendEmail({
+            to: email,
+            subject: `Sign in to ${domain}`,
+            html: emailHtml,
+            text: `Welcome to ${domain}!\n\nClick this link to sign in:\n${url}\n\nThis link is valid for 24 hours. If you don't see the email, check your spam folder.\n\nIf you didn't request this email, you can safely ignore it.\n\nIf you believe you received this email by mistake, contact support at ${domain}/support`,
+            sender: from || `${domain} <no-reply@vibez.lol>`
           });
           
+          return url;
+        } catch (error) {
+          console.error('Email verification error:', error);
           throw new Error(`Failed to send verification email. Please try again or contact support.`);
         }
       },

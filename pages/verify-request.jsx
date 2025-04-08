@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Clock, ArrowLeft, Inbox, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
+import Balancer from 'react-wrap-balancer';
 
 export default function VerifyRequest() {
   const [domain, setDomain] = useState('');
@@ -11,6 +12,7 @@ export default function VerifyRequest() {
   const [error, setError] = useState('');
   const [expectedCode, setExpectedCode] = useState('');
   const router = useRouter();
+  const { email } = router.query;
   
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -20,7 +22,6 @@ export default function VerifyRequest() {
       const params = new URLSearchParams(window.location.search);
       const codeFromParams = params.get('code');
       if (codeFromParams) {
-       //  console.log('Setting code from params:', codeFromParams);
         setExpectedCode(codeFromParams);
       }
     }
@@ -81,9 +82,6 @@ export default function VerifyRequest() {
 
   // Handle verification
   const handleVerify = async (fullCode = code.join('')) => {
-    // console.log('Verifying code:', fullCode);
-   //  console.log('Expected code:', expectedCode);
-    
     if (fullCode.length !== 6) {
       setError('Please enter all 6 digits');
       return;
@@ -94,7 +92,6 @@ export default function VerifyRequest() {
     const email = router.query.email;
     
     if (fullCode === expectedCode) {
-     //  console.log('Code matched! Redirecting to:', callbackUrl);
       try {
         // Verify the token with the API
         const response = await fetch('/api/auth/verify-code', {
@@ -119,9 +116,6 @@ export default function VerifyRequest() {
         setError(error.message || 'Error during verification. Please try again.');
       }
     } else {
-     //  console.log('Code mismatch!');
-     //  console.log('Entered:', fullCode);
-     //  console.log('Expected:', expectedCode);
       setError('Invalid verification code. Please check your email for the latest code.');
       // Clear the inputs for retry
       setCode(['', '', '', '', '', '']);
@@ -132,88 +126,118 @@ export default function VerifyRequest() {
   };
 
   return (
-    <>
-      <Head>
-        <title>{domain} | Check Your Email</title>
-      </Head>
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md w-full space-y-8">
-          <div>
+    <AnimatePresence mode="wait">
+      <motion.div
+        key="verify-request"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.3 }}
+      >
+        <Head>
+          <title>{domain} | Check Your Email</title>
+        </Head>
+        <div className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center [mask-image:linear-gradient(180deg,rgba(255,255,255,0))] bg-repeat" />
+        
+        <div className="absolute w-full min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+          <div className="sm:mx-auto sm:w-full sm:max-w-md">
             <motion.div 
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.5 }}
-              className="mx-auto h-16 w-16 bg-black rounded-full flex items-center justify-center"
+              transition={{ 
+                duration: 0.3,
+                type: "spring",
+                stiffness: 260,
+                damping: 20
+              }}
+              className="mx-auto h-[50px] w-[50px] bg-slate-900 rounded-xl shadow-lg flex items-center justify-center" 
             >
-              <Mail className="h-8 w-8 text-white" />
+              <Mail className="h-6 w-6 text-white" />
             </motion.div>
             <motion.div
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.2, duration: 0.5 }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.2 }}
+              className="mt-6 text-center"
             >
-              <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                Check your inbox
+              <h2 className="text-2xl font-bold tracking-tight text-gray-900">
+                <Balancer>Check your inbox</Balancer>
               </h2>
-              <p className="mt-2 text-center text-sm text-gray-600">
-                We've sent you a magic link to sign in
+              <p className="mt-2 text-sm leading-6 text-gray-600">
+                <Balancer>We've sent you a magic link to sign in</Balancer>
+              </p>
+              {email && (
+                <p className="mt-2 text-sm text-gray-500">
+                  <Balancer>
+                    Sent to: <span className="font-medium text-gray-900">{email}</span>
+                  </Balancer>
+                </p>
+              )}
+              <p className="mt-1 text-xs text-gray-500">
+                <Balancer>From: <span className="font-medium">support@vibez.lol</span></Balancer>
               </p>
             </motion.div>
           </div>
-          
-          <motion.div 
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.4, duration: 0.5 }}
-            className="mt-8 space-y-6"
-          >
-            {/* Info Cards */}
-            <div className="space-y-4">
-              <div className="bg-white p-4 rounded-xl border shadow-sm">
-                <div className="flex items-start gap-3">
-                  <Clock className="w-5 h-5 text-gray-400 mt-0.5" />
+
+          <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.3 }}
+              className="bg-white py-8 px-6 shadow-xl rounded-2xl sm:px-8"
+            >
+              {/* Info Cards */}
+              <div className="space-y-3">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.4 }}
+                  className="flex items-center gap-3 p-4 rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200"
+                >
+                  <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+                    <Clock className="w-5 h-5" />
+                  </div>
                   <div>
                     <h3 className="font-medium text-gray-900">Valid for 24 hours</h3>
-                    <p className="text-sm text-gray-500">The magic link will expire in 24 hours for security</p>
+                    <p className="text-sm text-gray-500">The magic link will expire in 24 hours.</p>
                   </div>
-                </div>
-              </div>
+                </motion.div>
 
-              <div className="bg-white p-4 rounded-xl border shadow-sm">
-                <div className="flex items-start gap-3">
-                  <Inbox className="w-5 h-5 text-gray-400 mt-0.5" />
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.5 }}
+                  className="flex items-center gap-3 p-4 rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200"
+                >
+                  <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+                    <Inbox className="w-5 h-5" />
+                  </div>
                   <div>
                     <h3 className="font-medium text-gray-900">Check your spam</h3>
                     <p className="text-sm text-gray-500">If you don't see the email in your inbox, check your spam folder</p>
                   </div>
-                </div>
+                </motion.div>
               </div>
 
-              <div className="bg-amber-50 p-4 rounded-xl border border-amber-200">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-amber-600 mt-0.5" />
-                  <div>
-                    <h3 className="font-medium text-amber-900">Having trouble?</h3>
-                    <p className="text-sm text-amber-700">
-                      Try signing in with Google instead, or contact support if you need help
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <div className="text-center">
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-700 transition-colors"
+              {/* Back to Login Button */}
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: 0.7 }}
+                className="mt-8 flex flex-col items-center space-y-4"
               >
-                <ArrowLeft className="w-4 h-4" />
-                Back to login
-              </Link>
-            </div>
-          </motion.div>
+                <Link
+                  href="/login"
+                  className="flex items-center justify-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  Back to login
+                </Link>
+              </motion.div>
+            </motion.div>
+          </div>
         </div>
-      </div>
-    </>
+      </motion.div>
+    </AnimatePresence>
   );
 } 

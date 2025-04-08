@@ -63,7 +63,36 @@ export default function Terms() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">4. Acceptable Use</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">4. Domain Partnership and Shared Accounts</h2>
+            <p className="text-gray-600 mb-4">
+              <strong>Multi-Domain Account Network:</strong> By registering on {domain}, you explicitly agree to the following:
+            </p>
+            <ul className="list-disc pl-6 text-gray-600 mb-4">
+              <li>Your account will be shared across {domain} and all our partner domains in our network</li>
+              <li>When you log in to any of our partner domains, you will access the same account</li>
+              <li>Profile data, links, and account settings will be consistent across all domains</li>
+              <li>Analytics and usage data may be collected from any domain in the network</li>
+              <li>Terms and policies apply equally across all network domains</li>
+            </ul>
+            <p className="text-gray-600 mb-4">
+              Our network currently includes the following domains:
+            </p>
+            <ul className="list-disc pl-6 text-gray-600 mb-4">
+              <li>vibez.lol</li>
+              <li>perhaps.gay</li>
+              <li>linkhub.lol</li>
+              <li>librelinks.bio</li>
+            </ul>
+            <p className="text-gray-600 mb-4">
+              This unified account system allows you to maintain a consistent presence across multiple domains while using a single set of credentials. <strong>We reserve the right to add new domains to our network at any time without prior notice, and your account will automatically be extended to these new domains.</strong> By continuing to use our services after such additions, you acknowledge and agree to these Terms applying to your use of all current and future domains in our network.
+            </p>
+            <p className="text-gray-600 mb-4">
+              For comprehensive details on how your data is shared across domains and managed within our network, please review our <Link href="/data-sharing" className="text-emerald-600 hover:text-emerald-700">Data Sharing Policy</Link>.
+            </p>
+          </section>
+
+          <section className="mb-8">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">5. Acceptable Use</h2>
             <p className="text-gray-600 mb-4">You agree not to:</p>
             <ul className="list-disc pl-6 text-gray-600 mb-4">
               <li>Use the service for any illegal purposes</li>
@@ -75,7 +104,7 @@ export default function Terms() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">5. Content Guidelines</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">6. Content Guidelines</h2>
             <p className="text-gray-600 mb-4">
               You are responsible for all content you post. Content must not:
             </p>
@@ -89,28 +118,28 @@ export default function Terms() {
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">6. Service Modifications</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">7. Service Modifications</h2>
             <p className="text-gray-600 mb-4">
               We reserve the right to modify or discontinue the service at any time, with or without notice. We shall not be liable to you or any third party for any modification, suspension, or discontinuance of the service.
             </p>
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">7. Termination</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">8. Termination</h2>
             <p className="text-gray-600 mb-4">
               We may terminate or suspend your account immediately, without prior notice or liability, for any reason, including breach of these Terms. Upon termination, your right to use the service will immediately cease.
             </p>
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">8. Limitation of Liability</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">9. Limitation of Liability</h2>
             <p className="text-gray-600 mb-4">
               In no event shall {domain}, nor its directors, employees, partners, agents, suppliers, or affiliates, be liable for any indirect, incidental, special, consequential or punitive damages, including without limitation, loss of profits, data, use, goodwill, or other intangible losses.
             </p>
           </section>
 
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">9. Contact Us</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">10. Contact Us</h2>
             <p className="text-gray-600 mb-4">
               If you have any questions about these Terms, please visit our{' '}
               <Link href="/support" className="text-emerald-600 hover:text-emerald-700">
