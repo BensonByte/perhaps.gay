@@ -43,46 +43,35 @@ const removeImgurUrls = (text) => {
 
 export async function getServerSideProps({ params, req }) {
   try {
-    // Get the protocol and host from the request for meta tags
+    // Get the protocol and host from the request
     const protocol = req.headers['x-forwarded-proto'] || 'http';
     const host = req.headers.host;
     const baseUrl = `${protocol}://${host}`;
 
-    // Use relative URL for API call
-    const response = await axios.get(`/api/shouts/${params.id}`, {
-      baseURL: baseUrl, // This ensures the request works in both development and production
-      validateStatus: (status) => status < 500, // Consider only 500+ as errors
-    });
+    // Fetch shout data
+    const response = await axios.get(`${baseUrl}/api/shouts/${params.id}`);
+    const shout = response.data;
 
-    // Handle 404 and other client errors explicitly
-    if (!response.data || response.status === 404) {
-      console.warn(`Shout not found: ${params.id}`);
+    if (!shout) {
       return {
         notFound: true,
       };
     }
 
-    const shout = response.data;
-
-    // Ensure theme data is properly structured with fallback
-    const defaultTheme = {
-      name: 'Light',
-      palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
-    };
-
-    // Ensure user and themePalette exist
-    if (!shout.user) {
-      shout.user = {
-        themePalette: defaultTheme,
-      };
-    } else if (!shout.user.themePalette) {
-      shout.user.themePalette = defaultTheme;
-    } else if (
-      !Array.isArray(shout.user.themePalette.palette) ||
-      shout.user.themePalette.palette.length !== 4
+    // Parse the themePalette JSON string if it exists
+    if (
+      shout.user?.themePalette &&
+      typeof shout.user.themePalette === 'string'
     ) {
-      console.warn('Invalid theme palette structure, using default theme');
-      shout.user.themePalette = defaultTheme;
+      try {
+        shout.user.themePalette = JSON.parse(shout.user.themePalette);
+      } catch (e) {
+        console.warn('Failed to parse theme palette:', e);
+        shout.user.themePalette = {
+          name: 'Light',
+          palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
+        };
+      }
     }
 
     return {
@@ -93,12 +82,7 @@ export async function getServerSideProps({ params, req }) {
       },
     };
   } catch (error) {
-    console.error(
-      'Error fetching shout:',
-      error?.response?.data || error.message
-    );
-
-    // Return 404 for any error to avoid showing error page to users
+    console.error('Error in getServerSideProps:', error);
     return {
       notFound: true,
     };
@@ -107,7 +91,7 @@ export async function getServerSideProps({ params, req }) {
 
 const ShoutPage = ({ shout, baseUrl, host }) => {
   const [isMuted, setIsMuted] = useState(true);
-  const [volume, setVolume] = useState(100);
+  const [volume, setVolume] = useState(0.5);
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
   const [playerLoaded, setPlayerLoaded] = useState(false);
@@ -116,14 +100,10 @@ const ShoutPage = ({ shout, baseUrl, host }) => {
   const playerRef = useRef(null);
   const playerReadyRef = useRef(false);
 
-  // Update theme handling to be more robust
-  const theme = {
-    palette: shout?.user?.themePalette?.palette || [
-      '#FFFFFF', // Light theme default
-      '#F2F2F2',
-      '#1F2937',
-      '#6170F8',
-    ],
+  // Use the parsed theme palette
+  const theme = shout?.user?.themePalette || {
+    name: 'Light',
+    palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
   };
 
   // Ensure theme is properly initialized
