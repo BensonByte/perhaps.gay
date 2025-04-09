@@ -62,17 +62,21 @@ export default async function handler(req, res) {
       ...(buttonStyle !== undefined && { buttonStyle }),
       ...(linksLocation !== undefined && { linksLocation }),
       ...(linksLayout !== undefined && { linksLayout }),
-      ...(backgroundImage !== undefined && { backgroundImage }),
-      ...(musicUrl !== undefined && { musicUrl }),
+      ...(backgroundImage !== undefined && {
+        backgroundImage: backgroundImage || null,
+      }),
+      ...(musicUrl !== undefined && { musicUrl: musicUrl || null }),
       ...(profilePictureShape !== undefined && { profilePictureShape }),
       ...(headingFont !== undefined && { headingFont }),
       ...(bodyFont !== undefined && { bodyFont }),
     };
 
-    // Remove null or empty string values to allow field clearing
+    // Remove null or empty string values to allow field clearing, but keep backgroundImage and musicUrl
     Object.keys(updateData).forEach((key) => {
       if (updateData[key] === null || updateData[key] === '') {
-        delete updateData[key];
+        if (key !== 'backgroundImage' && key !== 'musicUrl') {
+          delete updateData[key];
+        }
       }
     });
 

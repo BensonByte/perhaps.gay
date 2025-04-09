@@ -318,7 +318,7 @@ const Customize = () => {
       }
 
       await axios.patch('/api/customize', {
-        backgroundImage,
+        backgroundImage: backgroundImage || null,
         buttonStyle: currentUser?.buttonStyle,
         themePalette: currentUser?.themePalette,
       });
@@ -360,7 +360,7 @@ const Customize = () => {
       }
 
       await axios.patch('/api/customize', {
-        musicUrl: processedMusicUrl,
+        musicUrl: processedMusicUrl || null,
         buttonStyle: currentUser?.buttonStyle,
         themePalette: currentUser?.themePalette,
         backgroundImage: currentUser?.backgroundImage,
@@ -387,6 +387,41 @@ const Customize = () => {
     } catch (error) {
       toast.error('Failed to update profile picture shape');
       setProfilePictureShape(currentUser?.profilePictureShape || 'circle');
+    }
+  };
+
+  const handleBackgroundImageRemove = async () => {
+    try {
+      setBackgroundImage('');
+      await axios.patch('/api/customize', {
+        backgroundImage: null,
+        buttonStyle: currentUser?.buttonStyle,
+        themePalette: currentUser?.themePalette,
+      });
+      queryClient.invalidateQueries('users');
+      toast.success('Background image removed');
+      signalIframe();
+    } catch (error) {
+      console.error('Failed to remove background image:', error);
+      toast.error('Failed to remove background image');
+    }
+  };
+
+  const handleMusicUrlRemove = async () => {
+    try {
+      setMusicUrl('');
+      await axios.patch('/api/customize', {
+        musicUrl: null,
+        buttonStyle: currentUser?.buttonStyle,
+        themePalette: currentUser?.themePalette,
+        backgroundImage: currentUser?.backgroundImage,
+      });
+      queryClient.invalidateQueries('users');
+      toast.success('Music removed');
+      signalIframe();
+    } catch (error) {
+      console.error('Failed to remove music:', error);
+      toast.error('Failed to remove music');
     }
   };
 
@@ -482,10 +517,7 @@ const Customize = () => {
                   </div>
                   <div className="flex justify-end items-center gap-3 mt-3">
                     <button
-                      onClick={() => {
-                        setMusicUrl('');
-                        handleMusicUrlSubmit();
-                      }}
+                      onClick={handleMusicUrlRemove}
                       className="text-gray-700 hover:text-gray-900 text-sm font-medium"
                     >
                       Remove
@@ -537,10 +569,7 @@ const Customize = () => {
                   </div>
                   <div className="flex justify-end items-center gap-3 mt-3">
                     <button
-                      onClick={() => {
-                        setBackgroundImage('');
-                        handleBackgroundImageSubmit();
-                      }}
+                      onClick={handleBackgroundImageRemove}
                       className="text-gray-700 hover:text-gray-900 text-sm font-medium"
                     >
                       Remove

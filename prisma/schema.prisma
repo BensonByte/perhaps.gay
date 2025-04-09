@@ -22,7 +22,7 @@ model User {
   name           String?
   username       String?
   bio            String?
-  pronouns       String?
+  pronouns       String?   @default("prefer_not_to_say")
   email          String?   @unique
   emailVerified  DateTime?
   image          String?   @db.Text
