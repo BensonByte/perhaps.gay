@@ -51,7 +51,7 @@ const Home = () => {
   }, []);
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="sync">
       <motion.div
         key="home"
         initial={{ opacity: 0 }}
