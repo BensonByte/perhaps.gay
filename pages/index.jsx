@@ -11,6 +11,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Balancer from 'react-wrap-balancer';
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import {
+  BsCheckCircleFill,
+  BsShieldFill,
+  BsStarFill,
+  BsAwardFill,
+  BsEye,
+} from 'react-icons/bs';
 
 // Dynamically import the demo modal with no SSR
 const DemoModal = dynamic(() => import('@/components/shared/demo-modal'), {
@@ -22,15 +29,20 @@ const Home = () => {
   const isAuthenticated = session.status === 'authenticated' ? true : false;
   const [showDemoModal, setShowDemoModal] = useState(false);
   const [domain, setDomain] = useState('');
+  const [showAllCreators, setShowAllCreators] = useState(false);
 
-  const { data: stats } = useQuery({
-    queryKey: ['totalStats'],
+  // Replace separate queries with combined query
+  const { data: combinedData } = useQuery({
+    queryKey: ['homeData'],
     queryFn: async () => {
-      const response = await axios.get('/api/stats/total-stats');
+      const response = await axios.get('/api/popular-creators');
       return response.data;
     },
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
   });
+
+  const stats = combinedData?.stats;
+  const popularCreators = combinedData?.popularCreators;
 
   useEffect(() => {
     // Get the current domain
@@ -48,14 +60,20 @@ const Home = () => {
       >
         <Head>
           <title>{domain} | A free link in bio tool</title>
-          <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-          
+          <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, maximum-scale=1"
+          />
+
           {/* <!-- Open Graph (OG) meta tags --> */}
           <meta property="og:url" content="https://vibez.lol" />
           <meta property="og:type" content="website" />
           <meta property="og:site_name" content="The free link in bio tool" />
           <meta property="og:title" content="The free link in bio tool" />
-          <meta property="og:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
+          <meta
+            property="og:description"
+            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
+          />
           <meta property="og:image" content="https://vibez.lol/og.png" />
 
           {/* <!-- Twitter Card meta tags --> */}
@@ -65,78 +83,156 @@ const Home = () => {
           <meta property="twitter:domain" content="vibez.lol" />
           <meta property="twitter:url" content="https://vibez.lol" />
           <meta name="twitter:title" content="The free link in bio tool" />
-          <meta name="twitter:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
+          <meta
+            name="twitter:description"
+            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
+          />
           <meta name="twitter:image" content="https://vibez.lol/og.png" />
-          <meta name="twitter:image:alt" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
+          <meta
+            name="twitter:image:alt"
+            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
+          />
 
           {/* <!-- LinkedIn meta tags --> */}
-          <meta property="og:linkedin:image" content="https://vibez.lol/og.png" />
-          <meta property="og:linkedin:title" content="The free link in bio tool" />
-          <meta property="og:linkedin:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
+          <meta
+            property="og:linkedin:image"
+            content="https://vibez.lol/og.png"
+          />
+          <meta
+            property="og:linkedin:title"
+            content="The free link in bio tool"
+          />
+          <meta
+            property="og:linkedin:description"
+            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
+          />
 
           {/* <!-- Facebook meta tags --> */}
-          <meta property="og:facebook:image" content="https://vibez.lol/og.png" />
-          <meta property="og:facebook:title" content="The free link in bio tool" />
-          <meta property="og:facebook:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
+          <meta
+            property="og:facebook:image"
+            content="https://vibez.lol/og.png"
+          />
+          <meta
+            property="og:facebook:title"
+            content="The free link in bio tool"
+          />
+          <meta
+            property="og:facebook:description"
+            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
+          />
 
           {/* <!-- Instagram meta tags --> */}
-          <meta property="og:instagram:image" content="https://vibez.lol/og.png" />
-          <meta property="og:instagram:title" content="The free link in bio tool" />
-          <meta property="og:instagram:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
+          <meta
+            property="og:instagram:image"
+            content="https://vibez.lol/og.png"
+          />
+          <meta
+            property="og:instagram:title"
+            content="The free link in bio tool"
+          />
+          <meta
+            property="og:instagram:description"
+            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
+          />
 
           {/* <!-- Pinterest meta tags --> */}
-          <meta property="og:pinterest:image" content="https://vibez.lol/og.png" />
-          <meta property="og:pinterest:title" content="The free link in bio tool" />
-          <meta property="og:pinterest:description" content="A free link in bio tool that helps you easily manage your links, transforming your online presence." />
-          
+          <meta
+            property="og:pinterest:image"
+            content="https://vibez.lol/og.png"
+          />
+          <meta
+            property="og:pinterest:title"
+            content="The free link in bio tool"
+          />
+          <meta
+            property="og:pinterest:description"
+            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
+          />
+
           {/* CSS animations for floating blobs */}
           <style jsx global>{`
             @keyframes float-slow {
-              0% { transform: translate(0, 0) rotate(0deg); }
-              25% { transform: translate(10px, 10px) rotate(2deg); }
-              50% { transform: translate(0, 20px) rotate(0deg); }
-              75% { transform: translate(-10px, 10px) rotate(-2deg); }
-              100% { transform: translate(0, 0) rotate(0deg); }
+              0% {
+                transform: translate(0, 0) rotate(0deg);
+              }
+              25% {
+                transform: translate(10px, 10px) rotate(2deg);
+              }
+              50% {
+                transform: translate(0, 20px) rotate(0deg);
+              }
+              75% {
+                transform: translate(-10px, 10px) rotate(-2deg);
+              }
+              100% {
+                transform: translate(0, 0) rotate(0deg);
+              }
             }
-            
+
             @keyframes float-medium {
-              0% { transform: translate(0, 0) rotate(0deg); }
-              33% { transform: translate(-15px, 15px) rotate(-3deg); }
-              66% { transform: translate(15px, 5px) rotate(3deg); }
-              100% { transform: translate(0, 0) rotate(0deg); }
+              0% {
+                transform: translate(0, 0) rotate(0deg);
+              }
+              33% {
+                transform: translate(-15px, 15px) rotate(-3deg);
+              }
+              66% {
+                transform: translate(15px, 5px) rotate(3deg);
+              }
+              100% {
+                transform: translate(0, 0) rotate(0deg);
+              }
             }
-            
+
             @keyframes float-fast {
-              0% { transform: translate(0, 0) rotate(0deg); }
-              20% { transform: translate(8px, -8px) rotate(2deg); }
-              40% { transform: translate(8px, 8px) rotate(4deg); }
-              60% { transform: translate(-8px, 8px) rotate(2deg); }
-              80% { transform: translate(-8px, -8px) rotate(0deg); }
-              100% { transform: translate(0, 0) rotate(0deg); }
+              0% {
+                transform: translate(0, 0) rotate(0deg);
+              }
+              20% {
+                transform: translate(8px, -8px) rotate(2deg);
+              }
+              40% {
+                transform: translate(8px, 8px) rotate(4deg);
+              }
+              60% {
+                transform: translate(-8px, 8px) rotate(2deg);
+              }
+              80% {
+                transform: translate(-8px, -8px) rotate(0deg);
+              }
+              100% {
+                transform: translate(0, 0) rotate(0deg);
+              }
             }
-            
+
             @keyframes pulse-size {
-              0% { transform: scale(1); }
-              50% { transform: scale(1.05); }
-              100% { transform: scale(1); }
+              0% {
+                transform: scale(1);
+              }
+              50% {
+                transform: scale(1.05);
+              }
+              100% {
+                transform: scale(1);
+              }
             }
-            
+
             .blob-animation-slow {
               animation: float-slow 20s ease-in-out infinite;
             }
-            
+
             .blob-animation-medium {
               animation: float-medium 15s ease-in-out infinite;
             }
-            
+
             .blob-animation-fast {
               animation: float-fast 12s ease-in-out infinite;
             }
-            
+
             .pulse-animation {
               animation: pulse-size 8s ease-in-out infinite;
             }
-            
+
             /* Fix for descenders in text */
             .hero-title {
               padding-bottom: 0.1em;
@@ -152,8 +248,11 @@ const Home = () => {
               font-optical-sizing: auto;
               font-kerning: normal;
             }
-            
-            h1, h2, h3, .text-balance {
+
+            h1,
+            h2,
+            h3,
+            .text-balance {
               text-wrap: balance;
               hanging-punctuation: first;
             }
@@ -163,13 +262,13 @@ const Home = () => {
         <div className="min-h-screen bg-white relative overflow-hidden">
           {/* Enhanced background with grid and gradient effects */}
           <div className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center bg-repeat opacity-70" />
-          
+
           {/* Animated colorful gradient blobs */}
           <div className="absolute top-0 -left-40 w-80 h-80 bg-purple-500/20 rounded-full blur-3xl blob-animation-slow"></div>
           <div className="absolute top-40 -right-40 w-80 h-80 bg-blue-500/30 rounded-full blur-3xl blob-animation-medium"></div>
           <div className="absolute bottom-0 left-1/3 w-60 h-60 bg-emerald-500/20 rounded-full blur-3xl blob-animation-fast pulse-animation"></div>
           <div className="absolute bottom-1/4 right-1/4 w-40 h-40 bg-amber-500/20 rounded-full blur-3xl blob-animation-medium delay-1000"></div>
-          
+
           <div className="relative">
             {/* Navigation - Updated with modern styling */}
             <motion.nav
@@ -182,14 +281,14 @@ const Home = () => {
                 className="flex items-center gap-2 font-bold text-base sm:text-xl"
                 href="/"
               >
-                <motion.div 
+                <motion.div
                   initial={{ scale: 0.5, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  transition={{ 
+                  transition={{
                     duration: 0.3,
-                    type: "spring",
+                    type: 'spring',
                     stiffness: 260,
-                    damping: 20
+                    damping: 20,
                   }}
                   className="h-[30px] w-[30px] sm:h-[35px] sm:w-[35px] bg-slate-900 rounded-xl shadow-lg relative overflow-hidden"
                 >
@@ -208,7 +307,9 @@ const Home = () => {
                   href="/admin"
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                  <span className="relative z-10">{isAuthenticated ? 'Admin' : 'Login'}</span>
+                  <span className="relative z-10">
+                    {isAuthenticated ? 'Admin' : 'Login'}
+                  </span>
                 </Link>
               </motion.div>
             </motion.nav>
@@ -219,11 +320,11 @@ const Home = () => {
               <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ 
+                transition={{
                   duration: 0.6,
-                  type: "spring",
+                  type: 'spring',
                   stiffness: 100,
-                  damping: 15
+                  damping: 15,
                 }}
                 className="flex justify-center mb-6 sm:mb-8"
               >
@@ -244,21 +345,25 @@ const Home = () => {
                 className="text-center px-2 sm:px-0"
               >
                 <div className="relative">
-                  <motion.h1 
+                  <motion.h1
                     className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-gray-900 relative z-10"
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ 
-                      duration: 0.7, 
+                    transition={{
+                      duration: 0.7,
                       delay: 0.2,
-                      type: "spring",
+                      type: 'spring',
                       stiffness: 50,
-                      damping: 20
+                      damping: 20,
                     }}
                   >
                     <Balancer>
-                      <span className="hero-title block leading-tight mb-1">One link to</span>
-                      <span className="hero-title block bg-clip-text text-transparent bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-500 relative z-10 py-1 pb-3 leading-none">share everything</span>
+                      <span className="hero-title block leading-tight mb-1">
+                        One link to
+                      </span>
+                      <span className="hero-title block bg-clip-text text-transparent bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-500 relative z-10 py-1 pb-3 leading-none">
+                        share everything
+                      </span>
                     </Balancer>
                   </motion.h1>
                 </div>
@@ -266,18 +371,18 @@ const Home = () => {
                 <motion.p
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ 
-                    duration: 0.7, 
+                  transition={{
+                    duration: 0.7,
                     delay: 0.4,
-                    type: "spring",
+                    type: 'spring',
                     stiffness: 50,
-                    damping: 20
+                    damping: 20,
                   }}
                   className="max-w-md mx-auto mt-4 text-base text-gray-600 sm:text-lg md:text-xl md:max-w-3xl relative z-10 leading-relaxed"
                 >
                   <Balancer>
-                    {domain} is a free link in bio tool that helps you
-                    easily manage your links, transforming your online presence.
+                    {domain} is a free link in bio tool that helps you easily
+                    manage your links, transforming your online presence.
                   </Balancer>
                 </motion.p>
 
@@ -286,49 +391,75 @@ const Home = () => {
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ 
-                      duration: 0.6, 
+                    transition={{
+                      duration: 0.6,
                       delay: 0.6,
-                      ease: [0.21, 0.45, 0.46, 1]
+                      ease: [0.21, 0.45, 0.46, 1],
                     }}
-                    whileHover={{ 
-                      y: -5, 
-                      transition: { duration: 0.2, ease: "easeOut" }
+                    whileHover={{
+                      y: -5,
+                      transition: { duration: 0.2, ease: 'easeOut' },
                     }}
                     className="flex items-center gap-2 bg-white/90 backdrop-blur-sm border border-slate-200 px-5 py-3 rounded-xl shadow-sm hover:shadow-md transition-all relative overflow-hidden group"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-purple-500/10 to-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                     <div className="bg-purple-100 p-1.5 rounded-lg">
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 text-purple-600">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="w-4 h-4 text-purple-600"
+                      >
                         <path d="M12 15a3 3 0 100-6 3 3 0 000 6z" />
-                        <path fillRule="evenodd" d="M1.323 11.447C2.811 6.976 7.028 3.75 12.001 3.75c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113-1.487 4.471-5.705 7.697-10.677 7.697-4.97 0-9.186-3.223-10.675-7.69a1.762 1.762 0 010-1.113zM17.25 12a5.25 5.25 0 11-10.5 0 5.25 5.25 0 0110.5 0z" clipRule="evenodd" />
+                        <path
+                          fillRule="evenodd"
+                          d="M1.323 11.447C2.811 6.976 7.028 3.75 12.001 3.75c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113-1.487 4.471-5.705 7.697-10.677 7.697-4.97 0-9.186-3.223-10.675-7.69a1.762 1.762 0 010-1.113zM17.25 12a5.25 5.25 0 11-10.5 0 5.25 5.25 0 0110.5 0z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                     </div>
-                    <span className="font-semibold text-slate-900 relative z-10">{stats?.totalViews?.toLocaleString() || '0'}</span>
-                    <span className="text-gray-600 relative z-10">total views</span>
+                    <span className="font-semibold text-slate-900 relative z-10">
+                      {stats?.totalViews?.toLocaleString() || '0'}
+                    </span>
+                    <span className="text-gray-600 relative z-10">
+                      total views
+                    </span>
                   </motion.div>
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ 
-                      duration: 0.6, 
+                    transition={{
+                      duration: 0.6,
                       delay: 0.7,
-                      ease: [0.21, 0.45, 0.46, 1]
+                      ease: [0.21, 0.45, 0.46, 1],
                     }}
-                    whileHover={{ 
-                      y: -5, 
-                      transition: { duration: 0.2, ease: "easeOut" }
+                    whileHover={{
+                      y: -5,
+                      transition: { duration: 0.2, ease: 'easeOut' },
                     }}
                     className="flex items-center gap-2 bg-white/90 backdrop-blur-sm border border-slate-200 px-5 py-3 rounded-xl shadow-sm hover:shadow-md transition-all relative overflow-hidden group"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-emerald-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                     <div className="bg-blue-100 p-1.5 rounded-lg">
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 text-blue-600">
-                        <path fillRule="evenodd" d="M19.902 4.098a3.75 3.75 0 00-5.304 0l-4.5 4.5a3.75 3.75 0 001.035 6.037.75.75 0 01-.646 1.353 5.25 5.25 0 01-1.449-8.45l4.5-4.5a5.25 5.25 0 117.424 7.424l-1.757 1.757a.75.75 0 11-1.06-1.06l1.757-1.757a3.75 3.75 0 000-5.304zm-7.389 4.267a.75.75 0 011-.353 5.25 5.25 0 011.449 8.45l-4.5 4.5a5.25 5.25 0 11-7.424-7.424l1.757-1.757a.75.75 0 111.06 1.06l-1.757 1.757a3.75 3.75 0 105.304 5.304l4.5-4.5a3.75 3.75 0 00-1.035-6.037.75.75 0 01-.354-1z" clipRule="evenodd" />
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="w-4 h-4 text-blue-600"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M19.902 4.098a3.75 3.75 0 00-5.304 0l-4.5 4.5a3.75 3.75 0 001.035 6.037.75.75 0 01-.646 1.353 5.25 5.25 0 01-1.449-8.45l4.5-4.5a5.25 5.25 0 117.424 7.424l-1.757 1.757a.75.75 0 11-1.06-1.06l1.757-1.757a3.75 3.75 0 000-5.304zm-7.389 4.267a.75.75 0 011-.353 5.25 5.25 0 011.449 8.45l-4.5 4.5a5.25 5.25 0 11-7.424-7.424l1.757-1.757a.75.75 0 111.06 1.06l-1.757 1.757a3.75 3.75 0 105.304 5.304l4.5-4.5a3.75 3.75 0 00-1.035-6.037.75.75 0 01-.354-1z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                     </div>
-                    <span className="font-semibold text-slate-900 relative z-10">{stats?.totalLinks?.toLocaleString() || '0'}</span>
-                    <span className="text-gray-600 relative z-10">total links</span>
+                    <span className="font-semibold text-slate-900 relative z-10">
+                      {stats?.totalLinks?.toLocaleString() || '0'}
+                    </span>
+                    <span className="text-gray-600 relative z-10">
+                      total links
+                    </span>
                   </motion.div>
                 </div>
               </motion.div>
@@ -337,18 +468,22 @@ const Home = () => {
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ 
-                  duration: 0.7, 
+                transition={{
+                  duration: 0.7,
                   delay: 0.9,
-                  type: "spring",
+                  type: 'spring',
                   stiffness: 50,
-                  damping: 15
+                  damping: 15,
                 }}
                 className="flex justify-center mt-12 relative z-10"
               >
                 <div className="flex flex-col sm:flex-row items-center gap-4 w-full max-w-md mx-auto">
                   <motion.span
-                    whileHover={{ scale: 1.03, boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)" }}
+                    whileHover={{
+                      scale: 1.03,
+                      boxShadow:
+                        '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                    }}
                     whileTap={{ scale: 0.98 }}
                     className="inline-flex w-full"
                   >
@@ -361,7 +496,11 @@ const Home = () => {
                     </Link>
                   </motion.span>
                   <motion.span
-                    whileHover={{ scale: 1.03, boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)" }}
+                    whileHover={{
+                      scale: 1.03,
+                      boxShadow:
+                        '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                    }}
                     whileTap={{ scale: 0.98 }}
                     className="inline-flex w-full"
                   >
@@ -377,6 +516,157 @@ const Home = () => {
               </motion.div>
             </div>
 
+            {/* Popular Creators Showcase */}
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.6 }}
+              className="mt-24 px-4 mx-auto max-w-7xl sm:px-6 relative z-10"
+            >
+              <div className="text-center mb-10">
+                <motion.h2
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.7 }}
+                  className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900"
+                >
+                  Featured Creators
+                </motion.h2>
+                <motion.p
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.8 }}
+                  className="mt-3 text-slate-600 max-w-2xl mx-auto text-base sm:text-lg"
+                >
+                  Check out some of our most popular creators
+                </motion.p>
+              </div>
+
+              {/* Popular Creators Grid */}
+              <div className="flex flex-col items-center">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 max-w-5xl mx-auto w-full">
+                  {popularCreators
+                    ?.slice(0, showAllCreators ? 6 : 3)
+                    .map((creator) => (
+                      <motion.div
+                        key={creator.handle}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        whileHover={{ y: -5, scale: 1.02 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <Link
+                          href={`/${creator.handle}`}
+                          className="block p-4 bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 group relative overflow-hidden h-[180px] w-full"
+                        >
+                          <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                          <div className="relative h-full flex flex-col">
+                            <div className="flex items-center gap-3 flex-shrink-0">
+                              <div className="relative w-12 h-12 flex-shrink-0">
+                                <Image
+                                  src={creator.image || '/default-avatar.png'}
+                                  alt={creator.name || creator.handle}
+                                  fill
+                                  className={`object-cover ${
+                                    creator.profilePictureShape === 'circle'
+                                      ? 'rounded-full'
+                                      : creator.profilePictureShape === 'square'
+                                      ? 'rounded-none'
+                                      : 'rounded-full'
+                                  }`}
+                                />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1 flex-wrap">
+                                  <h3 className="font-semibold text-slate-900 truncate max-w-[120px]">
+                                    {creator.name || creator.handle}
+                                  </h3>
+                                  <div className="flex items-center gap-0.5 flex-shrink-0">
+                                    {creator.isVerified && (
+                                      <BsCheckCircleFill className="text-blue-500 w-4 h-4" />
+                                    )}
+                                    {creator.isStaff && (
+                                      <BsShieldFill className="text-blue-500 w-4 h-4" />
+                                    )}
+                                    {creator.isPartner && (
+                                      <BsStarFill className="text-purple-500 w-4 h-4" />
+                                    )}
+                                    {creator.isEarlySupporter && (
+                                      <BsAwardFill className="text-amber-500 w-4 h-4" />
+                                    )}
+                                  </div>
+                                </div>
+                                <p className="text-sm text-slate-500 truncate">
+                                  @{creator.handle}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="mt-3 flex-1 relative">
+                              <p className="text-sm text-slate-600 line-clamp-2 absolute inset-0">
+                                {creator.bio || 'No bio yet'}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1 text-sm text-slate-500 mt-auto pt-2 flex-shrink-0">
+                              <BsEye className="w-4 h-4" />
+                              <span>
+                                {creator.totalViews.toLocaleString()} views
+                              </span>
+                            </div>
+                          </div>
+                        </Link>
+                      </motion.div>
+                    ))}
+                </div>
+
+                {popularCreators?.length > 3 && (
+                  <motion.button
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: 0.2 }}
+                    onClick={() => setShowAllCreators(!showAllCreators)}
+                    className="mt-6 px-6 py-2 text-sm font-medium text-slate-700 bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 group relative overflow-hidden"
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 via-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    <span className="relative z-10 flex items-center gap-2">
+                      {showAllCreators ? (
+                        <>
+                          Show less
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                            className="w-4 h-4"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M14.77 12.79a.75.75 0 01-1.06-.02L10 8.832 6.29 12.77a.75.75 0 11-1.08-1.04l4.25-4.5a.75.75 0 011.08 0l4.25 4.5a.75.75 0 01-.02 1.06z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        </>
+                      ) : (
+                        <>
+                          View more
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                            className="w-4 h-4"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        </>
+                      )}
+                    </span>
+                  </motion.button>
+                )}
+              </div>
+            </motion.div>
+
             {/* Screenshot Section - Redesigned with modern styling */}
             <motion.div
               initial={{ opacity: 0, y: 40 }}
@@ -388,9 +678,9 @@ const Home = () => {
               <div className="absolute inset-x-0 top-40 bottom-0 bg-gradient-to-b from-slate-50 via-slate-100 to-slate-900/90 -z-10" />
               <div className="absolute left-1/4 top-20 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl -z-10 blob-animation-medium"></div>
               <div className="absolute right-1/4 bottom-40 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl -z-10 blob-animation-slow"></div>
-              
+
               <div className="text-center mb-10">
-                <motion.h2 
+                <motion.h2
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.9 }}
@@ -398,26 +688,27 @@ const Home = () => {
                 >
                   Beautiful, customizable profiles
                 </motion.h2>
-                <motion.p 
+                <motion.p
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 1 }}
                   className="mt-3 text-slate-700 max-w-2xl mx-auto text-base sm:text-lg"
                 >
-                  A powerful link in bio tool that puts you in control of your online presence
+                  A powerful link in bio tool that puts you in control of your
+                  online presence
                 </motion.p>
               </div>
-              
+
               <div className="px-4 mx-auto max-w-6xl sm:px-6">
-                <motion.div 
+                <motion.div
                   initial={{ y: 100, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ 
+                  transition={{
                     duration: 1,
                     delay: 1.1,
-                    type: "spring",
+                    type: 'spring',
                     stiffness: 40,
-                    damping: 20
+                    damping: 20,
                   }}
                   className="overflow-hidden rounded-2xl shadow-xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50"
                 >
@@ -425,7 +716,9 @@ const Home = () => {
                     <div className="w-3 h-3 bg-red-400 rounded-full"></div>
                     <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
                     <div className="w-3 h-3 bg-green-400 rounded-full"></div>
-                    <div className="mx-auto text-xs text-slate-500 font-medium">{domain}/admin</div>
+                    <div className="mx-auto text-xs text-slate-500 font-medium">
+                      {domain}/admin
+                    </div>
                   </div>
                   <Image
                     className="w-full"
@@ -437,7 +730,7 @@ const Home = () => {
                   />
                 </motion.div>
               </div>
-              
+
               <div className="flex justify-center mt-12">
                 <motion.a
                   href="/register"
@@ -449,8 +742,18 @@ const Home = () => {
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 to-purple-600 group-hover:from-indigo-500 group-hover:to-purple-500 transition-colors duration-300"></div>
                   <span className="relative z-10">Get your profile</span>
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" className="relative z-10">
-                    <path d="M6.00156 13.4016L4.60156 12.0016L8.60156 8.00156L4.60156 4.00156L6.00156 2.60156L11.4016 8.00156L6.00156 13.4016Z" fill="currentColor"/>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="relative z-10"
+                  >
+                    <path
+                      d="M6.00156 13.4016L4.60156 12.0016L8.60156 8.00156L4.60156 4.00156L6.00156 2.60156L11.4016 8.00156L6.00156 13.4016Z"
+                      fill="currentColor"
+                    />
                   </svg>
                 </motion.a>
               </div>
@@ -466,12 +769,12 @@ const Home = () => {
           >
             {/* Grid background effect */}
             <div className="absolute inset-0 bg-[url(../public/grid.svg)] bg-repeat opacity-10" />
-            
+
             {/* Glow effect */}
             <div className="absolute -top-40 -right-40 w-80 h-80 bg-indigo-500/30 rounded-full blur-3xl blob-animation-slow"></div>
             <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-sky-500/20 rounded-full blur-3xl blob-animation-medium"></div>
             <div className="absolute top-1/3 left-1/3 w-40 h-40 bg-purple-500/20 rounded-full blur-3xl blob-animation-fast pulse-animation"></div>
-            
+
             <div className="px-4 mx-auto max-w-7xl sm:px-6 lg:px-8 relative">
               {/* Logo and social section */}
               <div className="flex flex-col md:flex-row md:justify-between items-center mb-12 gap-8">
@@ -483,10 +786,11 @@ const Home = () => {
                     <h3 className="text-white font-bold text-xl">{domain}</h3>
                   </div>
                   <p className="text-gray-400 text-sm max-w-xs text-center md:text-left">
-                    The free link in bio tool that helps you share everything in one place.
+                    The free link in bio tool that helps you share everything in
+                    one place.
                   </p>
                 </div>
-                
+
                 <div className="flex flex-col items-center md:items-end gap-4">
                   <div className="flex items-center gap-3">
                     <a
@@ -517,7 +821,7 @@ const Home = () => {
                       <GlobeIcon className="w-5 h-5" />
                     </a>
                   </div>
-                  <Link 
+                  <Link
                     href="/register"
                     className="text-sm font-medium text-white bg-white/10 px-4 py-2 rounded-lg hover:bg-white/20 transition-all duration-200"
                   >
@@ -525,29 +829,46 @@ const Home = () => {
                   </Link>
                 </div>
               </div>
-              
+
               {/* Links section */}
               <div className="grid grid-cols-2 md:grid-cols-3 gap-8 md:gap-12 mb-16">
                 {/* Product */}
                 <div>
-                  <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Product</h3>
+                  <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">
+                    Product
+                  </h3>
                   <ul className="space-y-3">
                     <li>
-                      <Link href="/admin" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
+                      <Link
+                        href="/admin"
+                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
+                      >
                         Features
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">→</span>
+                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
+                          →
+                        </span>
                       </Link>
                     </li>
                     <li>
-                      <Link href="/onboarding/upgrade" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
+                      <Link
+                        href="/onboarding/upgrade"
+                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
+                      >
                         Pricing
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">→</span>
+                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
+                          →
+                        </span>
                       </Link>
                     </li>
                     <li>
-                      <Link href="/admin" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
+                      <Link
+                        href="/admin"
+                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
+                      >
                         Dashboard
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">→</span>
+                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
+                          →
+                        </span>
                       </Link>
                     </li>
                   </ul>
@@ -555,24 +876,41 @@ const Home = () => {
 
                 {/* Company */}
                 <div>
-                  <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Company</h3>
+                  <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">
+                    Company
+                  </h3>
                   <ul className="space-y-3">
                     <li>
-                      <Link href="/about" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
+                      <Link
+                        href="/about"
+                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
+                      >
                         About
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">→</span>
+                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
+                          →
+                        </span>
                       </Link>
                     </li>
                     <li>
-                      <Link href="/support" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
+                      <Link
+                        href="/support"
+                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
+                      >
                         Support
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">→</span>
+                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
+                          →
+                        </span>
                       </Link>
                     </li>
                     <li>
-                      <Link href="/appeals" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
+                      <Link
+                        href="/appeals"
+                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
+                      >
                         Appeals
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">→</span>
+                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
+                          →
+                        </span>
                       </Link>
                     </li>
                   </ul>
@@ -580,37 +918,55 @@ const Home = () => {
 
                 {/* Legal */}
                 <div>
-                  <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Legal</h3>
+                  <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">
+                    Legal
+                  </h3>
                   <ul className="space-y-3">
                     <li>
-                      <Link href="/privacy" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
+                      <Link
+                        href="/privacy"
+                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
+                      >
                         Privacy Policy
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">→</span>
+                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
+                          →
+                        </span>
                       </Link>
                     </li>
                     <li>
-                      <Link href="/terms" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
+                      <Link
+                        href="/terms"
+                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
+                      >
                         Terms of Service
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">→</span>
+                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
+                          →
+                        </span>
                       </Link>
                     </li>
                     <li>
-                      <Link href="/returns" className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group">
+                      <Link
+                        href="/returns"
+                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
+                      >
                         Refund Policy
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">→</span>
+                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
+                          →
+                        </span>
                       </Link>
                     </li>
                   </ul>
                 </div>
               </div>
-              
+
               {/* Bottom bar */}
               <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-4">
                 <p className="text-gray-500 text-sm">
-                  &copy; {new Date().getFullYear()} {domain}. All rights reserved.
+                  &copy; {new Date().getFullYear()} {domain}. All rights
+                  reserved.
                 </p>
                 <p className="text-gray-500 text-sm flex items-center gap-1">
-                  Made with 
+                  Made with
                   <span className="text-red-400 animate-pulse">❤️</span>
                   by{' '}
                   <a
@@ -627,7 +983,10 @@ const Home = () => {
           </motion.footer>
         </div>
       </motion.div>
-      <DemoModal isOpen={showDemoModal} onClose={() => setShowDemoModal(false)} />
+      <DemoModal
+        isOpen={showDemoModal}
+        onClose={() => setShowDemoModal(false)}
+      />
     </AnimatePresence>
   );
 };

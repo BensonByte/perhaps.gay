@@ -279,10 +279,10 @@ export const PREMIUM_HANDLES = [
 ];
 
 // Staff handles that should display the staff badge
-export const STAFF_HANDLES = ['ben', 'demo'];
+export const STAFF_HANDLES = ['ben', 'demo', 'gio', 'paul'];
 
 // Partner handles
-export const PARTNER_HANDLES = ['ben', 'demo'];
+export const PARTNER_HANDLES = ['ben', 'demo', 'gio', 'paul'];
 
 // Early supporter handles (first X users)
 export const EARLY_SUPPORTER_HANDLES = [
@@ -290,10 +290,12 @@ export const EARLY_SUPPORTER_HANDLES = [
   'demo',
   'diseasewhy',
   'jackiecantwin',
+  'gio',
+  'paul',
 ];
 
 // Verified handles that should display the verified badge
-export const VERIFIED_HANDLES = ['ben', 'demo', 'diseasewhy'];
+export const VERIFIED_HANDLES = ['ben', 'demo', 'diseasewhy', 'gio', 'paul'];
 
 // Admin emails that have access to internal tools
 export const ADMIN_EMAILS = ['wizzbots66@gmail.com'];
@@ -302,6 +304,6 @@ export const ADMIN_EMAILS = ['wizzbots66@gmail.com'];
 export const HANDLE_REDIRECTS = {
   // Example format:
   // 'handle': 'https://destination-url.com',
-  'benson': '/ben',
-  'inactiveben': '/ben',
+  benson: '/ben',
+  inactiveben: '/ben',
 };
