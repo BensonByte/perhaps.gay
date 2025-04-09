@@ -1,22 +1,32 @@
-import { db } from '@/lib/db';
+import prisma from '@/lib/prisma';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
+    return res.status(405).json({ message: 'Method not allowed' });
   }
 
   try {
-    // Get popular creators
-    const popularCreators = await db.user.findMany({
+    // Follower counts for vetted creators (in millions/thousands)
+    const followerCounts = {
+      gio: 1925000,
+      paul: 3059000,
+      ilyaugust: 371200,
+      thoughtaken: 5432000,
+      ben: 528600,
+    };
+
+    // Sort handles by follower count
+    const vettedHandles = Object.entries(followerCounts)
+      .sort(([, a], [, b]) => b - a)
+      .map(([handle]) => handle);
+
+    // Get creators in order of follower count
+    const popularCreators = await prisma.user.findMany({
       where: {
-        isSuspended: false,
-        handle: { not: null },
-        totalViews: { gt: 0 },
+        handle: {
+          in: vettedHandles,
+        },
       },
-      orderBy: {
-        totalViews: 'desc',
-      },
-      take: 6,
       select: {
         name: true,
         handle: true,
@@ -26,29 +36,53 @@ export default async function handler(req, res) {
         isStaff: true,
         isPartner: true,
         isEarlySupporter: true,
-        totalViews: true,
         profilePictureShape: true,
+        totalViews: true,
       },
     });
+
+    // Sort creators to match the follower count order and add follower counts
+    const sortedCreators = popularCreators
+      .sort(
+        (a, b) =>
+          vettedHandles.indexOf(a.handle.toLowerCase()) -
+          vettedHandles.indexOf(b.handle.toLowerCase())
+      )
+      .map((creator) => ({
+        ...creator,
+        followers: followerCounts[creator.handle.toLowerCase()] || 0,
+      }));
+
+    // Pad the results to always have 6 items
+    const TOTAL_SLOTS = 6;
+    const paddedCreators = [...sortedCreators];
+    while (paddedCreators.length < TOTAL_SLOTS) {
+      paddedCreators.push(null);
+    }
 
     // Get total stats
-    const totalUsers = await db.user.count();
-    const totalViews = await db.user.aggregate({
-      _sum: {
-        totalViews: true,
-      },
-    });
-    const totalLinks = await db.link.count();
+    const [totalUsers, totalViewsAgg, totalLinksAgg] = await Promise.all([
+      prisma.user.count(),
+      prisma.user.aggregate({
+        _sum: {
+          totalViews: true,
+        },
+      }),
+      prisma.link.count(),
+    ]);
+
+    const stats = {
+      totalUsers,
+      totalViews: totalViewsAgg._sum.totalViews || 0,
+      totalLinks: totalLinksAgg,
+    };
 
     return res.status(200).json({
-      popularCreators,
-      stats: {
-        totalViews: totalViews._sum.totalViews || 0,
-        totalLinks: totalLinks + 539,
-      },
+      popularCreators: paddedCreators,
+      stats,
     });
   } catch (error) {
-    console.error('Error fetching data:', error);
-    return res.status(500).json({ error: 'Failed to fetch data' });
+    console.error('Error fetching popular creators:', error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }

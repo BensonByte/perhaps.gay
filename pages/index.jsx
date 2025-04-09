@@ -17,6 +17,7 @@ import {
   BsStarFill,
   BsAwardFill,
   BsEye,
+  BsPerson,
 } from 'react-icons/bs';
 
 // Dynamically import the demo modal with no SSR
@@ -539,130 +540,217 @@ const Home = () => {
                   className="mt-3 text-slate-600 max-w-2xl mx-auto text-base sm:text-lg"
                 >
                   Check out some of our most popular creators
+                  <span className="text-sm align-super">1</span>
                 </motion.p>
               </div>
 
               {/* Popular Creators Grid */}
               <div className="flex flex-col items-center">
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 max-w-5xl mx-auto w-full">
-                  {popularCreators
-                    ?.slice(0, showAllCreators ? 6 : 3)
-                    .map((creator) => (
-                      <motion.div
-                        key={creator.handle}
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        whileHover={{ y: -5, scale: 1.02 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <Link
-                          href={`/${creator.handle}`}
-                          className="block p-4 bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 group relative overflow-hidden h-[180px] w-full"
-                        >
-                          <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                          <div className="relative h-full flex flex-col">
-                            <div className="flex items-center gap-3 flex-shrink-0">
-                              <div className="relative w-12 h-12 flex-shrink-0">
-                                <Image
-                                  src={creator.image || '/default-avatar.png'}
-                                  alt={creator.name || creator.handle}
-                                  fill
-                                  className={`object-cover ${
-                                    creator.profilePictureShape === 'circle'
-                                      ? 'rounded-full'
-                                      : creator.profilePictureShape === 'square'
-                                      ? 'rounded-none'
-                                      : 'rounded-full'
-                                  }`}
-                                />
+                  {!combinedData || combinedData.popularCreators === undefined
+                    ? // Show 6 skeleton loaders when loading or on error
+                      Array(6)
+                        .fill(null)
+                        .map((_, index) => (
+                          <motion.div
+                            key={`skeleton-${index}`}
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.2 }}
+                            className="block p-4 bg-white rounded-2xl border border-slate-200 shadow-sm h-[180px] w-full relative overflow-hidden"
+                          >
+                            <div className="animate-pulse flex flex-col h-full">
+                              <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 bg-slate-200 rounded-full"></div>
+                                <div className="flex-1">
+                                  <div className="h-4 bg-slate-200 rounded w-24 mb-2"></div>
+                                  <div className="h-3 bg-slate-200 rounded w-16"></div>
+                                </div>
                               </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1 flex-wrap">
-                                  <h3 className="font-semibold text-slate-900 truncate max-w-[120px]">
-                                    {creator.name || creator.handle}
-                                  </h3>
-                                  <div className="flex items-center gap-0.5 flex-shrink-0">
-                                    {creator.isVerified && (
-                                      <BsCheckCircleFill className="text-blue-500 w-4 h-4" />
-                                    )}
-                                    {creator.isStaff && (
-                                      <BsShieldFill className="text-blue-500 w-4 h-4" />
-                                    )}
-                                    {creator.isPartner && (
-                                      <BsStarFill className="text-purple-500 w-4 h-4" />
-                                    )}
-                                    {creator.isEarlySupporter && (
-                                      <BsAwardFill className="text-amber-500 w-4 h-4" />
-                                    )}
+                              <div className="mt-3 flex-1">
+                                <div className="h-8 bg-slate-200 rounded w-full"></div>
+                              </div>
+                              <div className="flex items-center justify-center gap-8 mt-auto pt-2">
+                                <div className="h-3 bg-slate-200 rounded w-20"></div>
+                                <div className="h-4 w-px bg-slate-200"></div>
+                                <div className="h-3 bg-slate-200 rounded w-24"></div>
+                              </div>
+                            </div>
+                          </motion.div>
+                        ))
+                    : combinedData.popularCreators
+                        ?.slice(0, showAllCreators ? 6 : 3)
+                        .map((creator, index) =>
+                          creator ? (
+                            <motion.div
+                              key={creator.handle}
+                              initial={{ opacity: 0, scale: 0.9 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              whileHover={{ y: -5, scale: 1.02 }}
+                              transition={{ duration: 0.2 }}
+                            >
+                              <Link
+                                href={`/${creator.handle}`}
+                                className="block p-4 bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 group relative overflow-hidden h-[180px] w-full"
+                              >
+                                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                                <div className="relative h-full flex flex-col">
+                                  <div className="flex items-center gap-3 flex-shrink-0">
+                                    <div className="relative w-12 h-12 flex-shrink-0">
+                                      <Image
+                                        src={
+                                          creator.image || '/default-avatar.png'
+                                        }
+                                        alt={creator.name || creator.handle}
+                                        fill
+                                        className={`object-cover ${
+                                          creator.profilePictureShape ===
+                                          'circle'
+                                            ? 'rounded-full'
+                                            : creator.profilePictureShape ===
+                                              'square'
+                                            ? 'rounded-none'
+                                            : 'rounded-full'
+                                        }`}
+                                      />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-1 flex-wrap">
+                                        <h3 className="font-semibold text-slate-900 truncate max-w-[120px]">
+                                          {creator.name || creator.handle}
+                                        </h3>
+                                        <div className="flex items-center gap-0.5 flex-shrink-0">
+                                          {creator.isVerified && (
+                                            <BsCheckCircleFill className="text-blue-500 w-4 h-4" />
+                                          )}
+                                          {creator.isStaff && (
+                                            <BsShieldFill className="text-blue-500 w-4 h-4" />
+                                          )}
+                                          {creator.isPartner && (
+                                            <BsStarFill className="text-purple-500 w-4 h-4" />
+                                          )}
+                                          {creator.isEarlySupporter && (
+                                            <BsAwardFill className="text-amber-500 w-4 h-4" />
+                                          )}
+                                        </div>
+                                      </div>
+                                      <p className="text-sm text-slate-500 truncate">
+                                        @{creator.handle}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="mt-3 flex-1 relative">
+                                    <p className="text-sm text-slate-600 line-clamp-2 absolute inset-0">
+                                      {creator.bio || 'No bio yet'}
+                                    </p>
+                                  </div>
+                                  <div className="flex items-center justify-center text-sm text-slate-500 mt-auto pt-2 flex-shrink-0 w-full">
+                                    <div className="flex items-center gap-8">
+                                      <div className="flex items-center gap-1">
+                                        <BsEye className="w-4 h-4" />
+                                        <span>
+                                          {creator.totalViews.toLocaleString()}{' '}
+                                          views
+                                        </span>
+                                      </div>
+                                      <div className="h-4 w-px bg-slate-200"></div>
+                                      <div className="flex items-center gap-1">
+                                        <BsPerson className="w-4 h-4" />
+                                        <span>
+                                          {creator.followers >= 1000000
+                                            ? `${(
+                                                creator.followers / 1000000
+                                              ).toFixed(1)}M`
+                                            : creator.followers >= 1000
+                                            ? `${(
+                                                creator.followers / 1000
+                                              ).toFixed(1)}K`
+                                            : creator.followers.toLocaleString()}{' '}
+                                          followers
+                                        </span>
+                                      </div>
+                                    </div>
                                   </div>
                                 </div>
-                                <p className="text-sm text-slate-500 truncate">
-                                  @{creator.handle}
-                                </p>
+                              </Link>
+                            </motion.div>
+                          ) : (
+                            <motion.div
+                              key={`skeleton-${index}`}
+                              initial={{ opacity: 0, scale: 0.9 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ duration: 0.2 }}
+                              className="block p-4 bg-white rounded-2xl border border-slate-200 shadow-sm h-[180px] w-full relative overflow-hidden"
+                            >
+                              <div className="animate-pulse flex flex-col h-full">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-12 h-12 bg-slate-200 rounded-full"></div>
+                                  <div className="flex-1">
+                                    <div className="h-4 bg-slate-200 rounded w-24 mb-2"></div>
+                                    <div className="h-3 bg-slate-200 rounded w-16"></div>
+                                  </div>
+                                </div>
+                                <div className="mt-3 flex-1">
+                                  <div className="h-8 bg-slate-200 rounded w-full"></div>
+                                </div>
+                                <div className="flex items-center justify-center gap-8 mt-auto pt-2">
+                                  <div className="h-3 bg-slate-200 rounded w-20"></div>
+                                  <div className="h-4 w-px bg-slate-200"></div>
+                                  <div className="h-3 bg-slate-200 rounded w-24"></div>
+                                </div>
                               </div>
-                            </div>
-                            <div className="mt-3 flex-1 relative">
-                              <p className="text-sm text-slate-600 line-clamp-2 absolute inset-0">
-                                {creator.bio || 'No bio yet'}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-1 text-sm text-slate-500 mt-auto pt-2 flex-shrink-0">
-                              <BsEye className="w-4 h-4" />
-                              <span>
-                                {creator.totalViews.toLocaleString()} views
-                              </span>
-                            </div>
-                          </div>
-                        </Link>
-                      </motion.div>
-                    ))}
+                            </motion.div>
+                          )
+                        )}
                 </div>
 
                 {popularCreators?.length > 3 && (
-                  <motion.button
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3, delay: 0.2 }}
-                    onClick={() => setShowAllCreators(!showAllCreators)}
-                    className="mt-6 px-6 py-2 text-sm font-medium text-slate-700 bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 group relative overflow-hidden"
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 via-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <span className="relative z-10 flex items-center gap-2">
-                      {showAllCreators ? (
-                        <>
-                          Show less
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 20 20"
-                            fill="currentColor"
-                            className="w-4 h-4"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M14.77 12.79a.75.75 0 01-1.06-.02L10 8.832 6.29 12.77a.75.75 0 11-1.08-1.04l4.25-4.5a.75.75 0 011.08 0l4.25 4.5a.75.75 0 01-.02 1.06z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        </>
-                      ) : (
-                        <>
-                          View more
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 20 20"
-                            fill="currentColor"
-                            className="w-4 h-4"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        </>
-                      )}
-                    </span>
-                  </motion.button>
+                  <div className="mt-6 flex flex-col items-center gap-2">
+                    <motion.button
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: 0.2 }}
+                      onClick={() => setShowAllCreators(!showAllCreators)}
+                      className="px-6 py-2 text-sm font-medium text-slate-700 bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 group relative overflow-hidden"
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 via-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                      <span className="relative z-10 flex items-center gap-2">
+                        {showAllCreators ? (
+                          <>
+                            Show less
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 20 20"
+                              fill="currentColor"
+                              className="w-4 h-4"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M14.77 12.79a.75.75 0 01-1.06-.02L10 8.832 6.29 12.77a.75.75 0 11-1.08-1.04l4.25-4.5a.75.75 0 011.08 0l4.25 4.5a.75.75 0 01-.02 1.06z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          </>
+                        ) : (
+                          <>
+                            View more
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 20 20"
+                              fill="currentColor"
+                              className="w-4 h-4"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          </>
+                        )}
+                      </span>
+                    </motion.button>
+                  </div>
                 )}
               </div>
             </motion.div>
@@ -825,7 +913,7 @@ const Home = () => {
                     href="/register"
                     className="text-sm font-medium text-white bg-white/10 px-4 py-2 rounded-lg hover:bg-white/20 transition-all duration-200"
                   >
-                    Get Started – It's Free
+                    Get Started
                   </Link>
                 </div>
               </div>
@@ -961,10 +1049,19 @@ const Home = () => {
 
               {/* Bottom bar */}
               <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-4">
-                <p className="text-gray-500 text-sm">
-                  &copy; {new Date().getFullYear()} {domain}. All rights
-                  reserved.
-                </p>
+                <div className="flex flex-col gap-2 w-full sm:w-auto">
+                  <p className="text-gray-500 text-xs text-center sm:text-left">
+                    <span className="text-sm">1 - </span> Popular profiles may
+                    include fan accounts of celebrities who have not personally
+                    signed up. These profiles are curated based on engagement
+                    and views, but may not be officially affiliated with the
+                    celebrity.
+                  </p>
+                  <p className="text-gray-500 text-sm">
+                    &copy; {new Date().getFullYear()} {domain}. All rights
+                    reserved.
+                  </p>
+                </div>
                 <p className="text-gray-500 text-sm flex items-center gap-1">
                   Made with
                   <span className="text-red-400 animate-pulse">❤️</span>
