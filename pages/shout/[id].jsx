@@ -1,5 +1,4 @@
 import { useRouter } from 'next/router';
-import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import Head from 'next/head';
 import Image from 'next/image';
@@ -8,7 +7,6 @@ import { formatDistanceToNow } from 'date-fns';
 import Link from 'next/link';
 import {
   BsArrowLeft,
-  BsThreeDotsVertical,
   BsShare,
   BsFlag,
   BsVolumeMute,
@@ -16,7 +14,7 @@ import {
 } from 'react-icons/bs';
 import Loader from '@/components/utils/loading-spinner';
 import NotFound from '@/components/utils/not-found';
-import { useEffect, useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import ReportShoutAlert from '@/components/shared/alerts/report-shout-alert';
 import toast from 'react-hot-toast';
 import dynamic from 'next/dynamic';
@@ -43,33 +41,51 @@ const removeImgurUrls = (text) => {
   return text.replace(imgurRegex, '').trim();
 };
 
-const ShoutPage = () => {
-  const router = useRouter();
-  const { id } = router.query;
-  const [mounted, setMounted] = useState(false);
+export async function getServerSideProps({ params, req }) {
+  try {
+    // Get the protocol and host from the request
+    const protocol = req.headers['x-forwarded-proto'] || 'http';
+    const host = req.headers.host;
+    const baseUrl = `${protocol}://${host}`;
+
+    // Fetch shout data
+    const response = await axios.get(`${baseUrl}/api/shouts/${params.id}`);
+    const shout = response.data;
+
+    if (!shout) {
+      return {
+        notFound: true,
+      };
+    }
+
+    return {
+      props: {
+        shout,
+        baseUrl,
+        host,
+      },
+    };
+  } catch (error) {
+    return {
+      notFound: true,
+    };
+  }
+}
+
+const ShoutPage = ({ shout, baseUrl, host }) => {
   const [isMuted, setIsMuted] = useState(true);
   const [volume, setVolume] = useState(0.5);
-  const [playerReady, setPlayerReady] = useState(false);
-  const [playerLoaded, setPlayerLoaded] = useState(false);
   const [showReportAlert, setShowReportAlert] = useState(false);
   const playerRef = useRef(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const { data: shout, isLoading } = useQuery(
-    ['shout', id],
-    async () => {
-      const response = await axios.get(`/api/shouts/${id}`);
-      return response.data;
-    },
-    {
-      enabled: !!id,
-      staleTime: 1000 * 60 * 5, // Cache for 5 minutes
-      refetchOnWindowFocus: false,
-    }
-  );
+  const theme = {
+    palette: shout?.user?.themePalette?.palette || [
+      '#2A303C',
+      '#242933',
+      '#A6ADBB',
+      '#6D68E6',
+    ],
+  };
 
   const handleShare = async () => {
     try {
@@ -107,70 +123,33 @@ const ShoutPage = () => {
     setIsMuted(newVolume === 0);
   };
 
-  if (!mounted) return null;
-
-  if (isLoading) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-full h-full absolute inset-0 bg-black/90" />
-        <div className="relative z-10">
-          <Loader />
-        </div>
-      </div>
-    );
-  }
-
-  if (!shout) {
-    return <NotFound />;
-  }
-
-  const theme = {
-    palette: shout?.user?.themePalette?.palette || [
-      '#2A303C',
-      '#242933',
-      '#A6ADBB',
-      '#6D68E6',
-    ],
-  };
+  const ogImage = shout.user.image || `${baseUrl}/default-avatar.png`;
+  const title = `${shout.user.name || shout.user.handle}'s Shout`;
+  const description = shout.content.slice(0, 160);
+  const url = `${baseUrl}/shout/${shout.id}`;
 
   return (
     <>
       <Head>
-        <title>{`${shout.user.name || shout.user.handle}'s Shout`}</title>
-        <meta name="description" content={shout.content.slice(0, 160)} />
+        <title>{title}</title>
+        <meta name="description" content={description} />
 
         {/* Open Graph / Facebook */}
         <meta property="og:type" content="article" />
-        <meta
-          property="og:title"
-          content={`${shout.user.name || shout.user.handle}'s Shout`}
-        />
-        <meta property="og:description" content={shout.content.slice(0, 160)} />
-        <meta
-          property="og:image"
-          content={shout.user.image || '/default-avatar.png'}
-        />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:image" content={ogImage} />
         <meta property="og:site_name" content="LibreLinks" />
-        <meta
-          property="og:url"
-          content={`https://librelinks.me/shout/${shout.id}`}
-        />
+        <meta property="og:url" content={url} />
 
         {/* Twitter */}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta
-          name="twitter:title"
-          content={`${shout.user.name || shout.user.handle}'s Shout`}
-        />
-        <meta
-          name="twitter:description"
-          content={shout.content.slice(0, 160)}
-        />
-        <meta
-          name="twitter:image"
-          content={shout.user.image || '/default-avatar.png'}
-        />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={ogImage} />
         <meta name="twitter:creator" content={`@${shout.user.handle}`} />
+        <meta property="twitter:domain" content={host} />
+        <meta property="twitter:url" content={url} />
       </Head>
 
       <div
@@ -228,7 +207,6 @@ const ShoutPage = () => {
                 playing={!isMuted}
                 volume={volume}
                 loop={true}
-                onReady={() => setPlayerReady(true)}
                 width="0"
                 height="0"
               />

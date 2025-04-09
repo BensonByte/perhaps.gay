@@ -9,45 +9,52 @@ const defaultTheme = {
   palette: ['#2A303C', '#242933', '#A6ADBB', '#6D68E6'],
 };
 
-export async function getServerSideProps() {
+export async function getServerSideProps({ req }) {
+  // Get the protocol and host from the request
+  const protocol = req.headers['x-forwarded-proto'] || 'http';
+  const host = req.headers.host;
+  const baseUrl = `${protocol}://${host}`;
+
   return {
     props: {
       theme: defaultTheme,
+      baseUrl,
+      host,
     },
   };
 }
 
-const ShoutNotFoundPage = ({ theme = defaultTheme }) => {
+const ShoutNotFoundPage = ({ theme = defaultTheme, baseUrl, host }) => {
   // Ensure theme is always available
   const safeTheme = theme || defaultTheme;
+
+  const title = 'Shout Not Found | LibreLinks';
+  const description =
+    "The shout you're looking for doesn't exist or has been removed.";
+  const ogImage = `${baseUrl}/assets/og-image.png`;
+  const url = `${baseUrl}/shout`;
 
   return (
     <>
       <Head>
-        <title>Shout Not Found | LibreLinks</title>
-        <meta
-          name="description"
-          content="The shout you're looking for doesn't exist or has been removed."
-        />
+        <title>{title}</title>
+        <meta name="description" content={description} />
 
         {/* Open Graph / Facebook */}
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="Shout Not Found | LibreLinks" />
-        <meta
-          property="og:description"
-          content="The shout you're looking for doesn't exist or has been removed."
-        />
-        <meta property="og:image" content="/assets/og-image.png" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:image" content={ogImage} />
         <meta property="og:site_name" content="LibreLinks" />
+        <meta property="og:url" content={url} />
 
         {/* Twitter */}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Shout Not Found | LibreLinks" />
-        <meta
-          name="twitter:description"
-          content="The shout you're looking for doesn't exist or has been removed."
-        />
-        <meta name="twitter:image" content="/assets/og-image.png" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={ogImage} />
+        <meta property="twitter:domain" content={host} />
+        <meta property="twitter:url" content={url} />
       </Head>
 
       <div
