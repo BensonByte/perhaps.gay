@@ -43,41 +43,46 @@ const removeImgurUrls = (text) => {
 
 export async function getServerSideProps({ params, req }) {
   try {
-    // Get the protocol and host from the request
+    // Get the protocol and host from the request for meta tags
     const protocol = req.headers['x-forwarded-proto'] || 'http';
     const host = req.headers.host;
     const baseUrl = `${protocol}://${host}`;
 
-    // Fetch shout data
-    const response = await axios.get(`${baseUrl}/api/shouts/${params.id}`);
-    const shout = response.data;
+    // Use relative URL for API call
+    const response = await axios.get(`/api/shouts/${params.id}`, {
+      baseURL: baseUrl, // This ensures the request works in both development and production
+      validateStatus: (status) => status < 500, // Consider only 500+ as errors
+    });
 
-    if (!shout) {
+    // Handle 404 and other client errors explicitly
+    if (!response.data || response.status === 404) {
+      console.warn(`Shout not found: ${params.id}`);
       return {
         notFound: true,
       };
     }
 
-    // Ensure theme data is properly structured
-    if (!shout.user.themePalette) {
-      shout.user.themePalette = {
-        name: 'Light',
-        palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
-      };
-    }
+    const shout = response.data;
 
-    // Validate theme palette structure
-    if (
+    // Ensure theme data is properly structured with fallback
+    const defaultTheme = {
+      name: 'Light',
+      palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
+    };
+
+    // Ensure user and themePalette exist
+    if (!shout.user) {
+      shout.user = {
+        themePalette: defaultTheme,
+      };
+    } else if (!shout.user.themePalette) {
+      shout.user.themePalette = defaultTheme;
+    } else if (
       !Array.isArray(shout.user.themePalette.palette) ||
       shout.user.themePalette.palette.length !== 4
     ) {
       console.warn('Invalid theme palette structure, using default theme');
-      shout.user.themePalette.palette = [
-        '#FFFFFF',
-        '#F2F2F2',
-        '#1F2937',
-        '#6170F8',
-      ];
+      shout.user.themePalette = defaultTheme;
     }
 
     return {
@@ -88,7 +93,12 @@ export async function getServerSideProps({ params, req }) {
       },
     };
   } catch (error) {
-    console.error('Error fetching shout:', error);
+    console.error(
+      'Error fetching shout:',
+      error?.response?.data || error.message
+    );
+
+    // Return 404 for any error to avoid showing error page to users
     return {
       notFound: true,
     };
