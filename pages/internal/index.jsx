@@ -35,6 +35,11 @@ export default function InternalAdmin() {
   const [giftCodeFilter, setGiftCodeFilter] = useState('all');
   const [giftCodesPerPage, setGiftCodesPerPage] = useState(10);
   const [giftCodesPage, setGiftCodesPage] = useState(1);
+  const [isChangingEmail, setIsChangingEmail] = useState(false);
+  const [emailChangeData, setEmailChangeData] = useState({
+    userId: '',
+    newEmail: '',
+  });
 
   // Maintenance Banner States
   const [maintenanceBanner, setMaintenanceBanner] = useState({
@@ -120,14 +125,14 @@ export default function InternalAdmin() {
     setIsGeneratingGift(true);
     try {
       const response = await axios.post('/api/internal/gift-codes');
-      setGiftCodes(prev => [...response.data, ...prev]);
+      setGiftCodes((prev) => [...response.data, ...prev]);
       toast.success('Gift code generated successfully');
     } catch (error) {
       console.error('Error generating gift code:', error);
       toast.error('Failed to generate gift code');
     } finally {
       setIsGeneratingGift(false);
-    };
+    }
   };
 
   useEffect(() => {
@@ -208,16 +213,16 @@ export default function InternalAdmin() {
       setFilteredGiftCodes([]);
       return;
     }
-    
+
     let filtered = [...giftCodes];
-    
+
     // Apply status filter
     if (giftCodeFilter === 'active') {
-      filtered = filtered.filter(code => !code.isRedeemed);
+      filtered = filtered.filter((code) => !code.isRedeemed);
     } else if (giftCodeFilter === 'redeemed') {
-      filtered = filtered.filter(code => code.isRedeemed);
+      filtered = filtered.filter((code) => code.isRedeemed);
     }
-    
+
     setFilteredGiftCodes(filtered);
     // Reset to first page when filter changes
     setGiftCodesPage(1);
@@ -228,8 +233,10 @@ export default function InternalAdmin() {
     (giftCodesPage - 1) * giftCodesPerPage,
     giftCodesPage * giftCodesPerPage
   );
-  
-  const totalGiftCodePages = Math.ceil(filteredGiftCodes.length / giftCodesPerPage);
+
+  const totalGiftCodePages = Math.ceil(
+    filteredGiftCodes.length / giftCodesPerPage
+  );
 
   // Show loading state while session is being fetched or admin status is being verified
   if (status === 'loading' || !adminVerified) {
@@ -369,6 +376,37 @@ export default function InternalAdmin() {
     }
   };
 
+  const handleEmailChange = async (e) => {
+    e.preventDefault();
+    setIsChangingEmail(true);
+
+    try {
+      const response = await axios.post(
+        '/api/internal/change-email',
+        emailChangeData
+      );
+      toast.success(response.data.message);
+
+      // Update the users list to reflect the change
+      const updatedUsers = users.map((user) =>
+        user.id === emailChangeData.userId
+          ? { ...user, email: emailChangeData.newEmail }
+          : user
+      );
+      setUsers(updatedUsers);
+
+      // Reset the form
+      setEmailChangeData({
+        userId: '',
+        newEmail: '',
+      });
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Failed to change email');
+    } finally {
+      setIsChangingEmail(false);
+    }
+  };
+
   return (
     <>
       <Head>
@@ -420,7 +458,10 @@ export default function InternalAdmin() {
                 {/* Filter controls */}
                 <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
                   <div className="flex items-center gap-3">
-                    <label htmlFor="giftCodeFilter" className="text-sm font-medium text-gray-700">
+                    <label
+                      htmlFor="giftCodeFilter"
+                      className="text-sm font-medium text-gray-700"
+                    >
                       Filter:
                     </label>
                     <select
@@ -434,7 +475,10 @@ export default function InternalAdmin() {
                       <option value="redeemed">Redeemed Only</option>
                     </select>
 
-                    <label htmlFor="giftCodesPerPage" className="ml-4 text-sm font-medium text-gray-700">
+                    <label
+                      htmlFor="giftCodesPerPage"
+                      className="ml-4 text-sm font-medium text-gray-700"
+                    >
                       Show:
                     </label>
                     <select
@@ -455,7 +499,12 @@ export default function InternalAdmin() {
                   </div>
 
                   <div className="text-sm text-gray-500">
-                    Showing {Math.min(1, filteredGiftCodes.length)}-{Math.min(giftCodesPage * giftCodesPerPage, filteredGiftCodes.length)} of {filteredGiftCodes.length} codes
+                    Showing {Math.min(1, filteredGiftCodes.length)}-
+                    {Math.min(
+                      giftCodesPage * giftCodesPerPage,
+                      filteredGiftCodes.length
+                    )}{' '}
+                    of {filteredGiftCodes.length} codes
                   </div>
                 </div>
 
@@ -497,7 +546,9 @@ export default function InternalAdmin() {
                               {code.redeemedBy ? (
                                 <div>
                                   <p>{code.redeemedBy.name}</p>
-                                  <p className="text-gray-500">@{code.redeemedBy.handle}</p>
+                                  <p className="text-gray-500">
+                                    @{code.redeemedBy.handle}
+                                  </p>
                                 </div>
                               ) : (
                                 '-'
@@ -508,13 +559,19 @@ export default function InternalAdmin() {
                                 onClick={async () => {
                                   try {
                                     if (!navigator.clipboard) {
-                                      throw new Error('Clipboard access not supported in this browser');
+                                      throw new Error(
+                                        'Clipboard access not supported in this browser'
+                                      );
                                     }
-                                    await navigator.clipboard.writeText(`${domain}/onboarding/gift?code=${code.code}`);
+                                    await navigator.clipboard.writeText(
+                                      `${domain}/onboarding/gift?code=${code.code}`
+                                    );
                                     toast.success('Copied URL to clipboard!');
                                   } catch (err) {
                                     console.error('Clipboard error:', err);
-                                    toast.error('Failed to copy link. Please try again.');
+                                    toast.error(
+                                      'Failed to copy link. Please try again.'
+                                    );
                                   }
                                 }}
                                 className="text-sm text-blue-600 hover:text-blue-800"
@@ -524,15 +581,28 @@ export default function InternalAdmin() {
                               {!code.isRedeemed ? (
                                 <button
                                   onClick={async () => {
-                                    if (!confirm('Are you sure you want to deactivate this gift code?')) return;
+                                    if (
+                                      !confirm(
+                                        'Are you sure you want to deactivate this gift code?'
+                                      )
+                                    )
+                                      return;
                                     try {
-                                      await axios.post(`/api/internal/gift-codes/${code.id}/deactivate`);
+                                      await axios.post(
+                                        `/api/internal/gift-codes/${code.id}/deactivate`
+                                      );
                                       // Refresh the gift codes list
-                                      const response = await axios.get('/api/internal/gift-codes');
+                                      const response = await axios.get(
+                                        '/api/internal/gift-codes'
+                                      );
                                       setGiftCodes(response.data);
-                                      toast.success('Gift code deactivated successfully');
+                                      toast.success(
+                                        'Gift code deactivated successfully'
+                                      );
                                     } catch (err) {
-                                      toast.error('Failed to deactivate gift code');
+                                      toast.error(
+                                        'Failed to deactivate gift code'
+                                      );
                                     }
                                   }}
                                   className="text-sm text-red-600 hover:text-red-800"
@@ -542,12 +612,23 @@ export default function InternalAdmin() {
                               ) : (
                                 <button
                                   onClick={async () => {
-                                    if (!confirm('Are you sure you want to delete this redeemed gift code from your dashboard?')) return;
+                                    if (
+                                      !confirm(
+                                        'Are you sure you want to delete this redeemed gift code from your dashboard?'
+                                      )
+                                    )
+                                      return;
                                     try {
-                                      await axios.delete(`/api/internal/gift-codes/${code.id}`);
+                                      await axios.delete(
+                                        `/api/internal/gift-codes/${code.id}`
+                                      );
                                       // Remove the code from the list
-                                      setGiftCodes(prev => prev.filter(c => c.id !== code.id));
-                                      toast.success('Gift code deleted successfully');
+                                      setGiftCodes((prev) =>
+                                        prev.filter((c) => c.id !== code.id)
+                                      );
+                                      toast.success(
+                                        'Gift code deleted successfully'
+                                      );
                                     } catch (err) {
                                       toast.error('Failed to delete gift code');
                                     }
@@ -567,19 +648,25 @@ export default function InternalAdmin() {
                     {totalGiftCodePages > 1 && (
                       <div className="flex items-center justify-between mt-4">
                         <button
-                          onClick={() => setGiftCodesPage(prev => Math.max(prev - 1, 1))}
+                          onClick={() =>
+                            setGiftCodesPage((prev) => Math.max(prev - 1, 1))
+                          }
                           disabled={giftCodesPage === 1}
                           className="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50"
                         >
                           Previous
                         </button>
-                        
+
                         <div className="text-sm">
                           Page {giftCodesPage} of {totalGiftCodePages}
                         </div>
-                        
+
                         <button
-                          onClick={() => setGiftCodesPage(prev => Math.min(prev + 1, totalGiftCodePages))}
+                          onClick={() =>
+                            setGiftCodesPage((prev) =>
+                              Math.min(prev + 1, totalGiftCodePages)
+                            )
+                          }
                           disabled={giftCodesPage === totalGiftCodePages}
                           className="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50"
                         >
@@ -590,8 +677,8 @@ export default function InternalAdmin() {
                   </div>
                 ) : (
                   <p className="text-center py-8 text-gray-500">
-                    {giftCodeFilter !== 'all' 
-                      ? `No ${giftCodeFilter} gift codes found` 
+                    {giftCodeFilter !== 'all'
+                      ? `No ${giftCodeFilter} gift codes found`
                       : 'No gift codes found'}
                   </p>
                 )}
@@ -1196,6 +1283,58 @@ export default function InternalAdmin() {
                     Next
                   </button>
                 </div>
+              </div>
+
+              {/* Add this new section for email change */}
+              <div className="max-w-4xl mx-auto my-8 p-6 bg-white rounded-lg shadow">
+                <h2 className="text-xl font-semibold mb-4">
+                  Change User Email
+                </h2>
+                <form onSubmit={handleEmailChange} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      User ID
+                    </label>
+                    <input
+                      type="text"
+                      value={emailChangeData.userId}
+                      onChange={(e) =>
+                        setEmailChangeData((prev) => ({
+                          ...prev,
+                          userId: e.target.value,
+                        }))
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      placeholder="Enter user ID"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      New Email
+                    </label>
+                    <input
+                      type="email"
+                      value={emailChangeData.newEmail}
+                      onChange={(e) =>
+                        setEmailChangeData((prev) => ({
+                          ...prev,
+                          newEmail: e.target.value,
+                        }))
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      placeholder="Enter new email"
+                      required
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isChangingEmail}
+                    className="px-4 py-2 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    {isChangingEmail ? 'Changing...' : 'Change Email'}
+                  </button>
+                </form>
               </div>
             </div>
           </div>

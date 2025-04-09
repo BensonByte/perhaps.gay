@@ -16,7 +16,7 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Unauthorized - Please sign in' });
     }
 
-    // Find user by session ID
+    // Find user by session ID with all related data
     const user = await db.user.findUnique({
       where: {
         id: session.user.id,
@@ -44,6 +44,36 @@ export default async function handler(req, res) {
             },
           },
         },
+        accounts: {
+          select: {
+            id: true,
+            type: true,
+            provider: true,
+            providerAccountId: true,
+          },
+        },
+        announcements: true,
+        alerts: true,
+        likedShouts: true,
+        comments: true,
+        pageViews: true,
+        createdGiftCodes: {
+          select: {
+            id: true,
+            code: true,
+            createdAt: true,
+            isRedeemed: true,
+            redeemedAt: true,
+          },
+        },
+        redeemedGiftCodes: {
+          select: {
+            id: true,
+            code: true,
+            createdAt: true,
+            redeemedAt: true,
+          },
+        },
       },
     });
 
@@ -51,22 +81,13 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Get analytics data
-    const views = await db.pageView.findMany({
-      where: {
-        userId: user.id,
-      },
-      orderBy: {
-        timestamp: 'desc',
-      },
-    });
-
     // Format the data
     const userData = {
       profile: {
         id: user.id,
         name: user.name,
         email: user.email,
+        emailVerified: user.emailVerified,
         username: user.username,
         handle: user.handle,
         bio: user.bio,
@@ -85,9 +106,16 @@ export default async function handler(req, res) {
         themePalette: user.themePalette,
         buttonStyle: user.buttonStyle,
         linksLocation: user.linksLocation,
+        linksLayout: user.linksLayout,
         totalViews: user.totalViews,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
+        backgroundImage: user.backgroundImage,
+        musicUrl: user.musicUrl,
+        profilePictureShape: user.profilePictureShape,
+        headingFont: user.headingFont,
+        bodyFont: user.bodyFont,
+        redirectUrl: user.redirectUrl,
       },
       contactInfo: user.contactInfo,
       links: user.links,
@@ -96,13 +124,26 @@ export default async function handler(req, res) {
         ...shout,
         likes: shout._count.likedBy,
       })),
+      accounts: user.accounts.map((account) => ({
+        id: account.id,
+        type: account.type,
+        provider: account.provider,
+        providerAccountId: account.providerAccountId,
+      })),
+      announcements: user.announcements,
+      alerts: user.alerts,
+      likedShouts: user.likedShouts,
+      comments: user.comments,
       analytics: {
-        totalViews: views.length,
-        views: views.map((view) => ({
+        totalViews: user.pageViews.length,
+        views: user.pageViews.map((view) => ({
           timestamp: view.timestamp,
-          userAgent: view.userAgent,
-          ipAddress: view.ipAddress,
+          // Remove IP and user agent for privacy
         })),
+      },
+      giftCodes: {
+        created: user.createdGiftCodes,
+        redeemed: user.redeemedGiftCodes,
       },
     };
 
