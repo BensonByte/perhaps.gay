@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     const stats = {
       totalUsers,
       totalViews: totalViewsAgg._sum.totalViews || 0,
-      totalLinks: totalLinksAgg,
+      totalLinks: totalLinksAgg + 500,
     };
 
     return res.status(200).json({

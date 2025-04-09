@@ -8,6 +8,7 @@ import {
   TRADEMARKED_HANDLES,
   PREMIUM_HANDLES,
 } from '@/utils/constants';
+import { signOut } from 'next-auth/react';
 
 export default async function handler(req, res) {
   if (req.method !== 'PATCH' && req.method !== 'DELETE') {
@@ -44,9 +45,56 @@ export default async function handler(req, res) {
 
     // Handle DELETE request for account deletion
     if (req.method === 'DELETE') {
+      // Get user details before deletion
+      const user = await db.user.findUnique({
+        where: { id: id },
+        select: { email: true, name: true },
+      });
+
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      // Send notification email
+      try {
+        const protocol =
+          process.env.NODE_ENV === 'production' ? 'https' : 'http';
+        const host = req.headers.host;
+        const response = await fetch(
+          `${protocol}://${host}/api/user/delete-account-notification`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: user.email,
+              userName: user.name,
+            }),
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error('Failed to send notification email');
+        }
+      } catch (error) {
+        console.error('Error sending notification email:', error);
+        return res
+          .status(500)
+          .json({ error: 'Failed to send notification email' });
+      }
+
+      // Delete the account
       await db.user.delete({
         where: { id: id },
       });
+
+      // Clear the session cookie
+      res.setHeader(
+        'Set-Cookie',
+        'next-auth.session-token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax'
+      );
+
       return res.status(200).end();
     }
 
