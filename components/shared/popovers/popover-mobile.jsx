@@ -2,21 +2,75 @@ import { Edit, ArchiveIcon, Trash } from 'lucide-react';
 import EditLinkModal from '../modals/edit-link';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import { Drawer } from 'vaul';
-import CustomAlert from '../alerts/custom-alert';
+import ArchiveAlertMobile from '../alerts/archive-alert-mobile';
 import DeleteAlert from '../alerts/delete-alert';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import axios from 'axios';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'react-hot-toast';
+import { signalIframe } from '@/utils/helpers';
+import useCurrentUser from '@/hooks/useCurrentUser';
+import { useMutation } from '@tanstack/react-query';
 
-const PopoverMobile = ({
-  id,
-  title,
-  url,
-  isArchived,
-  archiveProps,
-  deleteAlertProps,
-  closeDrawer,
-}) => {
+const PopoverMobile = ({ id, title, url, isArchived, onArchiveChange }) => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [showArchiveAlert, setShowArchiveAlert] = useState(false);
+
+  const { data: currentUser } = useCurrentUser();
+  const queryClient = useQueryClient();
+
+  const archiveMutation = useMutation(
+    async () => {
+      await axios.patch(`/api/links/${id}`, { archived: !isArchived });
+    },
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['links', currentUser?.id] });
+        signalIframe();
+        onArchiveChange(!isArchived);
+      },
+      onError: () => {
+        toast.error('Failed to update link');
+      },
+    }
+  );
+
+  const handleArchiveClick = () => {
+    setShowArchiveAlert(true);
+  };
+
+  const handleArchiveConfirm = () => {
+    archiveMutation.mutate();
+    setShowArchiveAlert(false);
+  };
+
+  const deleteMutation = useMutation(
+    async () => {
+      await axios.delete(`/api/links/${id}`);
+    },
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['links', currentUser?.id] });
+        signalIframe();
+        toast.success('Link deleted');
+      },
+      onError: () => {
+        toast.error('Failed to delete link');
+      },
+    }
+  );
+
+  const handleDeleteLink = () => {
+    deleteMutation.mutate();
+  };
+
+  const deleteAlertProps = {
+    action: handleDeleteLink,
+    title: 'Delete Link?',
+    desc: 'Are you sure you want to delete this link? This action cannot be undone.',
+    confirmMsg: 'Yes, delete link',
+  };
 
   return (
     <Drawer.Portal>
@@ -27,10 +81,7 @@ const PopoverMobile = ({
 
           <div className="space-y-2">
             <button
-              onClick={() => {
-                setIsEditModalOpen(true);
-                closeDrawer();
-              }}
+              onClick={() => setIsEditModalOpen(true)}
               className="group flex w-full items-center gap-4 rounded-xl p-4 text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-gray-100"
             >
               <Edit className="w-5 h-5 text-gray-500" />
@@ -45,17 +96,15 @@ const PopoverMobile = ({
               setIsOpen={setIsEditModalOpen}
             />
 
-            <AlertDialog.Root>
-              <AlertDialog.Trigger asChild>
-                <button className="group flex w-full items-center gap-4 rounded-xl p-4 text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-gray-100">
-                  <ArchiveIcon className="w-5 h-5 text-gray-500" />
-                  <span className="text-base">
-                    {!isArchived ? 'Archive' : 'Unarchive'}
-                  </span>
-                </button>
-              </AlertDialog.Trigger>
-              <CustomAlert {...archiveProps} />
-            </AlertDialog.Root>
+            <button
+              onClick={handleArchiveClick}
+              className="group flex w-full items-center gap-4 rounded-xl p-4 text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-gray-100"
+            >
+              <ArchiveIcon className="w-5 h-5 text-gray-500" />
+              <span className="text-base">
+                {!isArchived ? 'Archive' : 'Unarchive'}
+              </span>
+            </button>
 
             <AlertDialog.Root>
               <AlertDialog.Trigger asChild>
@@ -69,6 +118,13 @@ const PopoverMobile = ({
           </div>
         </div>
       </Drawer.Content>
+
+      <ArchiveAlertMobile
+        isOpen={showArchiveAlert}
+        onClose={() => setShowArchiveAlert(false)}
+        onConfirm={handleArchiveConfirm}
+        isArchived={isArchived}
+      />
     </Drawer.Portal>
   );
 };

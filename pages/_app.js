@@ -56,7 +56,7 @@ export default function App({ Component, pageProps }) {
         isRouteChanging={state.isRouteChanging}
         key={state.loadingKey}
       />
-      <Analytics />
+      <Analytics debug={false} />
       <QueryClientProvider client={queryClient}>
         <Toaster toastOptions={{ duration: 2500 }} position="bottom-center" />
         <SessionProvider session={pageProps.session}>

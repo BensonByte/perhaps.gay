@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap'); */
 /* @import url("https://fonts.googleapis.com/css2?family=Fira+Sans&display=swap"); */
 
 @tailwind base;
@@ -156,14 +156,22 @@
 }
 
 .featured-link {
-  background: linear-gradient(135deg, rgba(147, 51, 234, 0.2), rgba(79, 70, 229, 0.2));
+  background: linear-gradient(
+    135deg,
+    rgba(147, 51, 234, 0.2),
+    rgba(79, 70, 229, 0.2)
+  );
   border: 1px solid rgba(147, 51, 234, 0.3);
   box-shadow: 0 0 30px rgba(147, 51, 234, 0.2);
   transition: all 0.3s ease;
 }
 
 .featured-link:hover {
-  background: linear-gradient(135deg, rgba(147, 51, 234, 0.3), rgba(79, 70, 229, 0.3));
+  background: linear-gradient(
+    135deg,
+    rgba(147, 51, 234, 0.3),
+    rgba(79, 70, 229, 0.3)
+  );
   border: 1px solid rgba(147, 51, 234, 0.4);
   box-shadow: 0 0 40px rgba(147, 51, 234, 0.3);
   transform: scale(1.02);
@@ -226,8 +234,8 @@
 
 /* Hide scrollbar for IE, Edge and Firefox */
 .no-scrollbar {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
 }
 
 /* Button hover effects */

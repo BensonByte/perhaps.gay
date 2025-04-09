@@ -10,11 +10,11 @@ export default function MaintenanceBanner() {
 
   useEffect(() => {
     const fetchBannerData = async () => {
-      console.log('Fetching maintenance banner data...');
+      // console.log('Fetching maintenance banner data...');
       try {
-        console.log('Making API call to /api/maintenance-banner');
+        // console.log('Making API call to /api/maintenance-banner');
         const { data } = await axios.get('/api/maintenance-banner');
-        console.log('Banner data received:', data);
+        // console.log('Banner data received:', data);
         setBannerData(data);
 
         // Only track when the banner is active
@@ -27,8 +27,8 @@ export default function MaintenanceBanner() {
           });
         }
       } catch (error) {
-        console.error('Failed to fetch maintenance banner data:', error);
-        console.error('Error details:', error.message, error.response?.data);
+        // console.error('Failed to fetch maintenance banner data:', error);
+        // console.error('Error details:', error.message, error.response?.data);
       } finally {
         setLoading(false);
       }

@@ -9,7 +9,7 @@ import useCurrentUser from '@/hooks/useCurrentUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { signalIframe } from '@/utils/helpers';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
-import CustomAlert from '../alerts/custom-alert';
+import ArchiveAlert from '../alerts/archive-alert';
 import DeleteAlert from '../alerts/delete-alert';
 import useMediaQuery from '@/hooks/use-media-query';
 import PopoverMobile from './popover-mobile';
@@ -21,6 +21,7 @@ const PopoverDesktop = ({ id, title, url, archived }) => {
   const [openPopover, setOpenPopover] = useState(false);
   const [openDrawer, setOpenDrawer] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [showArchiveAlert, setShowArchiveAlert] = useState(false);
 
   const { data: currentUser } = useCurrentUser();
   const queryClient = useQueryClient();
@@ -34,7 +35,6 @@ const PopoverDesktop = ({ id, title, url, archived }) => {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['links', currentUser?.id] });
         signalIframe();
-        toast.success(!isArchived ? 'Link archived' : 'Link unarchived');
       },
       onError: () => {
         toast.error('Failed to update link');
@@ -82,18 +82,13 @@ const PopoverDesktop = ({ id, title, url, archived }) => {
     close: closePopOver,
   };
 
-  const archiveProps = {
-    action: handleToggleArchiving,
-    title: !isArchived ? 'Archive Link?' : 'Unarchive Link?',
-    desc: !isArchived
-      ? "Archived links will still work - they just won't show up on your main page."
-      : 'By unarchiving this link, it will show up on your main page again.',
-    confirmMsg: !isArchived ? 'Yes, archive' : 'Yes, unarchive',
-    close: closePopOver,
-  };
-
   const mobilePopOverProps = {
-    archiveProps,
+    archiveProps: {
+      isOpen: openPopover,
+      onClose: closePopOver,
+      onConfirm: handleToggleArchiving,
+      isArchived: isArchived,
+    },
     deleteAlertProps,
     title,
     id,
@@ -101,81 +96,109 @@ const PopoverDesktop = ({ id, title, url, archived }) => {
     archived,
     isArchived,
     closeDrawer,
+    onArchiveChange: (newArchivedState) => {
+      setIsArchived(newArchivedState);
+      archiveMutation.mutate();
+    },
+  };
+
+  const handleArchiveClick = () => {
+    setShowArchiveAlert(true);
+    setOpenPopover(false);
+  };
+
+  const handleArchiveConfirm = async () => {
+    try {
+      await axios.patch(`/api/links/${id}`, { archived: !isArchived });
+      setIsArchived(!isArchived);
+      queryClient.invalidateQueries(['links']);
+      signalIframe();
+      toast.success(!isArchived ? 'Link archived' : 'Link unarchived');
+      setShowArchiveAlert(false);
+    } catch (error) {
+      toast.error('Failed to update link');
+    }
   };
 
   return (
-    <PopoverPrimitive.Root open={openPopover} onOpenChange={setOpenPopover}>
-      {isMobile ? (
-        <Drawer.Root
-          open={openDrawer}
-          onOpenChange={setOpenDrawer}
-          shouldScaleBackground
-        >
-          <Drawer.Trigger asChild>
-            <button className="p-1">
-              <ThreeDots />
-            </button>
-          </Drawer.Trigger>
-          <PopoverMobile {...mobilePopOverProps} />
-        </Drawer.Root>
-      ) : (
-        <PopoverPrimitive.Trigger asChild>
-          <button className="p-1">
-            <ThreeDots />
-          </button>
-        </PopoverPrimitive.Trigger>
-      )}
-
-      <PopoverPrimitive.Portal>
-        {openPopover && (
-          <PopoverPrimitive.Content
-            align="end"
-            sideOffset={8}
-            className="z-50 w-[180px] rounded-xl border border-gray-200 bg-white p-2 shadow-lg outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2"
+    <>
+      <PopoverPrimitive.Root open={openPopover} onOpenChange={setOpenPopover}>
+        {isMobile ? (
+          <Drawer.Root
+            open={openDrawer}
+            onOpenChange={setOpenDrawer}
+            shouldScaleBackground
           >
-            <div className="space-y-1">
-              <button
-                onClick={() => setIsEditModalOpen(true)}
-                className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-gray-600 transition-colors hover:bg-gray-100"
-              >
-                <span className="font-medium">Edit</span>
-                <Edit className="h-4 w-4" />
+            <Drawer.Trigger asChild>
+              <button className="p-1">
+                <ThreeDots />
               </button>
-
-              <EditLinkModal
-                id={id}
-                title={title}
-                url={url}
-                isOpen={isEditModalOpen}
-                setIsOpen={setIsEditModalOpen}
-              />
-
-              <AlertDialog.Root>
-                <AlertDialog.Trigger asChild>
-                  <button className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-gray-600 transition-colors hover:bg-gray-100">
-                    <span className="font-medium">
-                      {!isArchived ? 'Archive' : 'Unarchive'}
-                    </span>
-                    <ArchiveIcon className="h-4 w-4" />
-                  </button>
-                </AlertDialog.Trigger>
-                <CustomAlert {...archiveProps} />
-              </AlertDialog.Root>
-
-              <AlertDialog.Root>
-                <AlertDialog.Trigger asChild>
-                  <button className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-red-500 transition-colors hover:bg-red-50">
-                    <span className="font-medium">Delete</span>
-                    <Trash className="h-4 w-4" />
-                  </button>
-                </AlertDialog.Trigger>
-                <DeleteAlert {...deleteAlertProps} />
-              </AlertDialog.Root>
+            </Drawer.Trigger>
+            <PopoverMobile {...mobilePopOverProps} />
+          </Drawer.Root>
+        ) : (
+          <PopoverPrimitive.Trigger asChild>
+            <div className="p-1 cursor-pointer">
+              <ThreeDots />
             </div>
-          </PopoverPrimitive.Content>
+          </PopoverPrimitive.Trigger>
         )}
-      </PopoverPrimitive.Portal>
-    </PopoverPrimitive.Root>
+
+        <PopoverPrimitive.Portal>
+          {openPopover && (
+            <PopoverPrimitive.Content
+              sideOffset={5}
+              className="z-50 w-56 rounded-xl bg-white p-1 shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]"
+            >
+              <div className="flex flex-col space-y-1">
+                <button
+                  onClick={() => setIsEditModalOpen(true)}
+                  className="group flex w-full items-center gap-4 rounded-xl p-4 text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-gray-100"
+                >
+                  <Edit className="w-5 h-5 text-gray-500" />
+                  <span className="text-base">Edit</span>
+                </button>
+
+                <EditLinkModal
+                  id={id}
+                  title={title}
+                  url={url}
+                  isOpen={isEditModalOpen}
+                  setIsOpen={setIsEditModalOpen}
+                />
+
+                <button
+                  onClick={handleArchiveClick}
+                  className="group flex w-full items-center gap-4 rounded-xl p-4 text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-gray-100"
+                >
+                  <ArchiveIcon className="w-5 h-5 text-gray-500" />
+                  <span className="text-base">
+                    {!isArchived ? 'Archive' : 'Unarchive'}
+                  </span>
+                </button>
+
+                <AlertDialog.Root>
+                  <AlertDialog.Trigger asChild>
+                    <button className="group flex w-full items-center gap-4 rounded-xl p-4 text-sm font-medium text-red-500 transition-all duration-200 hover:bg-red-50">
+                      <Trash className="w-5 h-5" />
+                      <span className="text-base">Delete</span>
+                    </button>
+                  </AlertDialog.Trigger>
+                  <DeleteAlert {...deleteAlertProps} />
+                </AlertDialog.Root>
+              </div>
+            </PopoverPrimitive.Content>
+          )}
+        </PopoverPrimitive.Portal>
+      </PopoverPrimitive.Root>
+
+      <ArchiveAlert
+        isOpen={showArchiveAlert}
+        onClose={() => setShowArchiveAlert(false)}
+        onConfirm={handleArchiveConfirm}
+        isArchived={isArchived}
+      />
+    </>
   );
 };
 

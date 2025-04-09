@@ -546,7 +546,7 @@ const Home = () => {
 
               {/* Popular Creators Grid */}
               <div className="flex flex-col items-center">
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 max-w-5xl mx-auto w-full">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 max-w-5xl mx-auto w-full px-4 sm:px-6">
                   {!combinedData || combinedData.popularCreators === undefined
                     ? // Show 6 skeleton loaders when loading or on error
                       Array(6)
@@ -588,6 +588,7 @@ const Home = () => {
                               animate={{ opacity: 1, scale: 1 }}
                               whileHover={{ y: -5, scale: 1.02 }}
                               transition={{ duration: 0.2 }}
+                              className="w-full"
                             >
                               <Link
                                 href={`/${creator.handle}`}
@@ -645,18 +646,18 @@ const Home = () => {
                                     </p>
                                   </div>
                                   <div className="flex items-center justify-center text-sm text-slate-500 mt-auto pt-2 flex-shrink-0 w-full">
-                                    <div className="flex items-center gap-8">
-                                      <div className="flex items-center gap-1">
-                                        <BsEye className="w-4 h-4" />
-                                        <span>
+                                    <div className="flex items-center gap-4 sm:gap-6">
+                                      <div className="flex items-center gap-1 whitespace-nowrap">
+                                        <BsEye className="w-4 h-4 flex-shrink-0" />
+                                        <span className="truncate">
                                           {creator.totalViews.toLocaleString()}{' '}
                                           views
                                         </span>
                                       </div>
-                                      <div className="h-4 w-px bg-slate-200"></div>
-                                      <div className="flex items-center gap-1">
-                                        <BsPerson className="w-4 h-4" />
-                                        <span>
+                                      <div className="h-4 w-px bg-slate-200 flex-shrink-0"></div>
+                                      <div className="flex items-center gap-1 whitespace-nowrap">
+                                        <BsPerson className="w-4 h-4 flex-shrink-0" />
+                                        <span className="truncate">
                                           {creator.followers >= 1000000
                                             ? `${(
                                                 creator.followers / 1000000

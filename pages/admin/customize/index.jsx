@@ -429,47 +429,9 @@ const Customize = () => {
     <>
       <Head>
         <title>{domain} | Customize</title>
-        {/* Load custom fonts - Update to include all fonts from FontsPicker */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&family=Gochi+Hand&family=Lato:wght@400;700&family=Raleway:wght@400;500;700&family=Oswald:wght@400;500;700&family=Nunito:wght@400;500;700&family=Merriweather:wght@400;700&family=Ubuntu:wght@400;500;700&family=Quicksand:wght@400;500;700&family=Josefin+Sans:wght@400;500;700&family=Pacifico&family=Dancing+Script:wght@400;700&family=Comfortaa:wght@400;700&family=Righteous&display=swap"
-          rel="stylesheet"
-        />
-        <style jsx global>{`
-          .heart-shape {
-            position: relative;
-            width: 32px;
-            height: 32px;
-            transform: rotate(45deg);
-          }
-
-          .heart-shape::before,
-          .heart-shape::after {
-            content: '';
-            position: absolute;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background-color: currentColor;
-          }
-
-          .heart-shape::before {
-            left: 0;
-            bottom: 0;
-          }
-
-          .heart-shape::after {
-            top: -16px;
-            right: 16px;
-          }
-
-          .triangle-shape {
-            width: 0;
-            height: 0;
-            border-left: 16px solid transparent;
-            border-right: 16px solid transparent;
-            border-bottom: 28px solid currentColor;
-          }
-        `}</style>
+        <meta name="description" content="Customize your profile" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="/favicon.ico" />
       </Head>
       <Layout>
         <div className="w-full lg:basis-3/5 pl-4 pr-4 border-r overflow-auto">

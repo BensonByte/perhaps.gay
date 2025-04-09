@@ -113,14 +113,14 @@ const LinkCard = (props) => {
                 </div>
               </div>
             </div>
-            <button className="flex justify-center items-center ">
+            <div className="flex justify-center items-center">
               <div className="flex items-center">
                 <small className="mr-8 hidden whitespace-nowrap text-sm text-gray-500 sm:block">
                   Added {timeAgo(props.createdAt, true)}
                 </small>
                 <PopoverDesktop {...props} />
               </div>
-            </button>
+            </div>
           </div>
         </div>
       </div>

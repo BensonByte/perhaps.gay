@@ -28,12 +28,12 @@ const PreviewBtn = () => {
       </div>
 
       <Drawer
-        id="drawer"
         open={isOpen}
         onClose={toggleDrawer}
         direction="bottom"
         size={'90vh'}
         className="overflow-auto h-[100vh]"
+        customIdSuffix="preview-drawer"
       >
         <PreviewMobile close={toggleDrawer} />
       </Drawer>
