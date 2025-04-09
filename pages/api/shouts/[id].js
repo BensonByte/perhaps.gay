@@ -1,12 +1,43 @@
 import { getToken } from 'next-auth/jwt';
 import { db } from '@/lib/db';
-import serverAuth from '@/lib/serverAuth';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../auth/[...nextauth]';
-import { themes } from '@/utils/themes';
 
 export default async function handler(req, res) {
   const { id } = req.query;
+
+  if (req.method === 'GET') {
+    try {
+      const shout = await db.shout.findUnique({
+        where: { id },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              handle: true,
+              image: true,
+              headingFont: true,
+              bodyFont: true,
+              themePalette: true,
+              backgroundImage: true,
+              profilePictureShape: true,
+              musicUrl: true,
+            },
+          },
+        },
+      });
+
+      if (!shout) {
+        return res.status(404).json({ error: 'Shout not found' });
+      }
+
+      return res.status(200).json(shout);
+    } catch (error) {
+      console.error('Fetch shout error:', error);
+      return res.status(500).json({ error: 'Something went wrong' });
+    }
+  }
 
   if (req.method === 'DELETE') {
     const token = await getToken({ req });
@@ -102,61 +133,10 @@ export default async function handler(req, res) {
         },
       });
 
-      return res.status(200).json({
-        ...updatedShout,
-        likes: updatedShout._count.likedBy,
-      });
+      return res.status(200).json(updatedShout);
     } catch (error) {
-      console.error('Edit shout error:', error);
-      return res.status(500).json({ message: 'Something went wrong' });
-    }
-  }
-
-  if (req.method === 'GET') {
-    try {
-      const shout = await db.shout.findUnique({
-        where: { id },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-              handle: true,
-              headingFont: true,
-              bodyFont: true,
-              profilePictureShape: true,
-              themePalette: true,
-              backgroundImage: true,
-              musicUrl: true,
-              buttonStyle: true,
-              linksLayout: true,
-            },
-          },
-          _count: {
-            select: { likedBy: true },
-          },
-        },
-      });
-
-      if (!shout) {
-        return res.status(404).json({ error: 'Shout not found' });
-      }
-
-      // Parse the themePalette JSON string
-      const user = {
-        ...shout.user,
-        themePalette: JSON.parse(shout.user.themePalette),
-      };
-
-      return res.status(200).json({
-        ...shout,
-        likes: shout._count.likedBy,
-        user,
-      });
-    } catch (error) {
-      console.error('Get shout error:', error);
-      return res.status(500).json({ error: 'Failed to fetch shout' });
+      console.error('Failed to update shout:', error);
+      return res.status(500).json({ error: 'Failed to update shout' });
     }
   }
 
