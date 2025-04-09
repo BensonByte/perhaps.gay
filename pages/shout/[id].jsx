@@ -87,6 +87,18 @@ const ShoutPage = ({ shout, baseUrl, host }) => {
     ],
   };
 
+  // Extract first image if present in the content
+  const contentImages = extractImgurUrls(shout.content);
+  const firstContentImage =
+    contentImages.length > 0 ? getImgurImageUrl(contentImages[0]) : null;
+
+  // Use content image if available, otherwise fallback to user's profile picture
+  const ogImage =
+    firstContentImage || shout.user.image || `${baseUrl}/default-avatar.png`;
+  const title = `${shout.user.name || '@' + shout.user.handle} on LibreLinks`;
+  const description = shout.content; // Use full content
+  const url = `${baseUrl}/shout/${shout.id}`;
+
   const handleShare = async () => {
     try {
       if (navigator.share) {
@@ -122,11 +134,6 @@ const ShoutPage = ({ shout, baseUrl, host }) => {
     setVolume(newVolume);
     setIsMuted(newVolume === 0);
   };
-
-  const ogImage = shout.user.image || `${baseUrl}/default-avatar.png`;
-  const title = `${shout.user.name || shout.user.handle}'s Shout`;
-  const description = shout.content.slice(0, 160);
-  const url = `${baseUrl}/shout/${shout.id}`;
 
   return (
     <>
@@ -299,7 +306,7 @@ const ShoutPage = ({ shout, baseUrl, host }) => {
               </p>
 
               {/* Display imgur images if present */}
-              {extractImgurUrls(shout.content).map((url, index) => (
+              {contentImages.map((url, index) => (
                 <div key={index} className="mt-3 rounded-lg overflow-hidden">
                   <Image
                     src={getImgurImageUrl(url)}
