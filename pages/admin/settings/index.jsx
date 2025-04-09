@@ -18,13 +18,14 @@ import useMediaQuery from '@/hooks/use-media-query';
 import { signOut } from 'next-auth/react';
 import Head from 'next/head';
 import * as Switch from '@radix-ui/react-switch';
-import { AlertTriangle, Crown } from 'lucide-react';
+import { AlertTriangle, Crown, Download } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { BsPlus, BsTrash, BsCheckCircleFill, BsBuilding } from 'react-icons/bs';
 import { Label, Input, Button } from '@/components/ui/components';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
 import HandleChangeModal from '@/components/shared/modals/handle-change-modal';
 import ProDowngradeModal from '@/components/shared/modals/pro-downgrade-modal';
+import DataExportModal from '@/components/shared/modals/data-export-modal';
 
 const COMMON_PRONOUNS = [
   { value: 'he/him', label: 'He/Him' },
@@ -188,22 +189,36 @@ const ProfileSection = React.memo(
                   <div className="space-y-2 border-2 rounded-lg bg-gray-50 p-4">
                     {/* Common pronouns with custom checkboxes */}
                     {COMMON_PRONOUNS.map((option) => (
-                      <div key={option.value} className="flex items-center py-1.5">
-                        <div 
+                      <div
+                        key={option.value}
+                        className="flex items-center py-1.5"
+                      >
+                        <div
                           className={`h-5 w-5 flex items-center justify-center rounded border ${
-                            selectedPronouns.includes(option.value) 
-                              ? 'bg-slate-900 border-slate-900' 
+                            selectedPronouns.includes(option.value)
+                              ? 'bg-slate-900 border-slate-900'
                               : 'border-gray-300 bg-white'
                           } cursor-pointer transition-all duration-200`}
                           onClick={() => {
-                            const checkbox = document.getElementById(`pronoun-${option.value}`);
+                            const checkbox = document.getElementById(
+                              `pronoun-${option.value}`
+                            );
                             checkbox.checked = !checkbox.checked;
                             handlePronounChange({ target: checkbox });
                           }}
                         >
                           {selectedPronouns.includes(option.value) && (
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" className="w-3.5 h-3.5">
-                              <path fillRule="evenodd" d="M19.916 4.626a.75.75 0 01.208 1.04l-9 13.5a.75.75 0 01-1.154.114l-6-6a.75.75 0 011.06-1.06l5.353 5.353 8.493-12.739a.75.75 0 011.04-.208z" clipRule="evenodd" />
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 24 24"
+                              fill="white"
+                              className="w-3.5 h-3.5"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M19.916 4.626a.75.75 0 01.208 1.04l-9 13.5a.75.75 0 01-1.154.114l-6-6a.75.75 0 011.06-1.06l5.353 5.353 8.493-12.739a.75.75 0 011.04-.208z"
+                                clipRule="evenodd"
+                              />
                             </svg>
                           )}
                         </div>
@@ -232,21 +247,32 @@ const ProfileSection = React.memo(
                             key={option.value}
                             className="flex items-center py-1.5 mt-1"
                           >
-                            <div 
+                            <div
                               className={`h-5 w-5 flex items-center justify-center rounded border ${
-                                selectedPronouns.includes(option.value) 
-                                  ? 'bg-slate-900 border-slate-900' 
+                                selectedPronouns.includes(option.value)
+                                  ? 'bg-slate-900 border-slate-900'
                                   : 'border-gray-300 bg-white'
                               } cursor-pointer transition-all duration-200`}
                               onClick={() => {
-                                const checkbox = document.getElementById(`pronoun-${option.value}`);
+                                const checkbox = document.getElementById(
+                                  `pronoun-${option.value}`
+                                );
                                 checkbox.checked = !checkbox.checked;
                                 handlePronounChange({ target: checkbox });
                               }}
                             >
                               {selectedPronouns.includes(option.value) && (
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" className="w-3.5 h-3.5">
-                                  <path fillRule="evenodd" d="M19.916 4.626a.75.75 0 01.208 1.04l-9 13.5a.75.75 0 01-1.154.114l-6-6a.75.75 0 011.06-1.06l5.353 5.353 8.493-12.739a.75.75 0 011.04-.208z" clipRule="evenodd" />
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  viewBox="0 0 24 24"
+                                  fill="white"
+                                  className="w-3.5 h-3.5"
+                                >
+                                  <path
+                                    fillRule="evenodd"
+                                    d="M19.916 4.626a.75.75 0 01.208 1.04l-9 13.5a.75.75 0 01-1.154.114l-6-6a.75.75 0 011.06-1.06l5.353 5.353 8.493-12.739a.75.75 0 011.04-.208z"
+                                    clipRule="evenodd"
+                                  />
                                 </svg>
                               )}
                             </div>
@@ -572,6 +598,7 @@ const Settings = () => {
     customPronouns: '',
   });
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDataExportModalOpen, setIsDataExportModalOpen] = useState(false);
 
   // Define mutations first
   const editMutation = useMutation({
@@ -864,6 +891,39 @@ const Settings = () => {
     }
   };
 
+  const handleDataExport = async () => {
+    try {
+      const response = await fetch('/api/data-export');
+      if (!response.ok) {
+        throw new Error('Failed to export data');
+      }
+
+      // Get the filename from the Content-Disposition header
+      const contentDisposition = response.headers.get('Content-Disposition');
+      const filename = contentDisposition
+        ? contentDisposition.split('filename=')[1].replace(/"/g, '')
+        : 'data-export.json';
+
+      // Convert response to blob
+      const blob = await response.blob();
+
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      toast.success('Data exported successfully');
+    } catch (error) {
+      console.error('Error exporting data:', error);
+      toast.error('Failed to export data');
+    }
+  };
+
   return (
     <>
       <Head>
@@ -935,6 +995,34 @@ const Settings = () => {
               </div>
             )}
 
+            {/* Data Export */}
+            <div className="max-w-[690px] mx-auto my-10">
+              <h3 className="text-xl font-semibold text-emerald-600 mb-4">
+                Data Export
+              </h3>
+              <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-6 w-full">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <Download className="w-5 h-5 text-emerald-600" />
+                      <h4 className="font-medium text-emerald-700">
+                        Export Your Data
+                      </h4>
+                    </div>
+                    <p className="text-sm text-emerald-600 mb-2">
+                      Request a data export to be sent to your email address.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setIsDataExportModalOpen(true)}
+                    className="px-4 py-2 h-fit rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                  >
+                    Request Export
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* Danger Zone */}
             <DangerZone
               handleDeleteAccount={handleDeleteUser}
@@ -967,6 +1055,11 @@ const Settings = () => {
           isOpen={isDowngradeModalOpen}
           onClose={() => setIsDowngradeModalOpen(false)}
           onConfirm={handleDowngradeConfirm}
+        />
+
+        <DataExportModal
+          isOpen={isDataExportModalOpen}
+          onClose={() => setIsDataExportModalOpen(false)}
         />
 
         {/* Delete Account Confirmation Dialog */}
