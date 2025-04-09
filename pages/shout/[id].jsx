@@ -124,7 +124,14 @@ const ShoutPage = () => {
     return <NotFound />;
   }
 
-  const theme = shout.user.themePalette;
+  const theme = {
+    palette: shout?.user?.themePalette?.palette || [
+      '#2A303C',
+      '#242933',
+      '#A6ADBB',
+      '#6D68E6',
+    ],
+  };
 
   return (
     <>
