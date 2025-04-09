@@ -89,6 +89,12 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Invalid content' });
       }
 
+      if (content.length > 500) {
+        return res
+          .status(400)
+          .json({ error: 'Content cannot exceed 500 characters' });
+      }
+
       // Check if a shout with the same content already exists
       const existingShout = await db.shout.findFirst({
         where: {

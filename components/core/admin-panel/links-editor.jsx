@@ -438,20 +438,86 @@ const LinksEditor = () => {
               <div className="flex flex-col gap-4">
                 <form onSubmit={handleAddShout}>
                   <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={newShout}
-                      onChange={(e) => setNewShout(e.target.value)}
-                      placeholder="What's on your mind?"
-                      className="flex-grow px-4 py-3 rounded-xl border bg-gray-50 text-gray-900 placeholder:text-gray-500 focus:border-slate-900 transition-colors"
-                      maxLength={280}
-                    />
+                    <div className="flex-grow relative">
+                      <textarea
+                        value={newShout}
+                        onChange={(e) => {
+                          // Only update if within character limit
+                          if (e.target.value.length <= 500) {
+                            setNewShout(e.target.value);
+                          }
+                          // Auto-adjust height
+                          e.target.style.height = 'auto';
+                          e.target.style.height =
+                            Math.min(e.target.scrollHeight, 300) + 'px';
+                        }}
+                        placeholder="What's on your mind?"
+                        className="w-full px-4 py-3 rounded-xl border bg-gray-50 text-gray-900 placeholder:text-gray-500 focus:border-slate-900 transition-all resize-none overflow-hidden min-h-[52px]"
+                        style={{
+                          transition: 'height 0.2s ease-in-out',
+                        }}
+                      />
+                      {newShout.length > 0 && (
+                        <div className="absolute right-3 bottom-3 flex items-center">
+                          <div className="relative w-[18px] h-[18px]">
+                            <svg className="w-full h-full -rotate-90">
+                              <circle
+                                cx="9"
+                                cy="9"
+                                r="7"
+                                stroke={
+                                  newShout.length >= 450
+                                    ? newShout.length >= 500
+                                      ? '#EF4444'
+                                      : '#F59E0B'
+                                    : '#D1D5DB'
+                                }
+                                strokeWidth="2"
+                                fill="none"
+                                className="opacity-20"
+                              />
+                              <circle
+                                cx="9"
+                                cy="9"
+                                r="7"
+                                stroke={
+                                  newShout.length >= 450
+                                    ? newShout.length >= 500
+                                      ? '#EF4444'
+                                      : '#F59E0B'
+                                    : '#6B7280'
+                                }
+                                strokeWidth="2"
+                                fill="none"
+                                strokeDasharray={44}
+                                strokeDashoffset={
+                                  44 * (1 - newShout.length / 500)
+                                }
+                                className="transition-all duration-100"
+                              />
+                            </svg>
+                            {newShout.length >= 450 && (
+                              <span
+                                className={`absolute inset-0 flex items-center justify-center text-[10px] font-medium
+                                  ${
+                                    newShout.length >= 500
+                                      ? 'text-red-500'
+                                      : 'text-amber-500'
+                                  }`}
+                              >
+                                {500 - newShout.length}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                     <button
                       type="submit"
                       disabled={
                         createShoutMutation.isLoading || !newShout.trim()
                       }
-                      className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed h-[52px] self-start"
                     >
                       {createShoutMutation.isLoading ? 'Posting...' : 'Post'}
                     </button>
