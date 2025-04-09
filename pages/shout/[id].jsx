@@ -95,7 +95,7 @@ const ShoutPage = ({ shout, baseUrl, host }) => {
   // Use content image if available, otherwise fallback to user's profile picture
   const ogImage =
     firstContentImage || shout.user.image || `${baseUrl}/default-avatar.png`;
-  const title = `${shout.user.name || '@' + shout.user.handle} on LibreLinks`;
+  const title = `${shout.user.name || '@' + shout.user.handle} on Vibez.lol`;
   const description = shout.content; // Use full content
   const url = `${baseUrl}/shout/${shout.id}`;
 
@@ -146,7 +146,7 @@ const ShoutPage = ({ shout, baseUrl, host }) => {
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:image" content={ogImage} />
-        <meta property="og:site_name" content="LibreLinks" />
+        <meta property="og:site_name" content="Vibez.lol" />
         <meta property="og:url" content={url} />
 
         {/* Twitter */}
