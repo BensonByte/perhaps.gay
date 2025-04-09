@@ -14,7 +14,7 @@ import {
 } from 'react-icons/bs';
 import Loader from '@/components/utils/loading-spinner';
 import NotFound from '@/components/utils/not-found';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import ReportShoutAlert from '@/components/shared/alerts/report-shout-alert';
 import toast from 'react-hot-toast';
 import dynamic from 'next/dynamic';
@@ -58,6 +58,28 @@ export async function getServerSideProps({ params, req }) {
       };
     }
 
+    // Ensure theme data is properly structured
+    if (!shout.user.themePalette) {
+      shout.user.themePalette = {
+        name: 'Light',
+        palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
+      };
+    }
+
+    // Validate theme palette structure
+    if (
+      !Array.isArray(shout.user.themePalette.palette) ||
+      shout.user.themePalette.palette.length !== 4
+    ) {
+      console.warn('Invalid theme palette structure, using default theme');
+      shout.user.themePalette.palette = [
+        '#FFFFFF',
+        '#F2F2F2',
+        '#1F2937',
+        '#6170F8',
+      ];
+    }
+
     return {
       props: {
         shout,
@@ -66,6 +88,7 @@ export async function getServerSideProps({ params, req }) {
       },
     };
   } catch (error) {
+    console.error('Error fetching shout:', error);
     return {
       notFound: true,
     };
@@ -74,18 +97,31 @@ export async function getServerSideProps({ params, req }) {
 
 const ShoutPage = ({ shout, baseUrl, host }) => {
   const [isMuted, setIsMuted] = useState(true);
-  const [volume, setVolume] = useState(0.5);
+  const [volume, setVolume] = useState(100);
+  const [showVolumeSlider, setShowVolumeSlider] = useState(false);
+  const [playerReady, setPlayerReady] = useState(false);
+  const [playerLoaded, setPlayerLoaded] = useState(false);
   const [showReportAlert, setShowReportAlert] = useState(false);
+  const [player, setPlayer] = useState(null);
   const playerRef = useRef(null);
+  const playerReadyRef = useRef(false);
 
+  // Update theme handling to be more robust
   const theme = {
     palette: shout?.user?.themePalette?.palette || [
-      '#2A303C',
-      '#242933',
-      '#A6ADBB',
-      '#6D68E6',
+      '#FFFFFF', // Light theme default
+      '#F2F2F2',
+      '#1F2937',
+      '#6170F8',
     ],
   };
+
+  // Ensure theme is properly initialized
+  useEffect(() => {
+    if (!shout?.user?.themePalette?.palette) {
+      console.warn('Theme palette not found, using default theme');
+    }
+  }, [shout]);
 
   // Extract first image if present in the content
   const contentImages = extractImgurUrls(shout.content);
@@ -120,19 +156,150 @@ const ShoutPage = ({ shout, baseUrl, host }) => {
     setShowReportAlert(true);
   };
 
-  const toggleMute = () => {
-    setIsMuted(!isMuted);
-    if (isMuted) {
-      setVolume(0.5);
-    } else {
-      setVolume(0);
+  // Separate effect for YouTube player initialization
+  useEffect(() => {
+    if (!shout.user.musicUrl) return;
+
+    let playerInstance = null;
+
+    // Load YouTube API
+    const loadYouTubeAPI = () => {
+      return new Promise((resolve) => {
+        if (window.YT && window.YT.Player) {
+          resolve();
+          return;
+        }
+
+        window.onYouTubeIframeAPIReady = () => {
+          resolve();
+        };
+
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        const firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+      });
+    };
+
+    const initializePlayer = async () => {
+      try {
+        await loadYouTubeAPI();
+
+        const videoId = shout.user.musicUrl.split('v=')[1]?.split('&')[0];
+        if (!videoId) return;
+
+        // Destroy existing player if any
+        if (player) {
+          player.destroy();
+        }
+
+        playerInstance = new window.YT.Player('youtube-player', {
+          width: '1',
+          height: '1',
+          videoId: videoId,
+          playerVars: {
+            autoplay: 1,
+            controls: 0,
+            disablekb: 1,
+            enablejsapi: 1,
+            loop: 1,
+            modestbranding: 1,
+            playsinline: 1,
+            rel: 0,
+            mute: 1,
+            playlist: videoId,
+            origin: window.location.origin,
+          },
+          events: {
+            onReady: (event) => {
+              playerReadyRef.current = true;
+              setPlayerReady(true);
+              setPlayer(event.target);
+              event.target.setVolume(volume);
+              // Ensure initial mute state is set
+              if (isMuted) {
+                event.target.mute();
+              }
+            },
+            onStateChange: (event) => {
+              if (event.data === 1) {
+                setPlayerLoaded(true);
+              }
+            },
+            onError: (error) => {
+              console.error('YouTube player error:', error);
+              playerReadyRef.current = false;
+              setPlayerReady(false);
+            },
+          },
+        });
+      } catch (error) {
+        console.error('Failed to initialize YouTube player:', error);
+        playerReadyRef.current = false;
+        setPlayerReady(false);
+      }
+    };
+
+    initializePlayer();
+
+    return () => {
+      playerReadyRef.current = false;
+      if (playerInstance) {
+        playerInstance.destroy();
+      }
+      if (player) {
+        player.destroy();
+      }
+      setPlayer(null);
+      setPlayerReady(false);
+      setPlayerLoaded(false);
+    };
+  }, [shout.user.musicUrl]);
+
+  // Function to handle volume change
+  const handleVolumeChange = (newVolume) => {
+    setVolume(newVolume);
+    try {
+      if (player && playerReadyRef.current) {
+        player.setVolume(newVolume);
+        if (newVolume === 0) {
+          player.mute();
+          setIsMuted(true);
+        } else if (isMuted) {
+          player.unMute();
+          setIsMuted(false);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to change volume:', error);
     }
   };
 
-  const handleVolumeChange = (e) => {
-    const newVolume = parseFloat(e.target.value);
-    setVolume(newVolume);
-    setIsMuted(newVolume === 0);
+  // Function to handle mute toggle
+  const handleMuteToggle = () => {
+    try {
+      if (!player || !playerReadyRef.current) {
+        console.log('Player not ready yet');
+        return;
+      }
+
+      const newMutedState = !isMuted;
+      setIsMuted(newMutedState);
+
+      if (newMutedState) {
+        player.mute();
+      } else {
+        player.unMute();
+        player.playVideo();
+        player.setVolume(volume);
+      }
+
+      if (!playerLoaded) {
+        setPlayerLoaded(true);
+      }
+    } catch (error) {
+      console.error('Failed to toggle mute:', error);
+    }
   };
 
   return (
@@ -183,42 +350,150 @@ const ShoutPage = ({ shout, baseUrl, host }) => {
           />
         )}
 
-        {/* Music Player */}
+        {/* YouTube Player */}
         {shout.user.musicUrl && (
-          <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 bg-black/20 backdrop-blur-sm rounded-full p-2">
-            <button
-              onClick={toggleMute}
-              className="p-2 rounded-full hover:bg-white/10 transition-colors"
-              style={{ color: theme.palette[2] }}
-            >
-              {isMuted ? (
-                <BsVolumeMute className="w-5 h-5" />
-              ) : (
-                <BsVolumeUp className="w-5 h-5" />
-              )}
-            </button>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={volume}
-              onChange={handleVolumeChange}
-              className="w-24 accent-current"
-              style={{ color: theme.palette[2] }}
-            />
-            <div className="hidden">
-              <ReactPlayer
-                ref={playerRef}
-                url={shout.user.musicUrl}
-                playing={!isMuted}
-                volume={volume}
-                loop={true}
-                width="0"
-                height="0"
-              />
+          <>
+            <style jsx>{`
+              /* Custom slider styles */
+              input[type='range'] {
+                -webkit-appearance: none;
+                appearance: none;
+                background: transparent;
+                cursor: pointer;
+                width: 100px;
+                margin: 0;
+              }
+
+              /* Track styles */
+              input[type='range']::-webkit-slider-runnable-track {
+                background: rgba(255, 255, 255, 0.2);
+                height: 3px;
+                border-radius: 1.5px;
+              }
+
+              input[type='range']::-moz-range-track {
+                background: rgba(255, 255, 255, 0.2);
+                height: 3px;
+                border-radius: 1.5px;
+              }
+
+              /* Thumb styles */
+              input[type='range']::-webkit-slider-thumb {
+                -webkit-appearance: none;
+                appearance: none;
+                margin-top: -5px;
+                background-color: white;
+                height: 12px;
+                width: 12px;
+                border-radius: 50%;
+                border: none;
+                transition: all 0.2s ease;
+              }
+
+              input[type='range']::-moz-range-thumb {
+                border: none;
+                border-radius: 50%;
+                background-color: white;
+                height: 12px;
+                width: 12px;
+                transition: all 0.2s ease;
+              }
+
+              /* Hover effects */
+              input[type='range']:hover::-webkit-slider-thumb {
+                box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.1);
+              }
+
+              input[type='range']:hover::-moz-range-thumb {
+                box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.1);
+              }
+
+              /* Container for vertical slider */
+              .vertical-slider-container {
+                height: 120px;
+                width: 40px;
+                padding: 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+              }
+
+              /* Vertical slider */
+              .vertical-slider {
+                width: 90px;
+                transform: rotate(-90deg);
+                transform-origin: center;
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                margin: 0;
+                transform: translate(-50%, -50%) rotate(-90deg);
+              }
+            `}</style>
+
+            {/* YouTube Player Container */}
+            <div
+              id="youtube-player"
+              className="fixed opacity-0 pointer-events-none"
+              style={{ zIndex: -1 }}
+            ></div>
+
+            {/* Music Control Button with Volume Slider */}
+            <div className="fixed bottom-4 right-4 z-50">
+              {/* Volume Slider */}
+              <div
+                className={`absolute bottom-0 right-0 pb-14 transition-all duration-300 ease-in-out transform ${
+                  showVolumeSlider && playerLoaded && playerReady
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-4 pointer-events-none'
+                }`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="bg-black/80 backdrop-blur-sm rounded-full shadow-lg vertical-slider-container">
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={volume}
+                    onChange={(e) =>
+                      handleVolumeChange(parseInt(e.target.value))
+                    }
+                    className="vertical-slider"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>
+              </div>
+
+              {/* Mute/Unmute Button */}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (
+                    e.target === e.currentTarget ||
+                    e.target.tagName === 'svg' ||
+                    e.target.tagName === 'path'
+                  ) {
+                    if (playerReady) {
+                      setShowVolumeSlider(!showVolumeSlider);
+                    }
+                  }
+                  handleMuteToggle();
+                }}
+                className={`bg-black/80 text-white p-3 rounded-full shadow-lg hover:bg-black/90 transition-all duration-200 backdrop-blur-sm ${
+                  !playerReady ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+                disabled={!playerReady}
+                aria-label={isMuted ? 'Unmute music' : 'Mute music'}
+              >
+                {isMuted ? (
+                  <BsVolumeMute className="w-5 h-5" />
+                ) : (
+                  <BsVolumeUp className="w-5 h-5" />
+                )}
+              </button>
             </div>
-          </div>
+          </>
         )}
 
         {/* Main content */}
