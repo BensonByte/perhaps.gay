@@ -10,9 +10,9 @@ export default async function handler(req, res) {
     const followerCounts = {
       gio: 1925000,
       paul: 3059000,
-      ilyaugust: 371200,
-      thoughtaken: 5432000,
-      ben: 528600,
+      ilyaugust: 371000,
+      thoughtaken: 5430000,
+      ben: 528000,
     };
 
     // Sort handles by follower count

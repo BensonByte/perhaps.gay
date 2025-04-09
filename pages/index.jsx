@@ -662,9 +662,9 @@ const Home = () => {
                                                 creator.followers / 1000000
                                               ).toFixed(1)}M`
                                             : creator.followers >= 1000
-                                            ? `${(
+                                            ? `${Math.floor(
                                                 creator.followers / 1000
-                                              ).toFixed(1)}K`
+                                              )}K`
                                             : creator.followers.toLocaleString()}{' '}
                                           followers
                                         </span>
