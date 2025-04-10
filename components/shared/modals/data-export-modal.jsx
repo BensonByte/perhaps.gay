@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Download } from 'lucide-react';
 import { Label, Input, Button } from '@/components/ui/components';
 import { sendDataExportEmail } from '@/lib/data-export-email';
+import { getNextSupportMember } from '@/utils/support-team';
 import toast from 'react-hot-toast';
 import { useSession } from 'next-auth/react';
 import Cookies from 'js-cookie';
@@ -70,6 +71,11 @@ const DataExportModal = ({ isOpen, onClose, onConfirm }) => {
       // Get user's name from session or use a fallback
       const userName = session?.user?.name || 'User';
 
+      // Get a support agent for this email
+      const supportAgent = getNextSupportMember();
+      const supportAgentName = supportAgent.name;
+      const supportAgentRole = supportAgent.role;
+
       // Generate a unique ticket ID using timestamp and random characters
       const timestamp = new Date().getTime();
       const randomChars = Math.random()
@@ -83,7 +89,7 @@ const DataExportModal = ({ isOpen, onClose, onConfirm }) => {
       // Generate the plain text version of the email
       const emailText = `##- Please type your reply above this line -##
 
-Benson (Vibez.lol)
+${supportAgentName} (Vibez.lol)
 ${new Date().toLocaleDateString('en-US', {
   month: 'long',
   day: 'numeric',
@@ -103,8 +109,8 @@ Your data export has been generated and is attached to this email as a JSON file
 Need help understanding the data? Just reply to this email and we'll be happy to assist you.
 
 Sincerely,
-Benson
-Customer Support
+${supportAgentName}
+${supportAgentRole}
 
 ---
 Reference: ${shortTicketId}
@@ -126,7 +132,7 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
                           <tr>
                             <td width="100%" style="padding:0;margin:0" valign="top">
                               <p style="font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:15px;line-height:18px;margin-bottom:0;margin-top:0;padding:0;color:#1b1d1e">
-                                <strong>Benson</strong> (Vibez.lol)
+                                <strong>${supportAgentName}</strong> (Vibez.lol)
                               </p>
                               <p style="font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:13px;line-height:25px;margin-bottom:15px;margin-top:0;padding:0;color:#bbbbbb">
                                 ${new Date().toLocaleDateString('en-US', {
@@ -150,8 +156,8 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
                                 Need help understanding the data? Just reply to this email and we'll be happy to assist you.<br><br>
                                 
                                 Sincerely,<br>
-                                Benson<br>
-                                Customer Support
+                                ${supportAgentName}<br>
+                                ${supportAgentRole}
                               </div>
                             </td>
                           </tr>
@@ -192,6 +198,7 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
           content: jsonString,
           contentType: 'application/json',
         },
+        supportAgentName,
       });
       console.log('Email with attachment sent successfully');
 

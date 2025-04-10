@@ -1,4 +1,5 @@
 import { sendAccountDeletionEmail } from '@/lib/account-deletion-email';
+import { getNextSupportMember } from '@/utils/support-team';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -6,12 +7,10 @@ export default async function handler(req, res) {
   }
 
   // Immediately respond to the client
-  res
-    .status(202)
-    .json({
-      success: true,
-      message: 'Account deletion notification scheduled',
-    });
+  res.status(202).json({
+    success: true,
+    message: 'Account deletion notification scheduled',
+  });
 
   try {
     const { email, userName } = req.body;
@@ -23,14 +22,15 @@ export default async function handler(req, res) {
       return;
     }
 
-    // Wait for 1 minute before sending the notification email
+    // Wait for 10 seconds before sending the notification email
     await new Promise((resolve) => setTimeout(resolve, 10000));
 
     const ticketId = `${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+    const supportMember = getNextSupportMember();
 
     const plainText = `##- Please type your reply above this line -##
 
-Ronan (Vibez.lol)
+${supportMember.name} (Vibez.lol)
 ${new Date().toLocaleDateString('en-US', {
   month: 'long',
   day: 'numeric',
@@ -50,8 +50,8 @@ If you did not request this deletion or if you have any questions, please don't 
 Thank you once again for being a valued community member of Vibez.
 
 Sincerely,
-Ronan
-Customer Relations
+${supportMember.name}
+${supportMember.role}
 
 ---
 Reference: ${ticketId}
@@ -72,7 +72,7 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
                         <tr>
                           <td width="100%" style="padding:0;margin:0" valign="top">
                             <p style="font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:15px;line-height:18px;margin-bottom:0;margin-top:0;padding:0;color:#1b1d1e">
-                              Ronan <strong>(Vibez.lol)</strong>
+                              <strong>${supportMember.name}</strong> (Vibez.lol)
                             </p>
                             <p style="font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:13px;line-height:25px;margin-bottom:15px;margin-top:0;padding:0;color:#bbbbbb">
                               ${new Date().toLocaleDateString('en-US', {
@@ -89,14 +89,14 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
                             <div dir="auto" style="color:#2b2e2f;font-family:'Lucida Sans Unicode','Lucida Grande','Tahoma',Verdana,sans-serif;font-size:14px;line-height:22px;margin:15px 0">
                               Hello ${userName},<br><br>
                               
-                              I wanted to personally confirm that your Vibez.lol account has been successfully deleted. While we respect your decision, I want to take a moment to thank you for being a part of our community. <br><br>
+                              I wanted to personally confirm that your Vibez.lol account has been successfully deleted. While we respect your decision, I want to take a moment to thank you for being a part of our community.<br><br>
 
-                              If you did not request this deletion or if you have any questions, please don't hesitate to reply to this email — I will personally assist you. You can also visit our support center at https://vibez.lol/support for further assistance. <br><br>
-                              Thank you once again for being a valued member of Vibez. <br><br>
+                              If you did not request this deletion or if you have any questions, please don't hesitate to reply to this email — I will personally assist you. You can also visit our support center at https://vibez.lol/support for further assistance.<br><br>
+                              Thank you once again for being a valued member of Vibez.<br><br>
                               
                               Sincerely,<br>
-                              Ronan<br>
-                              Customer Relations
+                              ${supportMember.name}<br>
+                              ${supportMember.role}
                             </div>
                           </td>
                         </tr>
@@ -130,6 +130,7 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
       subject: `[${ticketId}] Account Deletion Confirmation`,
       html,
       text: plainText,
+      from: `${supportMember.name} <${supportMember.email}>`,
     });
 
     console.log('Account deletion notification sent successfully');

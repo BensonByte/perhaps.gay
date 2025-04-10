@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/pages/api/auth/[...nextauth]';
+import { getNextSupportMember } from '@/utils/support-team';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -15,6 +16,9 @@ export default async function handler(req, res) {
     if (!session?.user) {
       return res.status(401).json({ error: 'Unauthorized - Please sign in' });
     }
+
+    // Get a support agent for this export
+    const supportAgent = getNextSupportMember();
 
     // Find user by session ID with all related data
     const user = await db.user.findUnique({
@@ -144,6 +148,10 @@ export default async function handler(req, res) {
       giftCodes: {
         created: user.createdGiftCodes,
         redeemed: user.redeemedGiftCodes,
+      },
+      supportAgent: {
+        name: supportAgent.name,
+        email: supportAgent.email,
       },
     };
 

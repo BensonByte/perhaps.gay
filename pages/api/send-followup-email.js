@@ -9,7 +9,8 @@ export default async function handler(req, res) {
   res.status(202).json({ success: true, message: 'Follow-up email scheduled' });
 
   try {
-    const { email, userName, shortTicketId, messageId } = req.body;
+    const { email, userName, shortTicketId, messageId, supportMember } =
+      req.body;
 
     if (!email || !userName || !shortTicketId) {
       console.error('Missing required fields for follow-up email');
@@ -21,7 +22,7 @@ export default async function handler(req, res) {
 
     const followUpText = `##- Please type your reply above this line -##
 
-Wizard (Vibez.lol)
+${supportMember} (Vibez.lol)
 ${new Date().toLocaleDateString('en-US', {
   month: 'long',
   day: 'numeric',
@@ -57,7 +58,7 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
                         <tr>
                           <td width="100%" style="padding:0;margin:0" valign="top">
                             <p style="font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:15px;line-height:18px;margin-bottom:0;margin-top:0;padding:0;color:#1b1d1e">
-                              <span style="color:#666666">Wizard</span> <strong>(Vibez.lol)</strong>
+                              <strong>${supportMember}</strong> (Vibez.lol)
                             </p>
                             <p style="font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:13px;line-height:25px;margin-bottom:15px;margin-top:0;padding:0;color:#bbbbbb">
                               ${new Date().toLocaleDateString('en-US', {
@@ -112,6 +113,9 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
       subject: `Re: [${shortTicketId}] Data Export`,
       html: followUpHtml,
       text: followUpText,
+      from: `${supportMember} <${
+        supportMember.toLowerCase().split(' ')[0]
+      }@vibez.lol>`,
       inReplyTo: messageId ? `<${messageId}>` : undefined,
       references: messageId ? `<${messageId}>` : undefined,
     });

@@ -1,5 +1,6 @@
 import { verifyAdminAuth } from '@/utils/admin-auth';
 import { sendDataExportEmail } from '@/lib/data-export-email';
+import { getNextSupportMember } from '@/utils/support-team';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -19,10 +20,13 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
+    // Get a support agent for this notification
+    const supportMember = getNextSupportMember();
+
     // Generate the plain text version of the email
     const emailText = `##- Please type your reply above this line -##
 
-Benson (Vibez.lol)
+${supportMember.name} (Vibez.lol)
 ${new Date().toLocaleDateString('en-US', {
   month: 'long',
   day: 'numeric',
@@ -35,13 +39,11 @@ ${new Date().toLocaleDateString('en-US', {
 
 Hello ${userName},
 
-You have a new message to review:
-
 ${message}
 
 Sincerely,
-Benson
-Customer Support
+${supportMember.name}
+${supportMember.role}
 
 ---
 Reference: ${shortTicketId}
@@ -63,7 +65,7 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
                         <tr>
                           <td width="100%" style="padding:0;margin:0" valign="top">
                             <p style="font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:15px;line-height:18px;margin-bottom:0;margin-top:0;padding:0;color:#1b1d1e">
-                              <strong>Benson</strong> (Vibez.lol)
+                              <strong>${supportMember.name}</strong> (Vibez.lol)
                             </p>
                             <p style="font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:13px;line-height:25px;margin-bottom:15px;margin-top:0;padding:0;color:#bbbbbb">
                               ${new Date().toLocaleDateString('en-US', {
@@ -79,14 +81,12 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
                             
                             <div dir="auto" style="color:#2b2e2f;font-family:'Lucida Sans Unicode','Lucida Grande','Tahoma',Verdana,sans-serif;font-size:14px;line-height:22px;margin:15px 0">
                               Hello ${userName},<br><br>
-
-                              You have a new message to review:
-                              
+                                                            
                               ${message}<br><br>
                               
                               Sincerely,<br>
-                              Benson<br>
-                              Customer Support
+                              ${supportMember.name}<br>
+                              ${supportMember.role}
                             </div>
                           </td>
                         </tr>
@@ -123,6 +123,7 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
       } Notification`,
       html: emailHtml,
       text: emailText,
+      supportAgentName: supportMember.name,
     });
 
     return res.status(200).json({ success: true });
