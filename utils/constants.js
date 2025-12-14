@@ -2,7 +2,7 @@
  * @Author: BensonByte
  * @Date:   12/14/25 01:08:12 C1T
  * @Last Modified by:   BensonByte
- * @Last Modified time: 12/14/25 02:03:32 C7T
+ * @Last Modified time: 12/14/25 04:07:40 C6T
  */
 // System pages and routes that should be blocked from claiming
 export const RESTRICTED_HANDLES = [
@@ -150,6 +150,7 @@ export const RESTRICTED_HANDLES = [
   'staging',
   'production',
   'prod',
+  'business',
 
   // Owner handles
   'benson',
