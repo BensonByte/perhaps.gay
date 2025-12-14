@@ -1,14 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, useCallback, useEffect } from 'react';
-import Image from 'next/image';
-import closeSVG from '@/public/close_button.svg';
-import { Upload } from 'lucide-react';
+import { X, Upload, Image as ImageIcon } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
 import { useQueryClient } from '@tanstack/react-query';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import toast from 'react-hot-toast';
-import { motion, AnimatePresence } from 'framer-motion';
 import { processImage } from '@/utils/image-processing';
 
 const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
@@ -18,7 +15,6 @@ const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const queryClient = useQueryClient();
 
-  // Update base64 when value prop changes
   useEffect(() => {
     setBase64(value || '');
     setDisableUpload(!value);
@@ -28,17 +24,12 @@ const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
     async (base64) => {
       try {
         setIsProcessing(true);
-        // Process and compress the image
         const processedImage = await processImage(base64);
-        
-        if (typeof onChange === 'function') {
-          onChange(processedImage);
-        }
+        if (typeof onChange === 'function') onChange(processedImage);
         setBase64(processedImage);
         setDisableUpload(false);
-      } catch (error) {
-        console.error('Error processing image:', error);
-        toast.error('Failed to process image');
+      } catch {
+        toast.error('Failed to process');
       } finally {
         setIsProcessing(false);
       }
@@ -49,33 +40,18 @@ const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
   const handleDrop = useCallback(
     (files) => {
       const file = files[0];
-      if (!file) {
-        toast.error('No file selected');
-        return;
-      }
-
+      if (!file) return;
       if (!file.type.startsWith('image/')) {
-        toast.error('Please upload an image file');
+        toast.error('Please upload an image');
         return;
       }
-
-      const maxSize = 10 * 1024 * 1024; // 10MB initial limit before processing
-      if (file.size > maxSize) {
-        toast.error('File size too large. Please select an image under 10MB.');
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error('Max 10MB');
         return;
       }
-
       const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target.result;
-        if (typeof result === 'string') {
-          handleChange(result);
-        } else {
-          toast.error('Failed to read image file');
-        }
-      };
-      reader.onerror = () => {
-        toast.error('Failed to read image file');
+      reader.onload = (e) => {
+        if (typeof e.target.result === 'string') handleChange(e.target.result);
       };
       reader.readAsDataURL(file);
     },
@@ -89,161 +65,87 @@ const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
       'image/jpeg': [],
       'image/png': [],
       'image/gif': [],
-      'image/webp': []
+      'image/webp': [],
     },
   });
 
   const handleUploadPfp = async (e) => {
     e.preventDefault();
-    if (!base64) {
-      toast.error('No image selected');
-      return;
-    }
-
-    if (isProcessing) {
-      toast.error('Please wait while the image is being processed');
-      return;
-    }
-
+    if (!base64 || isProcessing) return;
     try {
       await submit();
-      // Reset state and close modal
       setBase64('');
       setDisableUpload(true);
-      // Force close the modal
       setIsOpen(false);
-      // Update queries and show success message after modal is closed
       setTimeout(() => {
         queryClient.invalidateQueries(['users', currentUser?.handle]);
         queryClient.invalidateQueries(['currentUser']);
-        toast.success('Profile picture updated successfully');
+        toast.success('Uploaded');
       }, 100);
-    } catch (error) {
-      console.error('Upload error:', error);
-      toast.error(error.response?.data?.error || 'Failed to update profile picture');
+    } catch {
+      toast.error('Failed');
     }
   };
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
-      <AnimatePresence>
-        {isOpen && (
-          <Dialog.Portal forceMount>
-            <Dialog.Overlay asChild>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 backdrop-blur-sm bg-gray-800 bg-opacity-50 z-50"
-              />
-            </Dialog.Overlay>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 bg-black/50 z-50" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-sm bg-white rounded-lg shadow-lg">
+          <div className="flex items-center justify-between p-4 border-b border-gray-100">
+            <Dialog.Title className="text-base font-semibold text-gray-900">
+              Upload Image
+            </Dialog.Title>
+            <Dialog.Close className="p-1 text-gray-400 hover:text-gray-600 rounded">
+              <X className="w-4 h-4" />
+            </Dialog.Close>
+          </div>
 
-            <Dialog.Content asChild>
-              <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                  transition={{ 
-                    duration: 0.15,
-                    ease: [0.16, 1, 0.3, 1]
-                  }}
-                  className="bg-white w-full max-w-[440px] rounded-2xl shadow-xl overflow-hidden"
-                >
-                  {/* Header */}
-                  <div className="flex items-center justify-between p-6 pb-4">
-                    <Dialog.Title className="text-xl font-semibold text-gray-900">
-                      Upload Image
-                    </Dialog.Title>
-                    <Dialog.Close 
-                      onClick={() => setIsOpen(false)}
-                      className="rounded-full p-2 hover:bg-gray-100 transition-colors"
-                    >
-                      <Image priority src={closeSVG} alt="close" />
-                    </Dialog.Close>
+          <div className="p-4">
+            <div
+              {...getRootProps({
+                className: `flex flex-col items-center justify-center h-40 border-2 border-dashed rounded-md cursor-pointer transition-colors ${
+                  base64
+                    ? 'border-gray-300 bg-gray-50'
+                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                }`,
+              })}
+            >
+              <input {...getInputProps()} />
+              {base64 ? (
+                <div className="flex flex-col items-center">
+                  <img
+                    alt="preview"
+                    className="w-20 h-20 rounded-full object-cover border-2 border-gray-200"
+                    src={base64}
+                  />
+                  <span className="text-xs text-gray-500 mt-2">
+                    Click to change
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center text-center">
+                  <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center mb-2">
+                    <Upload className="w-5 h-5 text-gray-400" />
                   </div>
+                  <p className="text-sm text-gray-600">
+                    Drop image or click to browse
+                  </p>
+                  <p className="text-xs text-gray-400 mt-1">Max 10MB</p>
+                </div>
+              )}
+            </div>
 
-                  {/* Content */}
-                  <div className="p-6 pt-2">
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.05 }}
-                    >
-                      <div
-                        {...getRootProps({
-                          className:
-                            'w-full h-[200px] flex justify-center items-center border-2 border-dashed rounded-xl p-10 my-4 transition-all hover:border-gray-400 hover:bg-gray-50/50',
-                        })}
-                      >
-                        <input {...getInputProps()} />
-                        {base64 ? (
-                          <motion.div 
-                            initial={{ scale: 0.9, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className="flex flex-col items-center"
-                          >
-                            <div className="relative w-[100px] h-[100px]">
-                              <img
-                                alt="uploaded-image"
-                                loading="lazy"
-                                className="overflow-hidden border-2 border-blue-500 object-cover w-full h-full rounded-full shadow-sm"
-                                src={base64}
-                              />
-                            </div>
-                            <button
-                              className="mt-4 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              Change photo
-                            </button>
-                          </motion.div>
-                        ) : (
-                          <motion.div 
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            className="relative flex flex-col items-center justify-center w-full h-full"
-                          >
-                            <div className="mb-4 text-center">
-                              <h3 className="text-gray-700 text-md font-medium mb-2 sm:text-lg">
-                                Choose files or drag and drop
-                              </h3>
-                              <p className="text-gray-500 text-sm">
-                                (Max file size 10MB)
-                              </p>
-                            </div>
-                            <Upload size={40} className="text-gray-400" />
-                          </motion.div>
-                        )}
-                      </div>
-
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.2 }}
-                      >
-                        <button
-                          onClick={handleUploadPfp}
-                          disabled={disableUpload}
-                          className="w-full py-4 px-6 bg-slate-900 text-white rounded-xl 
-                                   font-medium text-[15px] transition-all
-                                   hover:bg-slate-800 disabled:opacity-70
-                                   focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
-                        >
-                          Upload image{' '}
-                          <span role="img" aria-label="rocket">
-                            🚀
-                          </span>
-                        </button>
-                      </motion.div>
-                    </motion.div>
-                  </div>
-                </motion.div>
-              </div>
-            </Dialog.Content>
-          </Dialog.Portal>
-        )}
-      </AnimatePresence>
+            <button
+              onClick={handleUploadPfp}
+              disabled={disableUpload || isProcessing}
+              className="w-full h-9 mt-4 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
+            >
+              {isProcessing ? 'Processing...' : 'Upload'}
+            </button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
     </Dialog.Root>
   );
 };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle, AlertTriangle, Info, XCircle } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Info, XCircle, X } from 'lucide-react';
 import { trackEvent } from '@/lib/posthog';
 import Link from 'next/link';
 import axios from 'axios';
@@ -7,17 +7,14 @@ import axios from 'axios';
 export default function MaintenanceBanner() {
   const [bannerData, setBannerData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     const fetchBannerData = async () => {
-      // console.log('Fetching maintenance banner data...');
       try {
-        // console.log('Making API call to /api/maintenance-banner');
         const { data } = await axios.get('/api/maintenance-banner');
-        // console.log('Banner data received:', data);
         setBannerData(data);
 
-        // Only track when the banner is active
         if (data.isActive) {
           trackEvent('maintenance_banner_shown', {
             type: data.type,
@@ -27,106 +24,76 @@ export default function MaintenanceBanner() {
           });
         }
       } catch (error) {
-        // console.error('Failed to fetch maintenance banner data:', error);
-        // console.error('Error details:', error.message, error.response?.data);
+        // Silently fail
       } finally {
         setLoading(false);
       }
     };
 
     fetchBannerData();
-
-    // Check every minute for updates
     const interval = setInterval(fetchBannerData, 60000);
-
     return () => clearInterval(interval);
   }, []);
 
-  if (loading || !bannerData || !bannerData.isActive) return null;
+  if (loading || !bannerData || !bannerData.isActive || dismissed) return null;
 
-  // Determine icon and styling based on type
-  const getTypeStyles = () => {
-    const typeStyles = {
-      success: {
-        bgColor: 'bg-green-50',
-        borderColor: 'border-green-200',
-        textColor: 'text-green-800',
-        icon: (
-          <CheckCircle className="h-5 w-5 text-green-400" aria-hidden="true" />
-        ),
-      },
-      warning: {
-        bgColor: 'bg-yellow-50',
-        borderColor: 'border-yellow-200',
-        textColor: 'text-yellow-800',
-        icon: (
-          <AlertTriangle
-            className="h-5 w-5 text-yellow-400"
-            aria-hidden="true"
-          />
-        ),
-      },
-      error: {
-        bgColor: 'bg-red-50',
-        borderColor: 'border-red-200',
-        textColor: 'text-red-800',
-        icon: <XCircle className="h-5 w-5 text-red-400" aria-hidden="true" />,
-      },
-      info: {
-        bgColor: 'bg-blue-50',
-        borderColor: 'border-blue-200',
-        textColor: 'text-blue-800',
-        icon: <Info className="h-5 w-5 text-blue-400" aria-hidden="true" />,
-      },
-    };
-
-    // Default to info if the type is invalid
-    return typeStyles[bannerData.type] || typeStyles.info;
+  const typeConfig = {
+    success: {
+      bg: 'bg-emerald-50',
+      border: 'border-emerald-100',
+      text: 'text-emerald-700',
+      icon: <CheckCircle className="w-4 h-4 text-emerald-500" />,
+    },
+    warning: {
+      bg: 'bg-amber-50',
+      border: 'border-amber-100',
+      text: 'text-amber-700',
+      icon: <AlertTriangle className="w-4 h-4 text-amber-500" />,
+    },
+    error: {
+      bg: 'bg-red-50',
+      border: 'border-red-100',
+      text: 'text-red-700',
+      icon: <XCircle className="w-4 h-4 text-red-500" />,
+    },
+    info: {
+      bg: 'bg-gray-100',
+      border: 'border-gray-200',
+      text: 'text-gray-700',
+      icon: <Info className="w-4 h-4 text-gray-500" />,
+    },
   };
 
-  // Function to parse and render message with links
-  const renderMessageWithLinks = (message) => {
-    // Check if the message contains markdown-style links [text](url)
+  const config = typeConfig[bannerData.type] || typeConfig.info;
+
+  const renderMessage = (message) => {
     const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+    if (!linkRegex.test(message)) return message;
 
-    if (!linkRegex.test(message)) {
-      // If no links, just return the message
-      return message;
-    }
-
-    // Split the message by links
     const parts = [];
     let lastIndex = 0;
     let match;
-
-    // Reset regex
     linkRegex.lastIndex = 0;
 
-    // Find all links in the message
     while ((match = linkRegex.exec(message)) !== null) {
-      // Add text before the link
       if (match.index > lastIndex) {
         parts.push(message.substring(lastIndex, match.index));
       }
-
-      // Add the link
       const [fullMatch, text, url] = match;
       parts.push(
         <Link
           key={match.index}
           href={url}
-          className="underline"
+          className="underline underline-offset-2 hover:no-underline font-medium"
           target="_blank"
           rel="noopener noreferrer"
         >
           {text}
         </Link>
       );
-
       lastIndex = match.index + fullMatch.length;
     }
 
-    // Add any remaining text
     if (lastIndex < message.length) {
       parts.push(message.substring(lastIndex));
     }
@@ -134,60 +101,45 @@ export default function MaintenanceBanner() {
     return parts;
   };
 
-  const { bgColor, borderColor, textColor, icon } = getTypeStyles();
+  const customStyles = {};
+  if (bannerData.customBgColor)
+    customStyles.backgroundColor = bannerData.customBgColor;
+  if (bannerData.customBorderColor)
+    customStyles.borderColor = bannerData.customBorderColor;
 
-  // Generate custom inline styles if custom colors are provided
-  const getCustomStyles = () => {
-    const styles = {};
-
-    if (bannerData.customBgColor) {
-      styles.backgroundColor = bannerData.customBgColor;
-    }
-
-    if (bannerData.customBorderColor) {
-      styles.borderColor = bannerData.customBorderColor;
-    }
-
-    return styles;
-  };
-
-  // Generate custom text styles
-  const getCustomTextStyles = () => {
-    const styles = {};
-
-    if (bannerData.customTextColor) {
-      styles.color = bannerData.customTextColor;
-    }
-
-    if (bannerData.isBold) {
-      styles.fontWeight = 'bold';
-    }
-
-    return styles;
-  };
+  const textStyles = {};
+  if (bannerData.customTextColor) textStyles.color = bannerData.customTextColor;
+  if (bannerData.isBold) textStyles.fontWeight = '500';
 
   return (
     <div
-      className={`${!bannerData.customBgColor ? bgColor : ''} border-b ${
-        !bannerData.customBorderColor ? borderColor : ''
+      className={`${!bannerData.customBgColor ? config.bg : ''} border-b ${
+        !bannerData.customBorderColor ? config.border : ''
       }`}
-      style={getCustomStyles()}
+      style={customStyles}
     >
       <div
         className={`${
-          bannerData.isFullWidth ? '' : 'max-w-7xl'
-        } mx-auto py-3 px-3 sm:px-6 lg:px-8`}
+          bannerData.isFullWidth ? '' : 'max-w-screen-xl'
+        } mx-auto px-4 py-2.5`}
       >
-        <div className="flex items-center justify-center gap-x-3">
-          {icon}
+        <div className="flex items-center justify-center gap-2">
+          {config.icon}
           <p
             className={`text-sm ${
-              !bannerData.customTextColor ? textColor : ''
+              !bannerData.customTextColor ? config.text : ''
             }`}
-            style={getCustomTextStyles()}
+            style={textStyles}
           >
-            {renderMessageWithLinks(bannerData.message)}
+            {renderMessage(bannerData.message)}
           </p>
+          <button
+            onClick={() => setDismissed(true)}
+            className="ml-2 p-1 rounded hover:bg-black/5 transition-colors"
+            aria-label="Dismiss"
+          >
+            <X className="w-3.5 h-3.5 text-gray-400" />
+          </button>
         </div>
       </div>
     </div>

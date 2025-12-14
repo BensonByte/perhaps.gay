@@ -2,20 +2,23 @@ import { motion, AnimatePresence, useMotionValue } from 'framer-motion';
 import Image from 'next/image';
 import { formatDistanceToNow } from 'date-fns';
 import {
-  BsTrash,
-  BsHeart,
-  BsHeartFill,
-  BsPencil,
-  BsFlag,
-  BsShare,
-} from 'react-icons/bs';
+  Trash2,
+  Heart,
+  Pencil,
+  Flag,
+  Share2,
+  X,
+  ZoomIn,
+  ZoomOut,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import CustomAlert from '@/components/shared/alerts/custom-alert';
 import ReportShoutAlert from '@/components/shared/alerts/report-shout-alert';
 import { useState, useEffect, useRef } from 'react';
-import { X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useRouter } from 'next/router';
 
 // Function to extract imgur URLs from text
@@ -27,12 +30,9 @@ const extractImgurUrls = (text) => {
 
 // Function to convert imgur URLs to direct image URLs if needed
 const getImgurImageUrl = (url) => {
-  // If it's already a direct image URL, return it
   if (url.match(/\.(jpg|jpeg|png|gif)$/i)) {
     return url;
   }
-
-  // Convert imgur.com URLs to i.imgur.com direct URLs
   const id = url.split('/').pop();
   return `https://i.imgur.com/${id}.jpg`;
 };
@@ -74,7 +74,6 @@ const Shouts = ({
   const dragDistance = useRef(0);
   const [expandedShouts, setExpandedShouts] = useState(new Set());
 
-  // Reset drag values when zooming out
   useEffect(() => {
     if (!isZoomed) {
       dragX.set(0);
@@ -95,12 +94,11 @@ const Shouts = ({
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['user', handle]);
-      toast.success('Shout deleted successfully');
+      toast.success('Shout deleted');
       setShoutToDelete(null);
       setShowDeleteAlert(false);
     },
-    onError: (error) => {
-      console.error('Delete error:', error);
+    onError: () => {
       toast.error('Failed to delete shout');
     },
   });
@@ -112,12 +110,11 @@ const Shouts = ({
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['user', handle]);
-      toast.success('Shout updated successfully');
+      toast.success('Shout updated');
       setEditingShout(null);
       setEditContent('');
     },
-    onError: (error) => {
-      console.error('Edit error:', error);
+    onError: () => {
       toast.error('Failed to update shout');
     },
   });
@@ -128,13 +125,9 @@ const Shouts = ({
       return response.data;
     },
     onMutate: async ({ id, action }) => {
-      // Cancel any outgoing refetches
       await queryClient.cancelQueries(['user', user.handle]);
-
-      // Snapshot the previous value
       const previousUser = queryClient.getQueryData(['user', user.handle]);
 
-      // Optimistically update the shouts
       queryClient.setQueryData(['user', user.handle], (old) => {
         if (!old) return old;
         return {
@@ -152,16 +145,13 @@ const Shouts = ({
         };
       });
 
-      // Return a context object with the snapshotted value
       return { previousUser };
     },
     onError: (err, variables, context) => {
-      // If the mutation fails, use the context returned from onMutate to roll back
       queryClient.setQueryData(['user', user.handle], context.previousUser);
       toast.error('Failed to update like');
     },
     onSettled: () => {
-      // Always refetch after error or success to ensure data is correct
       queryClient.invalidateQueries(['user', user.handle]);
     },
   });
@@ -174,11 +164,10 @@ const Shouts = ({
       return response.data;
     },
     onSuccess: () => {
-      toast.success('Report submitted successfully');
+      toast.success('Report submitted');
       setShoutToReport(null);
     },
-    onError: (error) => {
-      console.error('Report error:', error);
+    onError: () => {
       toast.error('Failed to submit report');
     },
   });
@@ -191,7 +180,6 @@ const Shouts = ({
   const handleEdit = (shout) => {
     setEditingShout(shout);
     setEditContent(shout.content);
-    // Add a small delay to ensure the textarea is mounted
     setTimeout(() => {
       const textarea = document.querySelector(
         `textarea[data-shout-id="${shout.id}"]`
@@ -233,43 +221,34 @@ const Shouts = ({
   };
 
   const handleImageClick = (e) => {
-    // Prevent accidental zoom-out by checking drag distance and time
     if (isDragging || dragDistance.current > 10) {
       dragDistance.current = 0;
       return;
     }
 
     if (!isZoomed) {
-      // Get click position relative to the image
       const rect = e.currentTarget.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
 
-      // Set zoom position (translate values between -50 and 50)
       setZoomPosition({
         x: (x - 0.5) * -100,
         y: (y - 0.5) * -100,
       });
 
-      // Calculate scale to fill window
       const img = e.currentTarget.querySelector('img');
       if (img) {
         const windowRatio = window.innerWidth / window.innerHeight;
         const imageRatio = img.naturalWidth / img.naturalHeight;
-
-        // Determine appropriate scale based on image and window dimensions
         const scale =
           imageRatio > windowRatio
             ? window.innerWidth / img.getBoundingClientRect().width
             : window.innerHeight / img.getBoundingClientRect().height;
-
-        // Apply a minimum scale factor and increase zoom level
         setZoomScale(Math.max(scale * 1.3, 3.5));
       } else {
-        setZoomScale(3.5); // Fallback with increased zoom
+        setZoomScale(3.5);
       }
 
-      // Reset drag values
       dragX.set(0);
       dragY.set(0);
       lastDragPosition.current = { x: 0, y: 0 };
@@ -277,10 +256,8 @@ const Shouts = ({
 
       setIsZoomed(true);
     } else {
-      // Only allow zoom-out if we didn't just finish dragging
       const timeSinceDragStart = Date.now() - dragStartTime.current;
       if (timeSinceDragStart > 300 && dragDistance.current < 10) {
-        // Reset zoom
         setZoomScale(1);
         setZoomPosition({ x: 0, y: 0 });
         setIsZoomed(false);
@@ -289,46 +266,36 @@ const Shouts = ({
     }
   };
 
-  const handleDragStart = (event, info) => {
+  const handleDragStart = () => {
     dragStartTime.current = Date.now();
     dragDistance.current = 0;
     setIsDragging(true);
   };
 
   const handleDrag = (event, info) => {
-    // Calculate cumulative drag distance
     dragDistance.current += Math.sqrt(
       info.delta.x * info.delta.x + info.delta.y * info.delta.y
     );
   };
 
-  const handleDragEnd = (event, info) => {
-    // Update the last drag position
+  const handleDragEnd = () => {
     lastDragPosition.current = {
       x: dragX.get(),
       y: dragY.get(),
     };
 
-    // Calculate time since drag started
-    const dragDuration = Date.now() - dragStartTime.current;
-
-    // Keep isDragging true for a longer period after a significant drag
-    // This prevents accidental zoom-out after dragging
     const delayTime = dragDistance.current > 20 ? 350 : 100;
-
     setTimeout(() => {
       setIsDragging(false);
     }, delayTime);
   };
 
   const handleOutsideClick = (e) => {
-    // If we're zoomed in or recently dragging, do nothing
     if (isZoomed || isDragging || dragDistance.current > 10) {
       dragDistance.current = 0;
       return;
     }
 
-    // Check if the click is outside the image
     const imageElement = imageContainerRef.current?.querySelector('img');
     if (imageElement) {
       const rect = imageElement.getBoundingClientRect();
@@ -361,23 +328,19 @@ const Shouts = ({
 
   const handleShare = async (shoutId) => {
     try {
-      // Try to use the Web Share API first
       if (navigator.share) {
         await navigator.share({
           title: 'Check out this shout',
-          text: 'Check out this shout on LibreLinks',
           url: `${window.location.origin}/shout/${shoutId}`,
         });
         return;
       }
 
-      // Fallback to copying to clipboard
       await navigator.clipboard.writeText(
         `${window.location.origin}/shout/${shoutId}`
       );
-      toast.success('Link copied to clipboard!');
+      toast.success('Link copied!');
     } catch (error) {
-      // If clipboard fails or user cancels share, navigate to the shout page
       router.push(`/shout/${shoutId}`);
     }
   };
@@ -386,120 +349,114 @@ const Shouts = ({
     return (
       <div className="flex items-center justify-center py-8">
         <div
-          className="animate-spin rounded-full h-8 w-8 border-b-2"
-          style={{ borderColor: theme.palette[2] }}
+          className="animate-spin rounded-full h-6 w-6 border-2 border-t-transparent"
+          style={{
+            borderColor: `${theme.palette[2]}30`,
+            borderTopColor: 'transparent',
+          }}
         ></div>
       </div>
     );
   }
 
   if (!shouts?.length) {
-    return (
-      <div
-        className="text-center py-8"
-        style={{ color: `${theme.palette[2]}80` }}
-      >
-        No shouts yet. Be the first to share something!
-      </div>
-    );
+    return null;
   }
 
   const displayedShouts = shouts.slice(0, visibleShouts);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {displayedShouts.map((shout) => (
         <motion.div
           key={shout.id}
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           className="rounded-xl overflow-hidden"
           style={{
             backgroundColor: theme.palette[1],
-            border: `1px solid ${theme.palette[2]}20`,
+            border: `1px solid ${theme.palette[2]}10`,
           }}
         >
-          <div className="flex items-center justify-between p-4">
-            <div className="flex items-center gap-3">
-              <div className="relative w-10 h-10">
+          {/* Header */}
+          <div className="flex items-center justify-between p-3">
+            <div className="flex items-center gap-2.5">
+              <div className="relative w-8 h-8">
                 <Image
                   src={shout.user?.image || '/default-avatar.png'}
                   alt={shout.user?.name || shout.user?.handle}
                   fill
                   className={`object-cover ${
-                    shout.user?.profilePictureShape === 'circle'
-                      ? 'rounded-full'
-                      : shout.user?.profilePictureShape === 'square'
-                      ? 'rounded-none'
+                    shout.user?.profilePictureShape === 'square'
+                      ? 'rounded-lg'
                       : 'rounded-full'
                   }`}
                 />
               </div>
               <div>
-                <h3
-                  className="font-semibold leading-none"
+                <p
+                  className="text-sm font-medium leading-tight"
                   style={{
                     color: theme.palette[2],
                     fontFamily: shout.user?.headingFont || 'Inter',
                   }}
                 >
                   {shout.user?.name || shout.user?.handle}
-                </h3>
+                </p>
                 <p
-                  className="text-sm"
+                  className="text-xs"
                   style={{
-                    color: `${theme.palette[2]}99`,
+                    color: `${theme.palette[2]}60`,
                     fontFamily: shout.user?.bodyFont || 'Inter',
                   }}
                 >
-                  @{shout.user?.handle}
+                  {formatDistanceToNow(new Date(shout.createdAt), {
+                    addSuffix: true,
+                  })}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               <button
                 onClick={() => handleShare(shout.id)}
-                className="p-2 rounded-lg transition-colors hover:bg-black/5"
-                style={{ color: `${theme.palette[2]}99` }}
-                aria-label="Share shout"
+                className="p-1.5 rounded-lg transition-colors hover:bg-black/5"
+                style={{ color: `${theme.palette[2]}60` }}
               >
-                <BsShare className="w-4 h-4" />
+                <Share2 className="w-3.5 h-3.5" />
               </button>
               {!isOwner && (
                 <button
                   onClick={() => handleReport(shout)}
-                  className="p-2 rounded-lg transition-colors hover:bg-black/5"
-                  style={{ color: `${theme.palette[2]}99` }}
-                  aria-label="Report shout"
+                  className="p-1.5 rounded-lg transition-colors hover:bg-black/5"
+                  style={{ color: `${theme.palette[2]}60` }}
                 >
-                  <BsFlag className="w-4 h-4" />
+                  <Flag className="w-3.5 h-3.5" />
                 </button>
               )}
               {isOwner && (
                 <>
                   <button
                     onClick={() => handleEdit(shout)}
-                    className="p-2 rounded-lg transition-colors hover:bg-black/5"
-                    style={{ color: `${theme.palette[2]}99` }}
-                    aria-label="Edit shout"
+                    className="p-1.5 rounded-lg transition-colors hover:bg-black/5"
+                    style={{ color: `${theme.palette[2]}60` }}
                   >
-                    <BsPencil className="w-4 h-4" />
+                    <Pencil className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => handleDelete(shout)}
-                    className="p-2 rounded-lg transition-colors hover:bg-black/5"
-                    style={{ color: `${theme.palette[2]}99` }}
-                    aria-label="Delete shout"
+                    className="p-1.5 rounded-lg transition-colors hover:bg-black/5"
+                    style={{ color: `${theme.palette[2]}60` }}
                   >
-                    <BsTrash className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </>
               )}
             </div>
           </div>
 
-          <div className="px-4 pb-4">
+          {/* Content */}
+          <div className="px-3 pb-3">
             {editingShout?.id === shout.id ? (
               <form onSubmit={handleSaveEdit} className="space-y-2">
                 <div className="relative">
@@ -507,76 +464,27 @@ const Shouts = ({
                     data-shout-id={editingShout.id}
                     value={editContent}
                     onChange={(e) => {
-                      // Only update if within character limit
                       if (e.target.value.length <= 500) {
                         setEditContent(e.target.value);
                       }
-                      // Auto-adjust height
                       e.target.style.height = 'auto';
                       e.target.style.height =
                         Math.min(e.target.scrollHeight, 300) + 'px';
                     }}
-                    className="w-full px-3 py-2 rounded-lg border bg-white/50 text-gray-900 resize-none overflow-hidden min-h-[52px]"
+                    className="w-full px-3 py-2 rounded-lg border text-sm resize-none min-h-[60px]"
                     style={{
+                      backgroundColor: `${theme.palette[2]}05`,
+                      borderColor: `${theme.palette[2]}15`,
                       color: theme.palette[2],
                       fontFamily: shout.user?.bodyFont || 'Inter',
-                      transition: 'height 0.2s ease-in-out',
                     }}
                   />
-                  {editContent.length > 0 && (
-                    <div className="absolute right-3 bottom-3 flex items-center">
-                      <div className="relative w-[18px] h-[18px]">
-                        <svg className="w-full h-full -rotate-90">
-                          <circle
-                            cx="9"
-                            cy="9"
-                            r="7"
-                            stroke={
-                              editContent.length >= 450
-                                ? editContent.length >= 500
-                                  ? '#EF4444'
-                                  : '#F59E0B'
-                                : '#D1D5DB'
-                            }
-                            strokeWidth="2"
-                            fill="none"
-                            className="opacity-20"
-                          />
-                          <circle
-                            cx="9"
-                            cy="9"
-                            r="7"
-                            stroke={
-                              editContent.length >= 450
-                                ? editContent.length >= 500
-                                  ? '#EF4444'
-                                  : '#F59E0B'
-                                : theme.palette[2]
-                            }
-                            strokeWidth="2"
-                            fill="none"
-                            strokeDasharray={44}
-                            strokeDashoffset={
-                              44 * (1 - editContent.length / 500)
-                            }
-                            className="transition-all duration-100"
-                          />
-                        </svg>
-                        {editContent.length >= 450 && (
-                          <span
-                            className={`absolute inset-0 flex items-center justify-center text-[10px] font-medium
-                              ${
-                                editContent.length >= 500
-                                  ? 'text-red-500'
-                                  : 'text-amber-500'
-                              }`}
-                          >
-                            {500 - editContent.length}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                  <div
+                    className="absolute right-2 bottom-2 text-xs"
+                    style={{ color: `${theme.palette[2]}50` }}
+                  >
+                    {editContent.length}/500
+                  </div>
                 </div>
                 <div className="flex justify-end gap-2">
                   <button
@@ -585,15 +493,15 @@ const Shouts = ({
                       setEditingShout(null);
                       setEditContent('');
                     }}
-                    className="px-3 py-1 rounded-lg text-sm"
-                    style={{ color: theme.palette[2] }}
+                    className="px-3 py-1.5 rounded-lg text-xs"
+                    style={{ color: `${theme.palette[2]}80` }}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={!editContent.trim() || editMutation.isLoading}
-                    className="px-3 py-1 rounded-lg bg-slate-900 text-white text-sm hover:bg-slate-800 disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-gray-900 disabled:opacity-50"
                   >
                     {editMutation.isLoading ? 'Saving...' : 'Save'}
                   </button>
@@ -601,161 +509,68 @@ const Shouts = ({
               </form>
             ) : (
               <>
-                <motion.p
-                  className="whitespace-pre-wrap break-words"
+                <p
+                  className="text-sm whitespace-pre-wrap break-words"
                   style={{
                     color: theme.palette[2],
                     fontFamily: shout.user?.bodyFont || 'Inter',
                   }}
-                  initial={false}
-                  animate={{
-                    height: expandedShouts.has(shout.id)
-                      ? 'auto'
-                      : 'fit-content',
-                  }}
-                  transition={{ duration: 0.3, ease: 'easeOut' }}
                 >
-                  <span>
-                    {removeImgurUrls(shout.content).length > 250 &&
-                    !expandedShouts.has(shout.id)
-                      ? removeImgurUrls(shout.content).slice(0, 250)
-                      : removeImgurUrls(shout.content)}
-                  </span>
-                  {removeImgurUrls(shout.content).length > 250 &&
-                    !expandedShouts.has(shout.id) && (
-                      <motion.span
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        ...
-                      </motion.span>
-                    )}
-                </motion.p>
+                  {removeImgurUrls(shout.content).length > 200 &&
+                  !expandedShouts.has(shout.id)
+                    ? removeImgurUrls(shout.content).slice(0, 200) + '...'
+                    : removeImgurUrls(shout.content)}
+                </p>
 
-                {/* Display imgur images if present */}
+                {removeImgurUrls(shout.content).length > 200 && (
+                  <button
+                    onClick={() => toggleShoutExpansion(shout.id)}
+                    className="flex items-center gap-1 mt-2 text-xs font-medium"
+                    style={{ color: theme.palette[3] }}
+                  >
+                    {expandedShouts.has(shout.id) ? (
+                      <>
+                        Show less <ChevronUp className="w-3 h-3" />
+                      </>
+                    ) : (
+                      <>
+                        Read more <ChevronDown className="w-3 h-3" />
+                      </>
+                    )}
+                  </button>
+                )}
+
+                {/* Imgur images */}
                 {extractImgurUrls(shout.content).map((url, index) => (
                   <div
                     key={index}
-                    className="mt-2 rounded-lg overflow-hidden relative group"
+                    className="mt-3 rounded-lg overflow-hidden cursor-pointer"
+                    onClick={() => setSelectedImage(url)}
                   >
                     <img
                       src={getImgurImageUrl(url)}
-                      alt="Attached image"
-                      className="w-full h-auto object-cover max-h-96 rounded-lg cursor-pointer"
-                      onClick={() => setSelectedImage(url)}
+                      alt=""
+                      className="w-full h-auto max-h-64 object-cover"
                     />
-                    <div className="absolute bottom-2 right-2">
-                      <button
-                        onClick={() => setSelectedImage(url)}
-                        className="px-3 py-1.5 bg-black/75 text-white text-sm rounded-lg flex items-center gap-1.5 hover:bg-black/90 transition-colors"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M15 3h6v6M14 10l7-7m-7 4v3h3m-8-3V4H4v16h16v-7h-3" />
-                        </svg>
-                        View Full Image
-                      </button>
-                    </div>
                   </div>
                 ))}
               </>
-            )}
-          </div>
-
-          <div
-            className="px-4 pb-4 flex items-center gap-4"
-            style={{
-              color: `${theme.palette[2]}80`,
-              fontFamily: shout.user?.bodyFont || 'Inter',
-            }}
-          >
-            <span className="text-sm">
-              {formatDistanceToNow(new Date(shout.createdAt), {
-                addSuffix: true,
-              })}
-            </span>
-            {removeImgurUrls(shout.content).length > 250 && (
-              <motion.button
-                onClick={() => toggleShoutExpansion(shout.id)}
-                className="text-sm hover:opacity-80 transition-opacity flex items-center gap-1"
-                style={{ color: theme.palette[3] }}
-                initial={false}
-              >
-                {expandedShouts.has(shout.id) ? (
-                  <>
-                    Show less
-                    <motion.svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      initial={false}
-                      animate={{ rotate: 0 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <path d="m18 15-6-6-6 6" />
-                    </motion.svg>
-                  </>
-                ) : (
-                  <>
-                    View full shout
-                    <motion.svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      initial={false}
-                      animate={{ rotate: 180 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <path d="m18 15-6-6-6 6" />
-                    </motion.svg>
-                  </>
-                )}
-              </motion.button>
             )}
           </div>
         </motion.div>
       ))}
 
       {visibleShouts < shouts.length && (
-        <motion.button
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+        <button
           onClick={handleViewMore}
-          className="w-full py-3 rounded-xl text-sm font-medium transition-all duration-200"
+          className="w-full py-2.5 rounded-xl text-xs font-medium transition-colors"
           style={{
-            backgroundColor: theme.palette[1],
+            backgroundColor: `${theme.palette[2]}08`,
             color: theme.palette[2],
-            border: `1px solid ${theme.palette[2]}20`,
-            ':hover': {
-              opacity: 0.8,
-              transform: 'scale(1.01)',
-            },
           }}
         >
-          View {Math.min(2, shouts.length - visibleShouts)} more shouts
-        </motion.button>
+          View more shouts ({shouts.length - visibleShouts} remaining)
+        </button>
       )}
 
       <CustomAlert
@@ -766,7 +581,7 @@ const Shouts = ({
         }}
         onConfirm={confirmDelete}
         title="Delete Shout"
-        description="Are you sure you want to delete this shout? This action cannot be undone."
+        description="Are you sure you want to delete this shout? This cannot be undone."
       />
 
       <ReportShoutAlert
@@ -800,9 +615,9 @@ const Shouts = ({
               }}
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
+              initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
+              exit={{ opacity: 0, scale: 0.95 }}
               className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none"
               onClick={handleOutsideClick}
             >
@@ -814,9 +629,9 @@ const Shouts = ({
                     setZoomScale(1);
                     setZoomPosition({ x: 0, y: 0 });
                   }}
-                  className="absolute top-2 right-2 p-2 rounded-full bg-black/50 text-white hover:bg-black/75 transition-colors z-10"
+                  className="absolute top-4 right-4 p-2 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors z-10"
                 >
-                  <X size={24} />
+                  <X className="w-5 h-5" />
                 </button>
 
                 <button
@@ -825,39 +640,37 @@ const Shouts = ({
                       setZoomScale(1);
                       setZoomPosition({ x: 0, y: 0 });
                       setIsZoomed(false);
-
-                      // Reset drag values
                       dragX.set(0);
                       dragY.set(0);
                       lastDragPosition.current = { x: 0, y: 0 };
                       dragDistance.current = 0;
                     } else {
-                      // Calculate scale to fill window
                       const img =
                         imageContainerRef.current?.querySelector('img');
                       if (img) {
                         const windowRatio =
                           window.innerWidth / window.innerHeight;
                         const imageRatio = img.naturalWidth / img.naturalHeight;
-
-                        // Determine scale based on image and window dimensions
                         const scale =
                           imageRatio > windowRatio
                             ? window.innerWidth /
                               img.getBoundingClientRect().width
                             : window.innerHeight /
                               img.getBoundingClientRect().height;
-
                         setZoomScale(Math.max(scale * 1.3, 3.5));
                       } else {
-                        setZoomScale(3.5); // Fallback with increased zoom
+                        setZoomScale(3.5);
                       }
                       setIsZoomed(true);
                     }
                   }}
-                  className="absolute top-2 left-2 p-2 rounded-full bg-black/50 text-white hover:bg-black/75 transition-colors z-10"
+                  className="absolute top-4 left-4 p-2 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors z-10"
                 >
-                  {isZoomed ? <ZoomOut size={24} /> : <ZoomIn size={24} />}
+                  {isZoomed ? (
+                    <ZoomOut className="w-5 h-5" />
+                  ) : (
+                    <ZoomIn className="w-5 h-5" />
+                  )}
                 </button>
 
                 <div
@@ -877,7 +690,7 @@ const Shouts = ({
                     style={{ x: dragX, y: dragY }}
                     drag={isZoomed}
                     dragMomentum={false}
-                    dragElastic={0} // Disable elastic effect
+                    dragElastic={0}
                     dragConstraints={{
                       left: -2000,
                       right: 2000,
@@ -891,7 +704,7 @@ const Shouts = ({
                   >
                     <Image
                       src={getImgurImageUrl(selectedImage)}
-                      alt="Full size image"
+                      alt=""
                       width={1000}
                       height={800}
                       quality={90}
@@ -906,15 +719,9 @@ const Shouts = ({
                   </motion.div>
                 </div>
 
-                {isZoomed ? (
-                  <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-4 py-2 rounded-lg text-sm">
-                    Drag to pan image • Click to exit zoom mode
-                  </div>
-                ) : (
-                  <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-4 py-2 rounded-lg text-sm">
-                    Click to zoom in
-                  </div>
-                )}
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/60 text-white px-3 py-1.5 rounded-full text-xs">
+                  {isZoomed ? 'Drag to pan · Click to exit' : 'Click to zoom'}
+                </div>
               </div>
             </motion.div>
           </>

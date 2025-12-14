@@ -39,6 +39,7 @@ model User {
   isPartner      Boolean   @default(false)
   isEarlySupporter Boolean @default(false)
   isSuspended    Boolean   @default(false)
+  marketingEmails Boolean  @default(false)
   companyName    String?
   redirectUrl    String?
   backgroundImage String?
@@ -128,6 +129,7 @@ model Link {
   updatedAt   DateTime @updatedAt
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clickEvents LinkClick[]
   
   @@index([userId])
 }
@@ -229,12 +231,34 @@ model PageView {
   id          String   @id @default(cuid())
   userId      String
   timestamp   DateTime @default(now())
-  userAgent   String
-  ipAddress   String
+  userAgent   String?
+  ipAddress   String?
+  referrer    String?
+  country     String?
+  device      String?  // mobile, tablet, desktop
+  browser     String?
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([timestamp])
+  @@index([userId, timestamp])
+}
+
+model LinkClick {
+  id          String   @id @default(cuid())
+  linkId      String
+  userId      String   // owner of the link
+  timestamp   DateTime @default(now())
+  referrer    String?
+  country     String?
+  device      String?
+  browser     String?
+  link        Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([linkId])
+  @@index([userId])
+  @@index([timestamp])
+  @@index([userId, timestamp])
 }
 
 model MaintenanceBanner {

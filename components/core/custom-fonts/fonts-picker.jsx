@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckMark } from '@/components/utils/checkmark';
+import { Check } from 'lucide-react';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -9,60 +9,39 @@ import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-mo
 
 const FontsPicker = () => {
   const { data: currentUser } = useCurrentUser();
-  const [showAllFonts, setShowAllFonts] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [selectedFont, setSelectedFont] = useState(null);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
+  const queryClient = useQueryClient();
 
-  // Define free fonts explicitly
-  const FREE_FONTS = ['Inter', 'Gochi Hand', 'Righteous'];
-
-  // Define all the available fonts
   const fonts = [
-    // Free fonts
     { name: 'Inter', proOnly: false },
     { name: 'Gochi Hand', proOnly: false },
     { name: 'Righteous', proOnly: false },
-
-    // PRO fonts
     { name: 'Roboto', proOnly: true },
     { name: 'Poppins', proOnly: true },
     { name: 'Montserrat', proOnly: true },
-    { name: 'Open Sans', proOnly: true },
     { name: 'Playfair Display', proOnly: true },
     { name: 'Lato', proOnly: true },
     { name: 'Raleway', proOnly: true },
     { name: 'Oswald', proOnly: true },
-    { name: 'Source Sans Pro', proOnly: true },
     { name: 'Nunito', proOnly: true },
-    { name: 'Merriweather', proOnly: true },
     { name: 'Ubuntu', proOnly: true },
     { name: 'Quicksand', proOnly: true },
-    { name: 'Josefin Sans', proOnly: true },
     { name: 'Pacifico', proOnly: true },
-    { name: 'Dancing Script', proOnly: true },
     { name: 'Comfortaa', proOnly: true },
   ];
 
-  // Separate free and PRO fonts
-  const freeFonts = fonts.filter((font) => !font.proOnly);
-  const proFonts = fonts.filter((font) => font.proOnly);
+  const freeFonts = fonts.filter((f) => !f.proOnly);
+  const proFonts = fonts.filter((f) => f.proOnly);
+  const displayedFonts = showAll ? [...freeFonts, ...proFonts] : freeFonts;
 
-  // Determine which fonts to display based on toggle
-  const displayedFonts = showAllFonts ? [...freeFonts, ...proFonts] : freeFonts;
-
-  const queryClient = useQueryClient();
-
-  // Set the initial selected font from current user
   useEffect(() => {
-    if (currentUser?.headingFont) {
-      setSelectedFont(currentUser.headingFont);
-    }
+    if (currentUser?.headingFont) setSelectedFont(currentUser.headingFont);
   }, [currentUser?.headingFont]);
 
-  // Font update mutation
   const mutateFonts = useMutation(
     async (fontName) => {
-      // Make sure to include the current theme and button style to avoid validation errors
       const response = await axios.patch('/api/customize', {
         headingFont: fontName,
         bodyFont: fontName,
@@ -76,102 +55,75 @@ const FontsPicker = () => {
         queryClient.invalidateQueries(['users']);
         signalIframe();
       },
-      onError: (error) => {
-        console.error('Error updating font:', error);
-        throw new Error(error.response?.data?.error || 'Failed to update font');
-      },
     }
   );
 
   const handleFontSelect = async (fontName) => {
     const font = fonts.find((f) => f.name === fontName);
-
-    // Check if font is PRO-only and user doesn't have PRO
     if (font.proOnly && !currentUser?.hasPurchasedPro) {
       setIsProModalOpen(true);
       return;
     }
-
     try {
       await toast.promise(mutateFonts.mutateAsync(fontName), {
-        loading: 'Changing font...',
-        success: 'Font updated successfully',
-        error: (err) => err.message || 'Failed to update font',
+        loading: 'Saving...',
+        success: 'Saved',
+        error: 'Failed',
       });
       setSelectedFont(fontName);
-    } catch (error) {
-      console.error('Font update error:', error);
-      // If the API is still returning PRO error for a free font, log it clearly
-      if (FREE_FONTS.includes(fontName)) {
-        console.error('API incorrectly blocking free font:', fontName);
-      }
-    }
+    } catch {}
   };
 
   return (
     <>
-      <div className="max-w-[640px] mx-auto my-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl font-semibold">Fonts</h3>
+      <div className="border border-gray-200 rounded-lg bg-white p-4">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-xs text-gray-500">{displayedFonts.length} fonts</p>
           <button
-            onClick={() => setShowAllFonts(!showAllFonts)}
-            className="text-sm text-gray-700 hover:text-gray-900 font-medium"
+            onClick={() => setShowAll(!showAll)}
+            className="text-xs text-gray-600 hover:text-gray-900"
           >
-            {showAllFonts ? 'Show less fonts' : 'View all fonts'}
+            {showAll ? 'Show less' : 'Show all'}
           </button>
         </div>
-        <div className="my-4 grid grid-cols-2 sm:grid-cols-3 rounded-2xl auto-rows-max gap-4 p-4 mx-auto w-full overflow-y-auto bg-white">
+        <div className="grid grid-cols-3 gap-2">
           {displayedFonts.map((font) => (
-            <div
+            <button
               key={font.name}
-              className={`rounded-xl overflow-hidden cursor-pointer relative z-0 duration-200 w-full border-2 transition-all ${
-                font.proOnly && !currentUser?.hasPurchasedPro
-                  ? 'opacity-75 cursor-not-allowed'
-                  : 'hover:shadow-md'
-              } ${
-                selectedFont === font.name
-                  ? 'border-[2.5px] border-gray-900 shadow-sm'
-                  : 'border-gray-200 hover:border-gray-400'
-              }`}
               onClick={() => handleFontSelect(font.name)}
+              className={`relative p-3 rounded-md border transition-all text-center ${
+                selectedFont === font.name
+                  ? 'border-gray-900 bg-gray-50'
+                  : 'border-gray-200 hover:border-gray-300'
+              } ${
+                font.proOnly && !currentUser?.hasPurchasedPro
+                  ? 'opacity-60'
+                  : ''
+              }`}
             >
-              <div className="h-20 flex items-center justify-center bg-white">
-                <span
-                  className="text-2xl font-medium"
-                  style={{
-                    fontFamily: `${font.name}, sans-serif`,
-                    fontWeight: 500,
-                  }}
-                >
-                  Aa
-                </span>
-              </div>
-              <div className="flex items-center justify-center py-2 bg-gray-50 border-t border-gray-200">
-                <span
-                  className="text-sm"
-                  style={{
-                    fontFamily: `${font.name}, sans-serif`,
-                    fontWeight: 400,
-                  }}
-                >
-                  {font.name}
-                </span>
-              </div>
+              <span
+                className="text-lg block mb-1"
+                style={{ fontFamily: `${font.name}, sans-serif` }}
+              >
+                Aa
+              </span>
+              <span className="text-[10px] text-gray-500 block truncate">
+                {font.name}
+              </span>
               {selectedFont === font.name && (
-                <span className="absolute top-2 right-2 z-10 text-xs text-gray-900">
-                  <CheckMark />
-                </span>
-              )}
-              {font.proOnly && !currentUser?.hasPurchasedPro && (
-                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 text-white text-xs px-2 py-1 rounded">
-                  PRO
+                <div className="absolute top-1 right-1 w-4 h-4 bg-gray-900 rounded-full flex items-center justify-center">
+                  <Check className="w-2.5 h-2.5 text-white" />
                 </div>
               )}
-            </div>
+              {font.proOnly && !currentUser?.hasPurchasedPro && (
+                <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] bg-gray-900 text-white px-1.5 py-0.5 rounded">
+                  PRO
+                </span>
+              )}
+            </button>
           ))}
         </div>
       </div>
-
       <ProSubscriptionModal
         isOpen={isProModalOpen}
         onClose={() => setIsProModalOpen(false)}

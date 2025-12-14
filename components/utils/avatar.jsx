@@ -28,17 +28,29 @@ export const UserAvatar = React.memo(() => {
 
 UserAvatar.displayName = 'UserAvatar';
 
-export const UserAvatarSetting = React.memo(() => {
+export const UserAvatarSetting = React.memo(({ size = 'lg' }) => {
   const { data: currentUser } = useCurrentUser();
+
+  // Size variants
+  const sizeClasses = {
+    sm: 'h-10 w-10',
+    md: 'h-14 w-14',
+    lg: 'h-[100px] w-[100px]',
+  };
+
+  const textSizes = {
+    sm: 'text-sm',
+    md: 'text-lg',
+    lg: 'text-[35px]',
+  };
+
+  const avatarClass = `inline-flex ${sizeClasses[size]} items-center justify-center overflow-hidden rounded-full align-middle bg-gray-100`;
 
   if (!currentUser) {
     return (
-      <Avatar.Root
-        className="inline-flex h-[100px] w-[100px] 
-         items-center justify-center overflow-hidden rounded-full align-middle border-2 border-blue-400"
-      >
+      <Avatar.Root className={avatarClass}>
         <Avatar.Fallback
-          className="leading-1 flex h-full w-full items-center justify-center bg-white text-slate-900 text-[35px] font-medium"
+          className={`leading-1 flex h-full w-full items-center justify-center bg-gray-100 text-gray-400 ${textSizes[size]} font-medium`}
           delayMs={0}
         >
           @
@@ -48,18 +60,15 @@ export const UserAvatarSetting = React.memo(() => {
   }
 
   return (
-    <Avatar.Root
-      className="inline-flex h-[100px] w-[100px] 
-       items-center justify-center overflow-hidden rounded-full align-middle border-2 border-blue-400"
-    >
+    <Avatar.Root className={avatarClass}>
       <Avatar.Image
-        className="h-full w-full rounded-[inherit] object-cover"
+        className="h-full w-full rounded-full object-cover"
         src={currentUser.image}
         referrerPolicy="no-referrer"
         alt="avatar"
       />
       <Avatar.Fallback
-        className="leading-1 flex h-full w-full items-center justify-center bg-white text-slate-900 text-[35px] font-medium"
+        className={`leading-1 flex h-full w-full items-center justify-center bg-gray-100 text-gray-400 ${textSizes[size]} font-medium`}
         delayMs={100}
       >
         @

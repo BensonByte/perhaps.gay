@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { themes } from '@/utils/themes';
-import { CheckMark } from '@/components/utils/checkmark';
+import { Check } from 'lucide-react';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -10,63 +10,49 @@ import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-mo
 
 const ThemesPicker = () => {
   const { data: currentUser } = useCurrentUser();
-  const [showAllThemes, setShowAllThemes] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState(null);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   const [proThemes, setProThemes] = useState([]);
   const themeFromDB = currentUser?.themePalette.name;
 
-  // Get free themes (always at top)
-  const freeThemes = themes.filter(theme => !theme.proOnly);
+  const freeThemes = themes.filter((theme) => !theme.proOnly);
 
-  // Get pro themes and shuffle them
-  const shuffleArray = (array) => {
-    for (let i = array.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [array[i], array[j]] = [array[j], array[i]];
-    }
-    return array;
-  };
-
-  // Initialize pro themes with saved order or shuffle new order
   useEffect(() => {
     const savedOrder = sessionStorage.getItem('proThemesOrder');
     if (savedOrder) {
-      // If we have a saved order, use it to sort the pro themes
       const orderMap = JSON.parse(savedOrder);
-      const sortedThemes = [...themes.filter(theme => theme.proOnly)]
-        .sort((a, b) => orderMap[a.name] - orderMap[b.name]);
+      const sortedThemes = [...themes.filter((theme) => theme.proOnly)].sort(
+        (a, b) => orderMap[a.name] - orderMap[b.name]
+      );
       setProThemes(sortedThemes);
     } else {
-      // If no saved order, create a new shuffled order
-      const shuffledThemes = shuffleArray([...themes.filter(theme => theme.proOnly)]);
-      setProThemes(shuffledThemes);
-      // Save the order as a map of theme name to position
+      const shuffled = [...themes.filter((theme) => theme.proOnly)].sort(
+        () => Math.random() - 0.5
+      );
+      setProThemes(shuffled);
       const orderMap = {};
-      shuffledThemes.forEach((theme, index) => {
-        orderMap[theme.name] = index;
+      shuffled.forEach((theme, i) => {
+        orderMap[theme.name] = i;
       });
       sessionStorage.setItem('proThemesOrder', JSON.stringify(orderMap));
     }
-  }, []); // Only run on mount
+  }, []);
 
-  // Combine themes with free ones always at top
-  const displayedThemes = showAllThemes ? [...freeThemes, ...proThemes] : freeThemes;
-
+  const displayedThemes = showAll ? [...freeThemes, ...proThemes] : freeThemes;
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    const storedTheme = themeFromDB || localStorage.getItem('selectedTheme') || 'Light';
+    const storedTheme =
+      themeFromDB || localStorage.getItem('selectedTheme') || 'Light';
     const theme = themes.find((t) => t.name === storedTheme);
-    if (theme) {
-      setSelectedTheme(theme);
-    }
+    if (theme) setSelectedTheme(theme);
   }, [themeFromDB]);
 
   const mutateTheme = useMutation(
     async (theme) => {
       const response = await axios.patch('/api/customize', {
-        themePalette: JSON.stringify(theme)
+        themePalette: JSON.stringify(theme),
       });
       return response.data;
     },
@@ -75,10 +61,6 @@ const ThemesPicker = () => {
         queryClient.invalidateQueries(['users']);
         signalIframe();
       },
-      onError: (error) => {
-        console.error('Error updating theme:', error);
-        throw new Error(error.response?.data?.error || 'Failed to update theme');
-      }
     }
   );
 
@@ -87,79 +69,86 @@ const ThemesPicker = () => {
       setIsProModalOpen(true);
       return;
     }
-    
     try {
       await toast.promise(mutateTheme.mutateAsync(theme), {
-        loading: 'Changing theme...',
-        success: 'Theme updated successfully',
-        error: (err) => err.message || 'Failed to update theme'
+        loading: 'Saving...',
+        success: 'Saved',
+        error: 'Failed',
       });
       setSelectedTheme(theme);
       localStorage.setItem('selectedTheme', theme.name);
-    } catch (error) {
-      console.error('Theme update error:', error);
-    }
+    } catch {}
   };
 
   return (
     <>
-      <div className="max-w-[640px] mx-auto my-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl font-semibold">Themes</h3>
-          <button
-            onClick={() => setShowAllThemes(!showAllThemes)}
-            className="text-sm text-gray-700 hover:text-gray-900 font-medium"
-          >
-            {showAllThemes ? 'Show less themes' : 'View all themes'}
-          </button>
-        </div>
-        <div className="my-4 grid grid-cols-2 lg:grid-cols-3 rounded-2xl auto-rows-max gap-4 max-w-md md:gap-6 md:max-w-2xl lg:max-w-3xl p-4 mx-auto md:basis-3/5 w-full overflow-y-auto bg-white">
-          {displayedThemes?.map((theme) => (
-            <div
-              key={theme.name}
-              className={`rounded-2xl overflow-hidden cursor-pointer relative z-0 duration-200 w-full border-2 ${
-                theme.proOnly && !currentUser?.hasPurchasedPro ? 'opacity-60 cursor-not-allowed' : ''
-              } ${
-                selectedTheme?.name === theme.name
-                  ? 'border-[2.5px] border-gray-900'
-                  : 'border-primary'
-              }`}
-              onClick={() => handleThemeSelect(theme)}
+      <div className="border border-gray-200 rounded-lg bg-white p-4">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-xs text-gray-500">
+            {displayedThemes.length} themes
+          </p>
+          {!currentUser?.hasPurchasedPro && (
+            <button
+              onClick={() => setShowAll(!showAll)}
+              className="text-xs text-gray-600 hover:text-gray-900 flex items-center gap-1"
             >
-              <div className="grid grid-cols-4 h-24 md:h-28">
-                {theme.palette.map((color) => (
-                  <div
-                    key={color}
-                    className="h-full"
-                    style={{ background: color }}
-                  />
+              {showAll ? (
+                'Show less'
+              ) : (
+                <>
+                  <span className="text-amber-600 font-medium">
+                    +{proThemes.length} PRO
+                  </span>
+                </>
+              )}
+            </button>
+          )}
+          {currentUser?.hasPurchasedPro && (
+            <button
+              onClick={() => setShowAll(!showAll)}
+              className="text-xs text-gray-600 hover:text-gray-900"
+            >
+              {showAll ? 'Show less' : 'Show all'}
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+          {displayedThemes?.map((theme) => (
+            <button
+              key={theme.name}
+              onClick={() => handleThemeSelect(theme)}
+              className={`relative rounded-md overflow-hidden border transition-all ${
+                selectedTheme?.name === theme.name
+                  ? 'border-gray-900 ring-1 ring-gray-900'
+                  : 'border-gray-200 hover:border-gray-300'
+              } ${
+                theme.proOnly && !currentUser?.hasPurchasedPro
+                  ? 'opacity-60'
+                  : ''
+              }`}
+            >
+              <div className="grid grid-cols-4 h-12">
+                {theme.palette.map((color, i) => (
+                  <div key={i} style={{ background: color }} />
                 ))}
               </div>
-              <span
-                style={{ color: theme.palette[2] }}
-                className="absolute top-2 left-2 z-10 text-xs text-base-content/80"
-              >
-                {theme.name}
-              </span>
-              {selectedTheme?.name === theme.name && (
-                <span
-                  style={{ color: theme.palette[0] }}
-                  className="absolute top-2 right-2 z-10 text-xs text-base-content/80"
-                >
-                  <CheckMark />
-                </span>
-              )}
-              {theme.proOnly && (
-                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 text-white text-xs px-2 py-1 rounded">
-                  PRO
-                </div>
-              )}
-            </div>
+              <div className="absolute inset-0 flex items-center justify-center">
+                {selectedTheme?.name === theme.name && (
+                  <div className="w-5 h-5 bg-gray-900 rounded-full flex items-center justify-center">
+                    <Check className="w-3 h-3 text-white" />
+                  </div>
+                )}
+                {theme.proOnly && !currentUser?.hasPurchasedPro && (
+                  <span className="text-[10px] bg-gray-900 text-white px-1.5 py-0.5 rounded">
+                    PRO
+                  </span>
+                )}
+              </div>
+            </button>
           ))}
         </div>
       </div>
-
-      <ProSubscriptionModal 
+      <ProSubscriptionModal
         isOpen={isProModalOpen}
         onClose={() => setIsProModalOpen(false)}
       />

@@ -1,43 +1,33 @@
-import { siteConfig } from '@/config/site';
-import closeSVG from '@/public/close_button.svg';
 import * as Dialog from '@radix-ui/react-dialog';
-import * as Tabs from '@radix-ui/react-tabs';
-import Image from 'next/image';
+import { useState } from 'react';
+import {
+  X,
+  Copy,
+  Download,
+  Check,
+  Link2,
+  QrCode,
+  ChevronDown,
+} from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import useCurrentUser from '@/hooks/useCurrentUser';
-import { getCurrentBaseURL } from '@/utils/helpers';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const ShareModal = ({ isOpen, setIsOpen }) => {
   const { data: currentUser } = useCurrentUser();
-  const baseURL = getCurrentBaseURL();
   const [selectedDomain, setSelectedDomain] = useState('vibez.lol');
   const userProfileLink = `https://${selectedDomain}/${currentUser?.handle}`;
   const [isCopied, setIsCopied] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [showQR, setShowQR] = useState(false);
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (isDropdownOpen && !event.target.closest('.domain-dropdown')) {
-        setIsDropdownOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isDropdownOpen]);
-  const goTo = siteConfig.redirects;
+  const domains = ['vibez.lol', 'perhaps.gay'];
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(userProfileLink);
     setIsCopied(true);
-    toast.success('Copied URL to clipboard!');
-    setTimeout(() => {
-      setIsCopied(false);
-    }, 2000);
+    toast.success('Link copied!');
+    setTimeout(() => setIsCopied(false), 2000);
   };
 
   const downloadQRCode = () => {
@@ -45,284 +35,191 @@ const ShareModal = ({ isOpen, setIsOpen }) => {
     const pngUrl = canvas
       .toDataURL('image/png')
       .replace('image/png', 'image/octet-stream');
-    let downloadLink = document.createElement('a');
-    downloadLink.href = pngUrl;
-    downloadLink.download = currentUser?.handle
-      ? `${currentUser?.handle}.png`
-      : 'qr-code.png';
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
+    const link = document.createElement('a');
+    link.href = pngUrl;
+    link.download = `${currentUser?.handle || 'profile'}-qr.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success('QR code downloaded!');
   };
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
-      <AnimatePresence>
-        {isOpen && (
-          <Dialog.Portal forceMount>
-            <Dialog.Overlay asChild>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 backdrop-blur-sm bg-gray-800 bg-opacity-50 z-50"
-              />
-            </Dialog.Overlay>
-
-            <Dialog.Content asChild>
-              <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                  transition={{ 
-                    duration: 0.15,
-                    ease: [0.16, 1, 0.3, 1]
-                  }}
-                  className="bg-white w-full max-w-[440px] rounded-2xl shadow-xl overflow-hidden"
-                >
-                  {/* Header */}
-                  <div className="flex items-center justify-between p-6 pb-4">
-                    <Dialog.Title className="text-xl font-semibold text-gray-900">
-                      Share your Link
-                    </Dialog.Title>
-                    <Dialog.Close 
-                      onClick={() => setIsOpen(false)}
-                      className="rounded-full p-2 hover:bg-gray-100 transition-colors"
-                    >
-                      <Image priority src={closeSVG} alt="close" />
-                    </Dialog.Close>
-                  </div>
-
-                  {/* Content */}
-                  <div className="p-6 pt-2">
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.05 }}
-                    >
-                      <Tabs.Root defaultValue="url" className="w-full">
-                        <Tabs.List className="flex h-10 items-center rounded-lg bg-gray-50 p-1 text-gray-900 mb-6">
-                          <Tabs.Trigger
-                            value="url"
-                            className="flex-1 rounded-md py-1.5 px-3 text-sm font-medium ring-offset-background transition-all 
-                                     data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm
-                                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
-                                     disabled:pointer-events-none disabled:opacity-50 text-gray-600"
-                          >
-                            URL
-                          </Tabs.Trigger>
-                          <Tabs.Trigger
-                            value="QR"
-                            className="flex-1 rounded-md py-1.5 px-3 text-sm font-medium ring-offset-background transition-all 
-                                     data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm
-                                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
-                                     disabled:pointer-events-none disabled:opacity-50 text-gray-600"
-                          >
-                            QR Code
-                          </Tabs.Trigger>
-                        </Tabs.List>
-
-                        <motion.div layout>
-                          <Tabs.Content value="url" className="mt-2 outline-none">
-                            <motion.div
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 0.1 }}
-                              className="flex flex-col gap-4"
-                            >
-                              <div className="flex flex-col gap-3">
-                                <div className="flex flex-col gap-3">
-                                  <div className="flex flex-col gap-2">
-                                    <p className="text-sm text-gray-600 font-medium">Your current link:</p>
-                                    <div className="flex items-center rounded-lg border bg-gray-50 p-3">
-                                      <span className="text-sm text-gray-600 font-medium">{selectedDomain}</span>
-                                      <span className="text-sm text-gray-600 font-medium">/</span>
-                                      <span className="text-sm text-gray-700">{currentUser?.handle}</span>
-                                    </div>
-                                  </div>
-                                  <div className="relative domain-dropdown">
-                                    <p className="text-sm text-gray-600 mb-2">Choose your preferred domain:</p>
-                                    <button
-                                      onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                      className="w-full flex items-center justify-between rounded-lg border bg-white p-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-500"
-                                    >
-                                      <span>{selectedDomain}</span>
-                                      <svg
-                                        className={`w-4 h-4 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`}
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                      >
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                      </svg>
-                                    </button>
-                                    <AnimatePresence>
-                                      {isDropdownOpen && (
-                                        <motion.div
-                                          initial={{ opacity: 0, y: -10 }}
-                                          animate={{ opacity: 1, y: 0 }}
-                                          exit={{ opacity: 0, y: -10 }}
-                                          transition={{ duration: 0.15 }}
-                                          className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg"
-                                        >
-                                          {[
-                                            "vibez.lol",
-                                            "perhaps.gay",
-                                            "linkhub.lol",
-                                            "librelinks.bio"
-                                          ].map((domain) => (
-                                            <button
-                                              key={domain}
-                                              onClick={() => {
-                                                setSelectedDomain(domain);
-                                                setIsDropdownOpen(false);
-                                              }}
-                                              className={`w-full text-left px-4 py-2.5 text-sm ${selectedDomain === domain ? 'bg-gray-50 text-gray-900' : 'text-gray-700'} hover:bg-gray-50 transition-colors first:rounded-t-lg last:rounded-b-lg`}
-                                            >
-                                              {domain}
-                                            </button>
-                                          ))}
-                                        </motion.div>
-                                      )}
-                                    </AnimatePresence>
-                                  </div>
-                                </div>
-                                <button
-                                  onClick={handleCopyLink}
-                                  className="w-full py-4 px-6 bg-slate-900 text-white rounded-xl font-medium text-[15px] transition-all hover:bg-slate-800 disabled:opacity-70 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
-                                >
-                                  {isCopied ? 'Copied!' : 'Copy Link'}
-                                </button>
-                              </div>
-                            </motion.div>
-                          </Tabs.Content>
-
-                          <Tabs.Content value="QR" className="mt-2 outline-none">
-                            <motion.div
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 0.1 }}
-                              className="flex flex-col gap-4"
-                            >
-                              <div className="flex flex-col items-center gap-4">
-                                <div className="rounded-xl border bg-white p-4">
-                                  <QRCodeCanvas
-                                    id="qr-code"
-                                    value={userProfileLink}
-                                    size={200}
-                                    level="H"
-                                    imageSettings={{
-                                      src: currentUser?.image || '/placeholder.png',
-                                      x: undefined,
-                                      y: undefined,
-                                      height: 40,
-                                      width: 40,
-                                      excavate: true
-                                    }}
-                                  />
-                                </div>
-                                <div className="w-full relative domain-dropdown">
-                                  <button
-                                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                    className="w-full flex items-center justify-between rounded-lg border bg-white p-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-500"
-                                  >
-                                    <span>{selectedDomain}</span>
-                                    <svg
-                                      className={`w-4 h-4 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`}
-                                      fill="none"
-                                      stroke="currentColor"
-                                      viewBox="0 0 24 24"
-                                    >
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                  </button>
-                                  <AnimatePresence>
-                                    {isDropdownOpen && (
-                                      <motion.div
-                                        initial={{ opacity: 0, y: -10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -10 }}
-                                        transition={{ duration: 0.15 }}
-                                        className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg"
-                                      >
-                                        {[
-                                          "vibez.lol",
-                                          "perhaps.gay",
-                                          "linkhub.lol",
-                                          "librelinks.bio"
-                                        ].map((domain) => (
-                                          <button
-                                            key={domain}
-                                            onClick={() => {
-                                              setSelectedDomain(domain);
-                                              setIsDropdownOpen(false);
-                                            }}
-                                            className={`w-full text-left px-4 py-2.5 text-sm ${selectedDomain === domain ? 'bg-gray-50 text-gray-900' : 'text-gray-700'} hover:bg-gray-50 transition-colors first:rounded-t-lg last:rounded-b-lg`}
-                                          >
-                                            {domain}
-                                          </button>
-                                        ))}
-                                      </motion.div>
-                                    )}
-                                  </AnimatePresence>
-                                </div>
-                                <button
-                                  onClick={downloadQRCode}
-                                  className="w-full py-4 px-6 bg-slate-900 text-white rounded-xl font-medium text-[15px] transition-all hover:bg-slate-800 disabled:opacity-70 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
-                                >
-                                  Download QR Code
-                                </button>
-                              </div>
-                            </motion.div>
-                          </Tabs.Content>
-                        </motion.div>
-                      </Tabs.Root>
-
-                      {/* Social Links Info */}
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="mt-6 border border-gray-200 bg-gradient-to-b from-white to-gray-50 p-5 rounded-xl shadow-sm"
-                      >
-                        <p className="text-sm text-gray-700 leading-relaxed text-center">
-                          Share your profile on your favorite platforms:
-                          <span className="flex justify-center gap-3 mt-3">
-                            <a
-                              target="_blank"
-                              href={goTo.twitter}
-                              className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors text-center"
-                              rel="noopener noreferrer"
-                            >
-                              Twitter
-                            </a>
-                            <a
-                              target="_blank" 
-                              href={goTo.instagram}
-                              className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors text-center"
-                              rel="noopener noreferrer"
-                            >
-                              Instagram
-                            </a>
-                            <a
-                              target="_blank"
-                              href={goTo.linkedin} 
-                              className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors text-center"
-                              rel="noopener noreferrer"
-                            >
-                              LinkedIn
-                            </a>
-                          </span>
-                        </p>
-                      </motion.div>
-                    </motion.div>
-                  </div>
-                </motion.div>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="bg-white rounded-2xl shadow-xl overflow-hidden"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-gray-100 rounded-xl flex items-center justify-center">
+                  <Link2 className="w-4 h-4 text-gray-600" />
+                </div>
+                <div>
+                  <Dialog.Title className="text-base font-semibold text-gray-900">
+                    Share Profile
+                  </Dialog.Title>
+                  <p className="text-xs text-gray-500">
+                    @{currentUser?.handle}
+                  </p>
+                </div>
               </div>
-            </Dialog.Content>
-          </Dialog.Portal>
-        )}
-      </AnimatePresence>
+              <Dialog.Close className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+                <X className="w-4 h-4" />
+              </Dialog.Close>
+            </div>
+
+            {/* Content */}
+            <div className="p-6">
+              {/* URL Section */}
+              <div className="mb-4">
+                <label className="text-xs font-medium text-gray-500 mb-2 block">
+                  Your Link
+                </label>
+                <div className="flex gap-2">
+                  <div
+                    onClick={handleCopyLink}
+                    className="flex-1 flex items-center gap-2 h-11 px-4 bg-gray-50 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-100 transition-colors group"
+                  >
+                    <span className="flex-1 text-sm text-gray-900 font-medium truncate">
+                      {selectedDomain}/{currentUser?.handle}
+                    </span>
+                    <div
+                      className={`p-1.5 rounded-lg transition-colors ${
+                        isCopied
+                          ? 'bg-green-100 text-green-600'
+                          : 'bg-white text-gray-400 group-hover:text-gray-600'
+                      }`}
+                    >
+                      {isCopied ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Domain Selector */}
+              <div className="mb-5">
+                <label className="text-xs font-medium text-gray-500 mb-2 block">
+                  Domain
+                </label>
+                <div className="flex gap-2">
+                  {domains.map((domain) => (
+                    <button
+                      key={domain}
+                      onClick={() => setSelectedDomain(domain)}
+                      className={`flex-1 h-10 text-sm font-medium rounded-xl border transition-all ${
+                        selectedDomain === domain
+                          ? 'bg-gray-900 text-white border-gray-900'
+                          : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
+                      }`}
+                    >
+                      {domain}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Divider */}
+              <div className="relative my-5">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-100" />
+                </div>
+                <div className="relative flex justify-center">
+                  <span className="px-3 bg-white text-xs text-gray-400">
+                    or
+                  </span>
+                </div>
+              </div>
+
+              {/* QR Code Toggle */}
+              <button
+                onClick={() => setShowQR(!showQR)}
+                className="w-full flex items-center justify-between h-11 px-4 bg-gray-50 border border-gray-200 rounded-xl hover:bg-gray-100 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <QrCode className="w-4 h-4 text-gray-500" />
+                  <span className="text-sm font-medium text-gray-700">
+                    QR Code
+                  </span>
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 text-gray-400 transition-transform ${
+                    showQR ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {/* QR Code Section */}
+              <AnimatePresence>
+                {showQR && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="pt-4">
+                      <div className="bg-white border border-gray-200 rounded-xl p-6 flex flex-col items-center">
+                        <div className="bg-white p-3 rounded-xl shadow-sm border border-gray-100">
+                          <QRCodeCanvas
+                            id="qr-code"
+                            value={userProfileLink}
+                            size={140}
+                            level="M"
+                            bgColor="#ffffff"
+                            fgColor="#111827"
+                          />
+                        </div>
+                        <p className="text-xs text-gray-400 mt-3 mb-4">
+                          Scan to visit profile
+                        </p>
+                        <button
+                          onClick={downloadQRCode}
+                          className="h-9 px-4 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors flex items-center gap-2"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          Download PNG
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 bg-gray-50 border-t border-gray-100">
+              <button
+                onClick={handleCopyLink}
+                className="w-full h-11 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-800 transition-colors flex items-center justify-center gap-2"
+              >
+                {isCopied ? (
+                  <>
+                    <Check className="w-4 h-4" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" />
+                    Copy Link
+                  </>
+                )}
+              </button>
+            </div>
+          </motion.div>
+        </Dialog.Content>
+      </Dialog.Portal>
     </Dialog.Root>
   );
 };

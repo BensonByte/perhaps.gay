@@ -1,15 +1,14 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import Image from 'next/image';
-import closeSVG from '@/public/close_button.svg';
+import { X, Check } from 'lucide-react';
 import { useState } from 'react';
 
-export const FontsModal = ({ onSelectFont }) => {
+export const FontsModal = ({ isOpen, onClose, onSelectFont }) => {
   const fonts = [
     'Epilogue',
     'Poppins',
     'Inter',
     'Roboto',
-    'Open-Sans',
+    'Open Sans',
     'Raleway',
   ];
   const [selectedFont, setSelectedFont] = useState('');
@@ -20,44 +19,46 @@ export const FontsModal = ({ onSelectFont }) => {
   };
 
   return (
-    <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 backdrop-blur-sm bg-gray-800 bg-opacity-50 sm:w-full">
-        <Dialog.Content className="contentShow fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 sm:p-8 lg:max-w-3xl w-[350px] sm:w-[500px] shadow-lg md:max-w-lg max-md:max-w-lg focus:outline-none">
-          <div className="flex flex-row justify-between items-center mb-4">
-            <Dialog.Title className="text-xl text-center font-medium mb-2 sm:mb-0 sm:mr-4">
-              Select a font
+    <Dialog.Root open={isOpen} onOpenChange={onClose}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 bg-black/50 z-50" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-sm bg-white rounded-lg shadow-lg">
+          <div className="flex items-center justify-between p-4 border-b border-gray-100">
+            <Dialog.Title className="text-base font-semibold text-gray-900">
+              Select Font
             </Dialog.Title>
-            <Dialog.Close className="flex flex-end justify-end">
-              <div className="p-2 rounded-full flex justify-center items-center bg-gray-100 hover:bg-gray-300">
-                <Image priority src={closeSVG} alt="close" />
-              </div>
+            <Dialog.Close className="p-1 text-gray-400 hover:text-gray-600 rounded">
+              <X className="w-4 h-4" />
             </Dialog.Close>
           </div>
-          <div className="p-4  overflow-auto mb-4">
-            <div className="flex flex-col gap-2 h-[200px]">
+
+          <div className="p-4">
+            <div className="space-y-1 max-h-60 overflow-y-auto">
               {fonts.map((font) => (
                 <button
                   key={font}
-                  className={`rounded-3xl bg-[#F3F3F1] text-lg p-3 transition-colors ${
-                    selectedFont === font ? 'bg-white' : ''
-                  }`}
                   onClick={() => handleFontSelect(font)}
+                  className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors ${
+                    selectedFont === font
+                      ? 'bg-gray-100 text-gray-900'
+                      : 'text-gray-700 hover:bg-gray-50'
+                  }`}
+                  style={{ fontFamily: font }}
                 >
                   {font}
+                  {selectedFont === font && <Check className="w-4 h-4" />}
                 </button>
               ))}
             </div>
+
+            <Dialog.Close asChild>
+              <button className="w-full h-9 mt-4 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800">
+                Save
+              </button>
+            </Dialog.Close>
           </div>
-          <Dialog.Close asChild>
-            <button
-              className="inline-block w-full px-4 py-4 leading-none text-lg my-4 
-                        text-white rounded-3xl bg-slate-900"
-            >
-              Save ✨
-            </button>
-          </Dialog.Close>
         </Dialog.Content>
-      </Dialog.Overlay>
-    </Dialog.Portal>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };

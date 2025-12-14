@@ -1,1091 +1,692 @@
 /* eslint-disable @next/next/no-img-element */
-import MailQuestion from '@/components/utils/github-star';
-import { GithubIcon, GlobeIcon, TwitterIcon } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Link2,
+  ChevronRight,
+  Eye,
+  Users,
+  Sparkles,
+} from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import Head from 'next/head';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import { motion, AnimatePresence } from 'framer-motion';
-import Balancer from 'react-wrap-balancer';
+import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import {
-  BsCheckCircleFill,
-  BsShieldFill,
-  BsStarFill,
-  BsAwardFill,
-  BsEye,
-  BsPerson,
-} from 'react-icons/bs';
+import { BadgeMinimal } from '@/components/ui/badge';
 
-// Dynamically import the demo modal with no SSR
 const DemoModal = dynamic(() => import('@/components/shared/demo-modal'), {
   ssr: false,
 });
 
 const Home = () => {
   const session = useSession();
-  const isAuthenticated = session.status === 'authenticated' ? true : false;
+  const isAuthenticated = session.status === 'authenticated';
   const [showDemoModal, setShowDemoModal] = useState(false);
   const [domain, setDomain] = useState('');
-  const [showAllCreators, setShowAllCreators] = useState(false);
 
-  // Replace separate queries with combined query
   const { data: combinedData } = useQuery({
     queryKey: ['homeData'],
     queryFn: async () => {
       const response = await axios.get('/api/popular-creators');
       return response.data;
     },
-    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+    staleTime: 1000 * 60 * 5,
   });
 
   const stats = combinedData?.stats;
   const popularCreators = combinedData?.popularCreators;
 
   useEffect(() => {
-    // Get the current domain
     setDomain(window.location.host);
   }, []);
 
   return (
-    <AnimatePresence mode="sync">
-      <motion.div
-        key="home"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.3 }}
-      >
-        <Head>
-          <title>{domain} | A free link in bio tool</title>
-          <meta
-            name="viewport"
-            content="width=device-width, initial-scale=1, maximum-scale=1"
-          />
+    <>
+      <Head>
+        <title>{domain} | The Link in Bio Platform</title>
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, maximum-scale=1"
+        />
+        <meta property="og:title" content="The free link in bio tool" />
+        <meta
+          property="og:description"
+          content="A free link in bio tool that helps you easily manage your links."
+        />
+        <meta property="og:image" content="https://vibez.lol/og.png" />
+        <meta name="twitter:card" content="summary_large_image" />
+      </Head>
 
-          {/* <!-- Open Graph (OG) meta tags --> */}
-          <meta property="og:url" content="https://vibez.lol" />
-          <meta property="og:type" content="website" />
-          <meta property="og:site_name" content="The free link in bio tool" />
-          <meta property="og:title" content="The free link in bio tool" />
-          <meta
-            property="og:description"
-            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
-          />
-          <meta property="og:image" content="https://vibez.lol/og.png" />
-
-          {/* <!-- Twitter Card meta tags --> */}
-          <meta name="twitter:card" content="summary_large_image" />
-          <meta name="twitter:site" content="@inactiveben" />
-          <meta name="twitter:creator" content="@inactiveben" />
-          <meta property="twitter:domain" content="vibez.lol" />
-          <meta property="twitter:url" content="https://vibez.lol" />
-          <meta name="twitter:title" content="The free link in bio tool" />
-          <meta
-            name="twitter:description"
-            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
-          />
-          <meta name="twitter:image" content="https://vibez.lol/og.png" />
-          <meta
-            name="twitter:image:alt"
-            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
-          />
-
-          {/* <!-- LinkedIn meta tags --> */}
-          <meta
-            property="og:linkedin:image"
-            content="https://vibez.lol/og.png"
-          />
-          <meta
-            property="og:linkedin:title"
-            content="The free link in bio tool"
-          />
-          <meta
-            property="og:linkedin:description"
-            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
-          />
-
-          {/* <!-- Facebook meta tags --> */}
-          <meta
-            property="og:facebook:image"
-            content="https://vibez.lol/og.png"
-          />
-          <meta
-            property="og:facebook:title"
-            content="The free link in bio tool"
-          />
-          <meta
-            property="og:facebook:description"
-            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
-          />
-
-          {/* <!-- Instagram meta tags --> */}
-          <meta
-            property="og:instagram:image"
-            content="https://vibez.lol/og.png"
-          />
-          <meta
-            property="og:instagram:title"
-            content="The free link in bio tool"
-          />
-          <meta
-            property="og:instagram:description"
-            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
-          />
-
-          {/* <!-- Pinterest meta tags --> */}
-          <meta
-            property="og:pinterest:image"
-            content="https://vibez.lol/og.png"
-          />
-          <meta
-            property="og:pinterest:title"
-            content="The free link in bio tool"
-          />
-          <meta
-            property="og:pinterest:description"
-            content="A free link in bio tool that helps you easily manage your links, transforming your online presence."
-          />
-
-          {/* CSS animations for floating blobs */}
-          <style jsx global>{`
-            @keyframes float-slow {
-              0% {
-                transform: translate(0, 0) rotate(0deg);
-              }
-              25% {
-                transform: translate(10px, 10px) rotate(2deg);
-              }
-              50% {
-                transform: translate(0, 20px) rotate(0deg);
-              }
-              75% {
-                transform: translate(-10px, 10px) rotate(-2deg);
-              }
-              100% {
-                transform: translate(0, 0) rotate(0deg);
-              }
-            }
-
-            @keyframes float-medium {
-              0% {
-                transform: translate(0, 0) rotate(0deg);
-              }
-              33% {
-                transform: translate(-15px, 15px) rotate(-3deg);
-              }
-              66% {
-                transform: translate(15px, 5px) rotate(3deg);
-              }
-              100% {
-                transform: translate(0, 0) rotate(0deg);
-              }
-            }
-
-            @keyframes float-fast {
-              0% {
-                transform: translate(0, 0) rotate(0deg);
-              }
-              20% {
-                transform: translate(8px, -8px) rotate(2deg);
-              }
-              40% {
-                transform: translate(8px, 8px) rotate(4deg);
-              }
-              60% {
-                transform: translate(-8px, 8px) rotate(2deg);
-              }
-              80% {
-                transform: translate(-8px, -8px) rotate(0deg);
-              }
-              100% {
-                transform: translate(0, 0) rotate(0deg);
-              }
-            }
-
-            @keyframes pulse-size {
-              0% {
-                transform: scale(1);
-              }
-              50% {
-                transform: scale(1.05);
-              }
-              100% {
-                transform: scale(1);
-              }
-            }
-
-            .blob-animation-slow {
-              animation: float-slow 20s ease-in-out infinite;
-            }
-
-            .blob-animation-medium {
-              animation: float-medium 15s ease-in-out infinite;
-            }
-
-            .blob-animation-fast {
-              animation: float-fast 12s ease-in-out infinite;
-            }
-
-            .pulse-animation {
-              animation: pulse-size 8s ease-in-out infinite;
-            }
-
-            /* Fix for descenders in text */
-            .hero-title {
-              padding-bottom: 0.1em;
-              display: inline-block;
-              text-decoration-skip-ink: none;
-              vertical-align: top;
-              box-decoration-break: clone;
-              -webkit-box-decoration-break: clone;
-              line-height: 1.1;
-              padding-top: 0.1em;
-              margin-bottom: 0.1em;
-              text-rendering: geometricPrecision;
-              font-optical-sizing: auto;
-              font-kerning: normal;
-            }
-
-            h1,
-            h2,
-            h3,
-            .text-balance {
-              text-wrap: balance;
-              hanging-punctuation: first;
-            }
-          `}</style>
-        </Head>
-
-        <div className="min-h-screen bg-white relative overflow-hidden">
-          {/* Enhanced background with grid and gradient effects */}
-          <div className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center bg-repeat opacity-70" />
-
-          {/* Animated colorful gradient blobs */}
-          <div className="absolute top-0 -left-40 w-80 h-80 bg-purple-500/20 rounded-full blur-3xl blob-animation-slow"></div>
-          <div className="absolute top-40 -right-40 w-80 h-80 bg-blue-500/30 rounded-full blur-3xl blob-animation-medium"></div>
-          <div className="absolute bottom-0 left-1/3 w-60 h-60 bg-emerald-500/20 rounded-full blur-3xl blob-animation-fast pulse-animation"></div>
-          <div className="absolute bottom-1/4 right-1/4 w-40 h-40 bg-amber-500/20 rounded-full blur-3xl blob-animation-medium delay-1000"></div>
-
-          <div className="relative">
-            {/* Navigation - Updated with modern styling */}
-            <motion.nav
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              className="relative z-20 flex items-center justify-between px-4 py-4 sm:py-6 mx-auto max-w-7xl sm:px-6"
-            >
-              <Link
-                className="flex items-center gap-2 font-bold text-base sm:text-xl"
-                href="/"
-              >
-                <motion.div
-                  initial={{ scale: 0.5, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{
-                    duration: 0.3,
-                    type: 'spring',
-                    stiffness: 260,
-                    damping: 20,
-                  }}
-                  className="h-[30px] w-[30px] sm:h-[35px] sm:w-[35px] bg-slate-900 rounded-xl shadow-lg relative overflow-hidden"
-                >
-                  <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 via-violet-600 to-purple-600 opacity-90"></div>
-                </motion.div>
-                <h3 className="lg:block">{domain}</h3>
+      <div className="min-h-screen bg-white text-gray-900">
+        {/* Navigation */}
+        <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
+          <div className="mx-auto max-w-6xl px-6">
+            <div className="flex items-center justify-between h-16">
+              <Link href="/" className="flex items-center gap-2.5">
+                <div className="w-8 h-8 bg-gray-900 rounded-lg flex items-center justify-center">
+                  <Link2 className="w-4 h-4 text-white" />
+                </div>
+                <span className="font-semibold text-base">{domain}</span>
               </Link>
 
-              <motion.div
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, delay: 0.1 }}
-              >
+              <div className="hidden md:flex items-center gap-8">
                 <Link
-                  className="inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 text-sm bg-slate-900 border rounded-xl text-white w-[100px] sm:w-[116px] h-[32px] sm:h-[35px] justify-center font-semibold transition-all duration-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 relative overflow-hidden group"
-                  href="/admin"
+                  href="#features"
+                  className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                  <span className="relative z-10">
-                    {isAuthenticated ? 'Admin' : 'Login'}
-                  </span>
+                  Features
                 </Link>
-              </motion.div>
-            </motion.nav>
+                <Link
+                  href="#pricing"
+                  className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+                >
+                  Pricing
+                </Link>
+                <Link
+                  href="/support"
+                  className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+                >
+                  Support
+                </Link>
+              </div>
 
-            {/* Hero Section - Updated with modern styling */}
-            <div className="flex flex-col justify-center min-h-[calc(100vh-80px)] px-4 mx-auto max-w-7xl sm:px-6 relative z-10 -mt-6 sm:-mt-10">
-              {/* Free Forever Badge - Updated with admin styling */}
+              <div className="flex items-center gap-3">
+                {!isAuthenticated && (
+                  <Link
+                    href="/login"
+                    className="text-sm text-gray-500 hover:text-gray-900 transition-colors hidden sm:block"
+                  >
+                    Sign in
+                  </Link>
+                )}
+                <Link
+                  href={isAuthenticated ? '/admin' : '/register'}
+                  className="h-9 px-4 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors flex items-center"
+                >
+                  {isAuthenticated ? 'Dashboard' : 'Get Started'}
+                </Link>
+              </div>
+            </div>
+          </div>
+        </nav>
+
+        {/* Hero Section */}
+        <section className="pt-32 pb-20 md:pt-40 md:pb-28">
+          <div className="max-w-6xl mx-auto px-6">
+            <div className="max-w-3xl mx-auto text-center">
               <motion.div
-                initial={{ opacity: 0, y: -20 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.6,
-                  type: 'spring',
-                  stiffness: 100,
-                  damping: 15,
-                }}
-                className="flex justify-center mb-6 sm:mb-8"
+                transition={{ duration: 0.5 }}
+                className="inline-flex items-center gap-2 bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-full mb-6"
               >
-                <Link
-                  className="group inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-sm bg-white/80 backdrop-blur-sm border border-slate-200 rounded-xl text-gray-700 w-[160px] sm:w-[180px] h-[32px] sm:h-[35px] justify-center transition-all duration-200 hover:scale-[1.01] hover:bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:ring-offset-2 shadow-sm hover:shadow"
-                  href="/register"
-                >
-                  <MailQuestion />
-                  <span className="font-medium">Free Forever</span>
-                </Link>
+                <Sparkles className="w-3.5 h-3.5 text-gray-500" />
+                <span className="text-xs text-gray-600">
+                  Free forever — no credit card required
+                </span>
               </motion.div>
 
-              {/* Hero Text - Updated with admin-like styling */}
+              <motion.h1
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+                className="text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-[1.1] mb-6"
+              >
+                Everything you are.
+                <br />
+                <span className="text-gray-400">In one link.</span>
+              </motion.h1>
+
+              <motion.p
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="text-base md:text-lg text-gray-500 max-w-xl mx-auto mb-8"
+              >
+                Share your content, social profiles, and contact info on a
+                single page that looks great on any device.
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.3 }}
+                className="flex flex-col sm:flex-row items-center justify-center gap-3"
+              >
+                <Link
+                  href="/register"
+                  className="w-full sm:w-auto h-11 px-6 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors flex items-center justify-center gap-2"
+                >
+                  Claim your link
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <button
+                  onClick={() => setShowDemoModal(true)}
+                  className="w-full sm:w-auto h-11 px-6 text-gray-600 text-sm font-medium border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  See demo
+                </button>
+              </motion.div>
+
+              {/* Stats */}
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.8 }}
-                className="text-center px-2 sm:px-0"
+                transition={{ duration: 0.6, delay: 0.5 }}
+                className="flex items-center justify-center gap-12 mt-16 pt-8 border-t border-gray-100"
               >
-                <div className="relative">
-                  <motion.h1
-                    className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-gray-900 relative z-10"
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.7,
-                      delay: 0.2,
-                      type: 'spring',
-                      stiffness: 50,
-                      damping: 20,
-                    }}
-                  >
-                    <Balancer>
-                      <span className="hero-title block leading-tight mb-1">
-                        One link to
-                      </span>
-                      <span className="hero-title block bg-clip-text text-transparent bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-500 relative z-10 py-1 pb-3 leading-none">
-                        share everything
-                      </span>
-                    </Balancer>
-                  </motion.h1>
-                </div>
-
-                <motion.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: 0.7,
-                    delay: 0.4,
-                    type: 'spring',
-                    stiffness: 50,
-                    damping: 20,
-                  }}
-                  className="max-w-md mx-auto mt-4 text-base text-gray-600 sm:text-lg md:text-xl md:max-w-3xl relative z-10 leading-relaxed"
-                >
-                  <Balancer>
-                    {domain} is a free link in bio tool that helps you easily
-                    manage your links, transforming your online presence.
-                  </Balancer>
-                </motion.p>
-
-                {/* Stats - Updated with modern cards */}
-                <div className="flex items-center justify-center gap-5 mt-10 flex-wrap relative z-10">
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.6,
-                      delay: 0.6,
-                      ease: [0.21, 0.45, 0.46, 1],
-                    }}
-                    whileHover={{
-                      y: -5,
-                      transition: { duration: 0.2, ease: 'easeOut' },
-                    }}
-                    className="flex items-center gap-2 bg-white/90 backdrop-blur-sm border border-slate-200 px-5 py-3 rounded-xl shadow-sm hover:shadow-md transition-all relative overflow-hidden group"
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-r from-purple-500/10 to-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <div className="bg-purple-100 p-1.5 rounded-lg">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        className="w-4 h-4 text-purple-600"
-                      >
-                        <path d="M12 15a3 3 0 100-6 3 3 0 000 6z" />
-                        <path
-                          fillRule="evenodd"
-                          d="M1.323 11.447C2.811 6.976 7.028 3.75 12.001 3.75c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113-1.487 4.471-5.705 7.697-10.677 7.697-4.97 0-9.186-3.223-10.675-7.69a1.762 1.762 0 010-1.113zM17.25 12a5.25 5.25 0 11-10.5 0 5.25 5.25 0 0110.5 0z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
+                {[
+                  {
+                    value: stats?.totalViews?.toLocaleString() || '0',
+                    label: 'Page Views',
+                    icon: Eye,
+                  },
+                  {
+                    value: stats?.totalLinks?.toLocaleString() || '0',
+                    label: 'Links Created',
+                    icon: Link2,
+                  },
+                  {
+                    value: stats?.totalUsers?.toLocaleString() || '0',
+                    label: 'Users',
+                    icon: Users,
+                  },
+                ].map((stat) => (
+                  <div key={stat.label} className="text-center">
+                    <div className="text-2xl font-semibold text-gray-900">
+                      {stat.value}
                     </div>
-                    <span className="font-semibold text-slate-900 relative z-10">
-                      {stats?.totalViews?.toLocaleString() || '0'}
-                    </span>
-                    <span className="text-gray-600 relative z-10">
-                      total views
-                    </span>
-                  </motion.div>
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.6,
-                      delay: 0.7,
-                      ease: [0.21, 0.45, 0.46, 1],
-                    }}
-                    whileHover={{
-                      y: -5,
-                      transition: { duration: 0.2, ease: 'easeOut' },
-                    }}
-                    className="flex items-center gap-2 bg-white/90 backdrop-blur-sm border border-slate-200 px-5 py-3 rounded-xl shadow-sm hover:shadow-md transition-all relative overflow-hidden group"
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-emerald-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <div className="bg-blue-100 p-1.5 rounded-lg">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        className="w-4 h-4 text-blue-600"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M19.902 4.098a3.75 3.75 0 00-5.304 0l-4.5 4.5a3.75 3.75 0 001.035 6.037.75.75 0 01-.646 1.353 5.25 5.25 0 01-1.449-8.45l4.5-4.5a5.25 5.25 0 117.424 7.424l-1.757 1.757a.75.75 0 11-1.06-1.06l1.757-1.757a3.75 3.75 0 000-5.304zm-7.389 4.267a.75.75 0 011-.353 5.25 5.25 0 011.449 8.45l-4.5 4.5a5.25 5.25 0 11-7.424-7.424l1.757-1.757a.75.75 0 111.06 1.06l-1.757 1.757a3.75 3.75 0 105.304 5.304l4.5-4.5a3.75 3.75 0 00-1.035-6.037.75.75 0 01-.354-1z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
+                    <div className="text-xs text-gray-400 mt-0.5">
+                      {stat.label}
                     </div>
-                    <span className="font-semibold text-slate-900 relative z-10">
-                      {stats?.totalLinks?.toLocaleString() || '0'}
-                    </span>
-                    <span className="text-gray-600 relative z-10">
-                      total links
-                    </span>
-                  </motion.div>
-                </div>
-              </motion.div>
-
-              {/* CTA Buttons - Updated with admin-like styling */}
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.7,
-                  delay: 0.9,
-                  type: 'spring',
-                  stiffness: 50,
-                  damping: 15,
-                }}
-                className="flex justify-center mt-12 relative z-10"
-              >
-                <div className="flex flex-col sm:flex-row items-center gap-4 w-full max-w-md mx-auto">
-                  <motion.span
-                    whileHover={{
-                      scale: 1.03,
-                      boxShadow:
-                        '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-                    }}
-                    whileTap={{ scale: 0.98 }}
-                    className="inline-flex w-full"
-                  >
-                    <Link
-                      href="/register"
-                      className="w-full py-4 px-8 bg-slate-900 text-white rounded-xl font-medium text-lg transition-all hover:bg-slate-800 shadow-lg focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 flex justify-center items-center relative overflow-hidden group"
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-indigo-600 opacity-90 group-hover:opacity-100 transition-opacity"></div>
-                      <span className="relative z-10">Get started</span>
-                    </Link>
-                  </motion.span>
-                  <motion.span
-                    whileHover={{
-                      scale: 1.03,
-                      boxShadow:
-                        '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-                    }}
-                    whileTap={{ scale: 0.98 }}
-                    className="inline-flex w-full"
-                  >
-                    <button
-                      onClick={() => setShowDemoModal(true)}
-                      className="w-full py-4 px-8 bg-white border border-slate-200 rounded-xl text-slate-800 font-medium text-lg transition-all hover:bg-gray-50 flex justify-center items-center gap-2 hover:shadow-md relative overflow-hidden group"
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                      <span className="relative z-10">View demo</span>
-                    </button>
-                  </motion.span>
-                </div>
+                  </div>
+                ))}
               </motion.div>
             </div>
+          </div>
+        </section>
 
-            {/* Popular Creators Showcase */}
+        {/* Product Screenshot */}
+        <section className="pb-20 md:pb-32">
+          <div className="max-w-5xl mx-auto px-6">
             <motion.div
               initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.6 }}
-              className="mt-24 px-4 mx-auto max-w-7xl sm:px-6 relative z-10"
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+              className="relative"
             >
-              <div className="text-center mb-10">
-                <motion.h2
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.7 }}
-                  className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900"
-                >
-                  Featured Creators
-                </motion.h2>
-                <motion.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.8 }}
-                  className="mt-3 text-slate-600 max-w-2xl mx-auto text-base sm:text-lg"
-                >
-                  Check out some of our most popular creators
-                  <span className="text-sm align-super">1</span>
-                </motion.p>
-              </div>
-
-              {/* Popular Creators Grid */}
-              <div className="flex flex-col items-center">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 max-w-5xl mx-auto w-full px-4 sm:px-6">
-                  {!combinedData || combinedData.popularCreators === undefined
-                    ? // Show 6 skeleton loaders when loading or on error
-                      Array(6)
-                        .fill(null)
-                        .map((_, index) => (
-                          <motion.div
-                            key={`skeleton-${index}`}
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.2 }}
-                            className="block p-4 bg-white rounded-2xl border border-slate-200 shadow-sm h-[180px] w-full relative overflow-hidden"
-                          >
-                            <div className="animate-pulse flex flex-col h-full">
-                              <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 bg-slate-200 rounded-full"></div>
-                                <div className="flex-1">
-                                  <div className="h-4 bg-slate-200 rounded w-24 mb-2"></div>
-                                  <div className="h-3 bg-slate-200 rounded w-16"></div>
-                                </div>
-                              </div>
-                              <div className="mt-3 flex-1">
-                                <div className="h-8 bg-slate-200 rounded w-full"></div>
-                              </div>
-                              <div className="flex items-center justify-center gap-8 mt-auto pt-2">
-                                <div className="h-3 bg-slate-200 rounded w-20"></div>
-                                <div className="h-4 w-px bg-slate-200"></div>
-                                <div className="h-3 bg-slate-200 rounded w-24"></div>
-                              </div>
-                            </div>
-                          </motion.div>
-                        ))
-                    : combinedData.popularCreators
-                        ?.slice(0, showAllCreators ? 6 : 3)
-                        .map((creator, index) =>
-                          creator ? (
-                            <motion.div
-                              key={creator.handle}
-                              initial={{ opacity: 0, scale: 0.9 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              whileHover={{ y: -5, scale: 1.02 }}
-                              transition={{ duration: 0.2 }}
-                              className="w-full"
-                            >
-                              <Link
-                                href={`/${creator.handle}`}
-                                className="block p-4 bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 group relative overflow-hidden h-[180px] w-full"
-                              >
-                                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                                <div className="relative h-full flex flex-col">
-                                  <div className="flex items-center gap-3 flex-shrink-0">
-                                    <div className="relative w-12 h-12 flex-shrink-0">
-                                      <Image
-                                        src={
-                                          creator.image || '/default-avatar.png'
-                                        }
-                                        alt={creator.name || creator.handle}
-                                        fill
-                                        className={`object-cover ${
-                                          creator.profilePictureShape ===
-                                          'circle'
-                                            ? 'rounded-full'
-                                            : creator.profilePictureShape ===
-                                              'square'
-                                            ? 'rounded-none'
-                                            : 'rounded-full'
-                                        }`}
-                                      />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-center gap-1 flex-wrap">
-                                        <h3 className="font-semibold text-slate-900 truncate max-w-[120px]">
-                                          {creator.name || creator.handle}
-                                        </h3>
-                                        <div className="flex items-center gap-0.5 flex-shrink-0">
-                                          {creator.isVerified && (
-                                            <BsCheckCircleFill className="text-blue-500 w-4 h-4" />
-                                          )}
-                                          {creator.isStaff && (
-                                            <BsShieldFill className="text-blue-500 w-4 h-4" />
-                                          )}
-                                          {creator.isPartner && (
-                                            <BsStarFill className="text-purple-500 w-4 h-4" />
-                                          )}
-                                          {creator.isEarlySupporter && (
-                                            <BsAwardFill className="text-amber-500 w-4 h-4" />
-                                          )}
-                                        </div>
-                                      </div>
-                                      <p className="text-sm text-slate-500 truncate">
-                                        @{creator.handle}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <div className="mt-3 flex-1 relative">
-                                    <p className="text-sm text-slate-600 line-clamp-2 absolute inset-0">
-                                      {creator.bio || 'No bio yet'}
-                                    </p>
-                                  </div>
-                                  <div className="flex items-center justify-center text-sm text-slate-500 mt-auto pt-2 flex-shrink-0 w-full">
-                                    <div className="flex items-center gap-4 sm:gap-6">
-                                      <div className="flex items-center gap-1 whitespace-nowrap">
-                                        <BsEye className="w-4 h-4 flex-shrink-0" />
-                                        <span className="truncate">
-                                          {creator.totalViews.toLocaleString()}{' '}
-                                          views
-                                        </span>
-                                      </div>
-                                      <div className="h-4 w-px bg-slate-200 flex-shrink-0"></div>
-                                      <div className="flex items-center gap-1 whitespace-nowrap">
-                                        <BsPerson className="w-4 h-4 flex-shrink-0" />
-                                        <span className="truncate">
-                                          {creator.followers >= 1000000
-                                            ? `${(
-                                                creator.followers / 1000000
-                                              ).toFixed(1)}M`
-                                            : creator.followers >= 1000
-                                            ? `${Math.floor(
-                                                creator.followers / 1000
-                                              )}K`
-                                            : creator.followers.toLocaleString()}{' '}
-                                          followers
-                                        </span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              </Link>
-                            </motion.div>
-                          ) : (
-                            <motion.div
-                              key={`skeleton-${index}`}
-                              initial={{ opacity: 0, scale: 0.9 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              transition={{ duration: 0.2 }}
-                              className="block p-4 bg-white rounded-2xl border border-slate-200 shadow-sm h-[180px] w-full relative overflow-hidden"
-                            >
-                              <div className="animate-pulse flex flex-col h-full">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-12 h-12 bg-slate-200 rounded-full"></div>
-                                  <div className="flex-1">
-                                    <div className="h-4 bg-slate-200 rounded w-24 mb-2"></div>
-                                    <div className="h-3 bg-slate-200 rounded w-16"></div>
-                                  </div>
-                                </div>
-                                <div className="mt-3 flex-1">
-                                  <div className="h-8 bg-slate-200 rounded w-full"></div>
-                                </div>
-                                <div className="flex items-center justify-center gap-8 mt-auto pt-2">
-                                  <div className="h-3 bg-slate-200 rounded w-20"></div>
-                                  <div className="h-4 w-px bg-slate-200"></div>
-                                  <div className="h-3 bg-slate-200 rounded w-24"></div>
-                                </div>
-                              </div>
-                            </motion.div>
-                          )
-                        )}
-                </div>
-
-                {popularCreators?.length > 3 && (
-                  <div className="mt-6 flex flex-col items-center gap-2">
-                    <motion.button
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3, delay: 0.2 }}
-                      onClick={() => setShowAllCreators(!showAllCreators)}
-                      className="px-6 py-2 text-sm font-medium text-slate-700 bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 group relative overflow-hidden"
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 via-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                      <span className="relative z-10 flex items-center gap-2">
-                        {showAllCreators ? (
-                          <>
-                            Show less
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                              className="w-4 h-4"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M14.77 12.79a.75.75 0 01-1.06-.02L10 8.832 6.29 12.77a.75.75 0 11-1.08-1.04l4.25-4.5a.75.75 0 011.08 0l4.25 4.5a.75.75 0 01-.02 1.06z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          </>
-                        ) : (
-                          <>
-                            View more
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                              className="w-4 h-4"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          </>
-                        )}
-                      </span>
-                    </motion.button>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-
-            {/* Screenshot Section - Redesigned with modern styling */}
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.8 }}
-              className="relative mt-16 sm:mt-24 mb-20 sm:mb-32"
-            >
-              {/* Colorful background elements */}
-              <div className="absolute inset-x-0 top-40 bottom-0 bg-gradient-to-b from-slate-50 via-slate-100 to-slate-900/90 -z-10" />
-              <div className="absolute left-1/4 top-20 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl -z-10 blob-animation-medium"></div>
-              <div className="absolute right-1/4 bottom-40 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl -z-10 blob-animation-slow"></div>
-
-              <div className="text-center mb-10">
-                <motion.h2
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.9 }}
-                  className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-700"
-                >
-                  Beautiful, customizable profiles
-                </motion.h2>
-                <motion.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 1 }}
-                  className="mt-3 text-slate-700 max-w-2xl mx-auto text-base sm:text-lg"
-                >
-                  A powerful link in bio tool that puts you in control of your
-                  online presence
-                </motion.p>
-              </div>
-
-              <div className="px-4 mx-auto max-w-6xl sm:px-6">
-                <motion.div
-                  initial={{ y: 100, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{
-                    duration: 1,
-                    delay: 1.1,
-                    type: 'spring',
-                    stiffness: 40,
-                    damping: 20,
-                  }}
-                  className="overflow-hidden rounded-2xl shadow-xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50"
-                >
-                  <div className="p-2 bg-slate-50 border-b flex items-center gap-1.5">
-                    <div className="w-3 h-3 bg-red-400 rounded-full"></div>
-                    <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
-                    <div className="w-3 h-3 bg-green-400 rounded-full"></div>
-                    <div className="mx-auto text-xs text-slate-500 font-medium">
+              <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
+                <div className="flex items-center gap-1.5 px-4 py-3 bg-gray-100 border-b border-gray-200">
+                  <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
+                  <div className="flex-1 flex justify-center">
+                    <div className="bg-white rounded px-3 py-1 text-xs text-gray-400 border border-gray-200">
                       {domain}/admin
                     </div>
                   </div>
-                  <Image
-                    className="w-full"
-                    src="/assets/new_shot.png"
-                    alt="App screenshot"
-                    height={700}
-                    width={1200}
-                    priority
-                  />
-                </motion.div>
-              </div>
-
-              <div className="flex justify-center mt-12">
-                <motion.a
-                  href="/register"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 1.2 }}
-                  whileHover={{ scale: 1.05, y: -2 }}
-                  className="inline-flex items-center gap-2 text-white px-5 py-3 rounded-xl font-medium relative overflow-hidden group"
-                >
-                  <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 to-purple-600 group-hover:from-indigo-500 group-hover:to-purple-500 transition-colors duration-300"></div>
-                  <span className="relative z-10">Get your profile</span>
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="relative z-10"
-                  >
-                    <path
-                      d="M6.00156 13.4016L4.60156 12.0016L8.60156 8.00156L4.60156 4.00156L6.00156 2.60156L11.4016 8.00156L6.00156 13.4016Z"
-                      fill="currentColor"
-                    />
-                  </svg>
-                </motion.a>
+                </div>
+                <Image
+                  src="/assets/new_shot.png"
+                  alt="Dashboard"
+                  width={1200}
+                  height={700}
+                  className="w-full"
+                  priority
+                />
               </div>
             </motion.div>
           </div>
+        </section>
 
-          {/* Footer - Redesigned with modern styling */}
-          <motion.footer
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 1 }}
-            className="bg-slate-900 pt-16 pb-12 relative overflow-hidden"
-          >
-            {/* Grid background effect */}
-            <div className="absolute inset-0 bg-[url(../public/grid.svg)] bg-repeat opacity-10" />
+        {/* Features Section */}
+        <section id="features" className="py-20 md:py-28 bg-gray-50">
+          <div className="max-w-6xl mx-auto px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+              className="text-center mb-12"
+            >
+              <h2 className="text-2xl sm:text-3xl font-semibold mb-3">
+                Everything you need
+              </h2>
+              <p className="text-gray-500 max-w-lg mx-auto">
+                Powerful features to help you connect with your audience.
+              </p>
+            </motion.div>
 
-            {/* Glow effect */}
-            <div className="absolute -top-40 -right-40 w-80 h-80 bg-indigo-500/30 rounded-full blur-3xl blob-animation-slow"></div>
-            <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-sky-500/20 rounded-full blur-3xl blob-animation-medium"></div>
-            <div className="absolute top-1/3 left-1/3 w-40 h-40 bg-purple-500/20 rounded-full blur-3xl blob-animation-fast pulse-animation"></div>
-
-            <div className="px-4 mx-auto max-w-7xl sm:px-6 lg:px-8 relative">
-              {/* Logo and social section */}
-              <div className="flex flex-col md:flex-row md:justify-between items-center mb-12 gap-8">
-                <div className="flex flex-col items-center md:items-start">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="h-[35px] w-[35px] bg-white rounded-xl shadow-sm relative overflow-hidden">
-                      <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 via-violet-600 to-purple-600 opacity-90"></div>
-                    </div>
-                    <h3 className="text-white font-bold text-xl">{domain}</h3>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[
+                {
+                  title: 'Unlimited Links',
+                  description:
+                    'Add as many links as you need. No limits, ever.',
+                },
+                {
+                  title: 'Beautiful Themes',
+                  description:
+                    'Choose from dozens of themes or create your own.',
+                },
+                {
+                  title: 'Detailed Analytics',
+                  description: 'Track views, clicks, and audience insights.',
+                },
+                {
+                  title: 'Lightning Fast',
+                  description: 'Your page loads instantly on any device.',
+                },
+                {
+                  title: 'Privacy Focused',
+                  description: 'Your data stays yours. We never sell it.',
+                },
+                {
+                  title: 'Mobile Optimized',
+                  description: 'Looks perfect on every screen size.',
+                },
+              ].map((feature, index) => (
+                <motion.div
+                  key={feature.title}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: index * 0.05 }}
+                  className="bg-white border border-gray-200 rounded-xl p-5 hover:border-gray-300 transition-colors"
+                >
+                  <div className="w-9 h-9 bg-gray-100 rounded-lg flex items-center justify-center mb-4">
+                    <Check className="w-4 h-4 text-gray-600" />
                   </div>
-                  <p className="text-gray-400 text-sm max-w-xs text-center md:text-left">
-                    The free link in bio tool that helps you share everything in
-                    one place.
-                  </p>
-                </div>
-
-                <div className="flex flex-col items-center md:items-end gap-4">
-                  <div className="flex items-center gap-3">
-                    <a
-                      href="https://x.com/InactiveBen"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Twitter"
-                      className="bg-white/10 p-2.5 rounded-full text-white hover:bg-white/20 transition-colors duration-200"
-                    >
-                      <TwitterIcon className="w-5 h-5" />
-                    </a>
-                    <a
-                      href="https://github.com/BensonByte"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="GitHub"
-                      className="bg-white/10 p-2.5 rounded-full text-white hover:bg-white/20 transition-colors duration-200"
-                    >
-                      <GithubIcon className="w-5 h-5" />
-                    </a>
-                    <a
-                      href={`https://${domain}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Website"
-                      className="bg-white/10 p-2.5 rounded-full text-white hover:bg-white/20 transition-colors duration-200"
-                    >
-                      <GlobeIcon className="w-5 h-5" />
-                    </a>
-                  </div>
-                  <Link
-                    href="/register"
-                    className="text-sm font-medium text-white bg-white/10 px-4 py-2 rounded-lg hover:bg-white/20 transition-all duration-200"
-                  >
-                    Get Started
-                  </Link>
-                </div>
-              </div>
-
-              {/* Links section */}
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-8 md:gap-12 mb-16">
-                {/* Product */}
-                <div>
-                  <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">
-                    Product
+                  <h3 className="font-medium text-gray-900 mb-1">
+                    {feature.title}
                   </h3>
-                  <ul className="space-y-3">
-                    <li>
-                      <Link
-                        href="/admin"
-                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
-                      >
-                        Features
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
-                          →
-                        </span>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        href="/onboarding/upgrade"
-                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
-                      >
-                        Pricing
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
-                          →
-                        </span>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        href="/admin"
-                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
-                      >
-                        Dashboard
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
-                          →
-                        </span>
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
+                  <p className="text-sm text-gray-500">{feature.description}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
 
-                {/* Company */}
-                <div>
-                  <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">
-                    Company
-                  </h3>
-                  <ul className="space-y-3">
-                    <li>
-                      <Link
-                        href="/about"
-                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
-                      >
-                        About
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
-                          →
-                        </span>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        href="/support"
-                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
-                      >
-                        Support
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
-                          →
-                        </span>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        href="/appeals"
-                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
-                      >
-                        Appeals
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
-                          →
-                        </span>
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
+        {/* Creators Section */}
+        {popularCreators && popularCreators.length > 0 && (
+          <section className="py-20 md:py-28">
+            <div className="max-w-6xl mx-auto px-6">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5 }}
+                className="mb-10"
+              >
+                <h2 className="text-2xl font-semibold mb-2">
+                  Trusted by creators
+                </h2>
+                <p className="text-gray-500">Join thousands using {domain}</p>
+              </motion.div>
 
-                {/* Legal */}
-                <div>
-                  <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">
-                    Legal
-                  </h3>
-                  <ul className="space-y-3">
-                    <li>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {popularCreators?.slice(0, 6).map((creator, index) =>
+                  creator ? (
+                    <motion.div
+                      key={creator.handle}
+                      initial={{ opacity: 0, y: 12 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.3, delay: index * 0.05 }}
+                    >
                       <Link
-                        href="/privacy"
-                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
+                        href={`/${creator.handle}`}
+                        className="flex items-center gap-3 bg-gray-50 hover:bg-gray-100 border border-gray-100 rounded-xl p-3 transition-colors group"
                       >
-                        Privacy Policy
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
-                          →
-                        </span>
+                        <div className="relative w-10 h-10 flex-shrink-0">
+                          <Image
+                            src={creator.image || '/default-avatar.png'}
+                            alt={creator.name || creator.handle}
+                            fill
+                            className={`object-cover ${
+                              creator.profilePictureShape === 'square'
+                                ? 'rounded-lg'
+                                : 'rounded-full'
+                            }`}
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1">
+                            <span className="text-sm font-medium text-gray-900 truncate group-hover:text-gray-600 transition-colors">
+                              {creator.name || creator.handle}
+                            </span>
+                            {creator.isVerified && (
+                              <BadgeMinimal type="verified" size="sm" />
+                            )}
+                            {creator.isStaff && (
+                              <BadgeMinimal type="staff" size="sm" />
+                            )}
+                            {creator.isPartner && (
+                              <BadgeMinimal type="partner" size="sm" />
+                            )}
+                            {creator.isEarlySupporter && (
+                              <BadgeMinimal type="earlySupporter" size="sm" />
+                            )}
+                          </div>
+                          <p className="text-xs text-gray-400">
+                            @{creator.handle}
+                          </p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-gray-400 transition-colors" />
                       </Link>
-                    </li>
-                    <li>
-                      <Link
-                        href="/terms"
-                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
-                      >
-                        Terms of Service
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
-                          →
-                        </span>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        href="/returns"
-                        className="text-gray-400 hover:text-white text-sm transition-colors duration-200 flex items-center gap-1.5 group"
-                      >
-                        Refund Policy
-                        <span className="translate-x-0 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-150">
-                          →
-                        </span>
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              {/* Bottom bar */}
-              <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-4">
-                <div className="flex flex-col gap-2 w-full sm:w-auto">
-                  <p className="text-gray-500 text-xs text-center sm:text-left">
-                    <span className="text-sm">1 - </span> Popular profiles may
-                    include fan accounts of celebrities who have not personally
-                    signed up. These profiles are curated based on engagement
-                    and views, but may not be officially affiliated with the
-                    celebrity.
-                  </p>
-                  <p className="text-gray-500 text-sm">
-                    &copy; {new Date().getFullYear()} {domain}. All rights
-                    reserved.
-                  </p>
-                </div>
-                <p className="text-gray-500 text-sm flex items-center gap-1">
-                  Made with
-                  <span className="text-red-400 animate-pulse">❤️</span>
-                  by{' '}
-                  <a
-                    className="text-gray-400 hover:text-white transition-colors duration-200"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    href="https://twitter.com/InactiveBen"
-                  >
-                    @InactiveBen
-                  </a>
-                </p>
+                    </motion.div>
+                  ) : null
+                )}
               </div>
             </div>
-          </motion.footer>
-        </div>
-      </motion.div>
+          </section>
+        )}
+
+        {/* Pricing Section */}
+        <section id="pricing" className="py-20 md:py-28 bg-gray-50">
+          <div className="max-w-6xl mx-auto px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+              className="text-center mb-12"
+            >
+              <h2 className="text-2xl sm:text-3xl font-semibold mb-3">
+                Simple pricing
+              </h2>
+              <p className="text-gray-500">
+                Start free. Upgrade when you're ready.
+              </p>
+            </motion.div>
+
+            <div className="grid md:grid-cols-2 gap-4 max-w-3xl mx-auto">
+              {/* Free */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4 }}
+                className="bg-white border border-gray-200 rounded-xl p-6"
+              >
+                <div className="mb-5">
+                  <h3 className="font-medium text-gray-900">Free</h3>
+                  <p className="text-sm text-gray-400">
+                    Everything to get started
+                  </p>
+                </div>
+                <div className="mb-5">
+                  <span className="text-4xl font-semibold">$0</span>
+                  <span className="text-gray-400 text-sm ml-1">forever</span>
+                </div>
+                <ul className="space-y-2.5 mb-6">
+                  {[
+                    'Up to 5 links',
+                    'Basic themes',
+                    'Mobile optimized',
+                    'Standard support',
+                  ].map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-center gap-2.5 text-sm text-gray-600"
+                    >
+                      <Check className="w-4 h-4 text-gray-400" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/register"
+                  className="block w-full text-center h-10 leading-10 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Get started free
+                </Link>
+              </motion.div>
+
+              {/* Pro */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4, delay: 0.1 }}
+                className="bg-gray-900 text-white rounded-xl p-6 relative"
+              >
+                <div className="absolute top-4 right-4 bg-amber-400 text-amber-900 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                  Best Value
+                </div>
+                <div className="mb-5">
+                  <h3 className="font-medium">Pro</h3>
+                  <p className="text-sm text-gray-400">For serious creators</p>
+                </div>
+                <div className="mb-5">
+                  <span className="text-4xl font-semibold">$6.99</span>
+                  <span className="text-gray-400 text-sm ml-1">one-time</span>
+                </div>
+                <p className="text-xs text-gray-500 -mt-3 mb-4">
+                  Lifetime access • No subscription
+                </p>
+                <ul className="space-y-2.5 mb-6">
+                  {[
+                    'Unlimited links',
+                    'Advanced analytics',
+                    'Premium themes',
+                    'No branding',
+                    'Priority support',
+                  ].map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-center gap-2.5 text-sm text-gray-300"
+                    >
+                      <Check className="w-4 h-4 text-gray-500" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/onboarding/upgrade"
+                  className="block w-full text-center h-10 leading-10 text-sm font-medium bg-white text-gray-900 rounded-lg hover:bg-gray-100 transition-colors"
+                >
+                  Get Pro — $6.99
+                </Link>
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
+        {/* Final CTA */}
+        <section className="py-20 md:py-28">
+          <div className="max-w-3xl mx-auto px-6 text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+            >
+              <h2 className="text-3xl sm:text-4xl font-semibold mb-4">
+                Ready to get started?
+              </h2>
+              <p className="text-gray-500 mb-8">
+                Create your free page in seconds. No credit card required.
+              </p>
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-2 h-11 px-6 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors"
+              >
+                Create your page
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="border-t border-gray-200 bg-white">
+          <div className="max-w-6xl mx-auto px-6">
+            {/* Main footer content */}
+            <div className="py-12 grid grid-cols-2 md:grid-cols-6 gap-8">
+              {/* Brand */}
+              <div className="col-span-2">
+                <Link href="/" className="flex items-center gap-2 mb-4">
+                  <div className="w-9 h-9 bg-gray-900 rounded-xl flex items-center justify-center">
+                    <Link2 className="w-4 h-4 text-white" />
+                  </div>
+                  <span className="font-semibold text-gray-900">{domain}</span>
+                </Link>
+                <p className="text-sm text-gray-500 leading-relaxed max-w-xs mb-4">
+                  The modern link in bio platform. Share everything you create,
+                  curate and sell online — all from one simple link.
+                </p>
+                <div className="flex items-center gap-3">
+                  <a
+                    href="https://x.com/InactiveBen"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-lg flex items-center justify-center text-gray-600 transition-colors"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                    </svg>
+                  </a>
+                  <a
+                    href="https://github.com/BensonByte"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-lg flex items-center justify-center text-gray-600 transition-colors"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+                    </svg>
+                  </a>
+                </div>
+              </div>
+
+              {/* Links */}
+              {[
+                {
+                  title: 'Product',
+                  links: [
+                    { name: 'Features', href: '#features' },
+                    { name: 'Pricing', href: '#pricing' },
+                    { name: 'Changelog', href: '/changelogs' },
+                    {
+                      name: 'Demo',
+                      href: '#',
+                      onClick: () => setShowDemoModal(true),
+                    },
+                  ],
+                },
+                {
+                  title: 'Resources',
+                  links: [
+                    { name: 'Support', href: '/support' },
+                    { name: 'Appeals', href: '/appeals' },
+                    { name: 'Data Sharing', href: '/data-sharing' },
+                  ],
+                },
+                {
+                  title: 'Company',
+                  links: [
+                    { name: 'Careers', href: '/careers' },
+                    { name: 'Privacy', href: '/privacy' },
+                    { name: 'Terms', href: '/terms' },
+                    { name: 'Refunds', href: '/returns' },
+                  ],
+                },
+              ].map((group) => (
+                <div key={group.title}>
+                  <p className="text-sm font-semibold text-gray-900 mb-4">
+                    {group.title}
+                  </p>
+                  <ul className="space-y-3">
+                    {group.links.map((link) => (
+                      <li key={link.name}>
+                        {link.onClick ? (
+                          <button
+                            onClick={link.onClick}
+                            className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+                          >
+                            {link.name}
+                          </button>
+                        ) : (
+                          <Link
+                            href={link.href}
+                            className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+                          >
+                            {link.name}
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+
+              {/* CTA */}
+              <div className="col-span-2 md:col-span-1">
+                <p className="text-sm font-semibold text-gray-900 mb-4">
+                  Get Started
+                </p>
+                <p className="text-sm text-gray-500 mb-4">
+                  Create your free page in seconds.
+                </p>
+                <Link
+                  href="/register"
+                  className="inline-flex h-9 px-4 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors items-center"
+                >
+                  Sign up free
+                </Link>
+              </div>
+            </div>
+
+            {/* Bottom bar */}
+            <div className="py-6 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+              <p className="text-sm text-gray-400">
+                © {new Date().getFullYear()} {domain}. All rights reserved.
+              </p>
+              <div className="flex items-center gap-6">
+                <Link
+                  href="/privacy"
+                  className="text-sm text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  Privacy
+                </Link>
+                <Link
+                  href="/terms"
+                  className="text-sm text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  Terms
+                </Link>
+                <Link
+                  href="/support"
+                  className="text-sm text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  Support
+                </Link>
+              </div>
+            </div>
+          </div>
+        </footer>
+      </div>
+
       <DemoModal
         isOpen={showDemoModal}
         onClose={() => setShowDemoModal(false)}
       />
-    </AnimatePresence>
+    </>
   );
 };
 

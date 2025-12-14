@@ -1,27 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Layout from '@/components/layout/Layout';
-import Footer from '@/components/layout/footer/footer';
 import ButtonSelector from '@/components/core/custom-buttons/buttons-selector';
 import ThemesPicker from '@/components/core/custom-page-themes/themes-picker';
 import FontsPicker from '@/components/core/custom-fonts/fonts-picker';
 import Head from 'next/head';
 import * as Switch from '@radix-ui/react-switch';
-import {
-  BsCheckCircleFill,
-  BsBuilding,
-  BsGlobe,
-  BsShieldFill,
-  BsStarFill,
-  BsAwardFill,
-  BsImage,
-  BsMusicNote,
-} from 'react-icons/bs';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { signalIframe, isAdultContentUrl } from '@/utils/helpers';
-import { AlertTriangle, Crown } from 'lucide-react';
 import ProDowngradeModal from '@/components/shared/modals/pro-downgrade-modal';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
 import {
@@ -33,7 +21,42 @@ import {
 import useLinks from '@/hooks/useLinks';
 import Image from 'next/image';
 
-const Customize = () => {
+const Toggle = ({ checked, onChange, disabled }) => (
+  <Switch.Root
+    checked={checked}
+    onCheckedChange={onChange}
+    disabled={disabled}
+    className="w-9 h-5 bg-gray-200 rounded-full relative data-[state=checked]:bg-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
+  >
+    <Switch.Thumb className="block w-4 h-4 bg-white rounded-full transition-transform translate-x-0.5 data-[state=checked]:translate-x-[18px] shadow-sm" />
+  </Switch.Root>
+);
+
+const Section = ({ title, children }) => (
+  <div className="mb-8">
+    <h2 className="text-sm font-medium text-gray-900 mb-3">{title}</h2>
+    {children}
+  </div>
+);
+
+const Card = ({ children }) => (
+  <div className="border border-gray-200 rounded-lg bg-white p-4">
+    {children}
+  </div>
+);
+
+const SettingRow = ({ title, description, action, children }) => (
+  <div className="flex items-start justify-between gap-4">
+    <div className="flex-1 min-w-0">
+      <p className="text-sm font-medium text-gray-900">{title}</p>
+      <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+      {children}
+    </div>
+    {action}
+  </div>
+);
+
+export default function Customize() {
   const { data: currentUser } = useCurrentUser();
   const { data: userLinks } = useLinks(currentUser?.id);
   const [isCompany, setIsCompany] = useState(false);
@@ -52,14 +75,11 @@ const Customize = () => {
   const [profilePictureShape, setProfilePictureShape] = useState('circle');
   const queryClient = useQueryClient();
   const [domain, setDomain] = useState('');
-  const [companyNameTimeout, setCompanyNameTimeout] = useState(null);
 
   useEffect(() => {
-    // Get the current domain
     setDomain(window.location.host);
   }, []);
 
-  // Sync states with currentUser data when it changes
   useEffect(() => {
     if (currentUser) {
       setIsCompany(currentUser.isCompany || false);
@@ -76,63 +96,16 @@ const Customize = () => {
   }, [currentUser]);
 
   const editMutation = useMutation(
-    async ({
-      isVerified,
-      isCompany,
-      companyName,
-      isAdultContent,
-      isPro,
-      isStaff,
-      isPartner,
-      isEarlySupporter,
-    }) => {
-      await axios.patch('/api/edit', {
-        isVerified,
-        isCompany,
-        companyName,
-        isAdultContent,
-        isPro,
-        isStaff,
-        isPartner,
-        isEarlySupporter,
-      });
-    },
+    async (data) => axios.patch('/api/edit', data),
     {
       onSuccess: () => {
         queryClient.invalidateQueries('users');
-        toast.success('Changes applied');
+        toast.success('Saved');
         signalIframe();
       },
-      onError: () => {
-        toast.error('An error occurred');
-      },
+      onError: () => toast.error('Failed to save'),
     }
   );
-
-  const handleCompanyNameChange = async (e) => {
-    const newCompanyName = e.target.value;
-    setCompanyName(newCompanyName);
-
-    // Clear any existing timeout
-    if (companyNameTimeout) {
-      clearTimeout(companyNameTimeout);
-    }
-
-    // Set new timeout
-    const timeoutId = setTimeout(async () => {
-      try {
-        await editMutation.mutateAsync({
-          isCompany,
-          companyName: newCompanyName,
-        });
-        toast.success('Company name updated');
-      } catch (error) {
-        toast.error('Failed to update company name');
-      }
-    }, 500); // Wait 500ms after last keystroke before saving
-
-    setCompanyNameTimeout(timeoutId);
-  };
 
   const handleCompanyToggle = async (checked) => {
     setIsCompany(checked);
@@ -140,67 +113,36 @@ const Customize = () => {
       await editMutation.mutateAsync({
         isCompany: checked,
         companyName: checked ? companyName : null,
-        isAdultContent,
       });
-      if (!checked) {
-        setCompanyName('');
-      }
-      toast.success(
-        checked ? 'Business profile enabled' : 'Business profile disabled'
-      );
-    } catch (error) {
+      if (!checked) setCompanyName('');
+    } catch {
       setIsCompany(!checked);
-      toast.error('Failed to update business status');
     }
   };
 
   const handleAdultContentToggle = async (checked) => {
-    if (!checked) {
-      const hasAdultContent = userLinks?.some((link) =>
-        isAdultContentUrl(link.url)
-      );
-      if (hasAdultContent) {
-        toast.error(
-          'Cannot disable adult content while you have adult content links'
-        );
-        return;
-      }
+    if (!checked && userLinks?.some((link) => isAdultContentUrl(link.url))) {
+      toast.error('Remove adult links first');
+      return;
     }
-
     setIsAdultContent(checked);
     try {
       await editMutation.mutateAsync({ isAdultContent: checked });
-      toast.success(
-        checked ? 'Adult content enabled' : 'Adult content disabled'
-      );
-    } catch (error) {
+    } catch {
       setIsAdultContent(!checked);
-      toast.error('Failed to update adult content status');
     }
   };
 
   const handleVerifiedToggle = async (checked) => {
     if (checked && !VERIFIED_HANDLES.includes(currentUser?.handle)) {
-      toast.error('Your profile is not eligible for verification');
+      toast.error('Not eligible');
       return;
     }
-
     setIsVerified(checked);
     try {
-      await editMutation.mutateAsync({
-        isVerified: checked,
-        isCompany,
-        companyName,
-        isAdultContent,
-        isPro: currentUser?.isPro,
-        isStaff: isStaffVisible,
-        isPartner: isPartnerVisible,
-        isEarlySupporter: isEarlySupporterVisible,
-      });
-      toast.success(checked ? 'Profile verified' : 'Profile unverified');
-    } catch (error) {
+      await editMutation.mutateAsync({ isVerified: checked });
+    } catch {
       setIsVerified(!checked);
-      toast.error('Failed to update verification status');
     }
   };
 
@@ -209,664 +151,372 @@ const Customize = () => {
       setIsProUpgradeModalOpen(true);
       return;
     }
-
-    // Store current state to revert if needed
-    const previousState = currentUser?.isPro;
-    // Optimistically update the UI through query client
     queryClient.setQueryData(['users', 'current'], (old) => ({
       ...old,
       isPro: checked,
     }));
-
     try {
-      await editMutation.mutateAsync({
-        isPro: checked,
-        isCompany,
-        companyName,
-        isAdultContent,
-      });
-      toast.success(checked ? 'PRO badge enabled' : 'PRO badge hidden');
-    } catch (error) {
-      // Revert on error
+      await editMutation.mutateAsync({ isPro: checked });
+    } catch {
       queryClient.setQueryData(['users', 'current'], (old) => ({
         ...old,
-        isPro: previousState,
+        isPro: !checked,
       }));
-      toast.error('Failed to update badge visibility');
     }
   };
 
   const handleStaffToggle = async (checked) => {
     setIsStaffVisible(checked);
     try {
-      await editMutation.mutateAsync({
-        isStaff: checked,
-        isCompany,
-        companyName,
-        isAdultContent,
-        isPro: currentUser?.isPro,
-        isVerified: currentUser?.isVerified,
-        isPartner: isPartnerVisible,
-        isEarlySupporter: isEarlySupporterVisible,
-      });
-      toast.success(checked ? 'Staff badge enabled' : 'Staff badge hidden');
-    } catch (error) {
+      await editMutation.mutateAsync({ isStaff: checked });
+    } catch {
       setIsStaffVisible(!checked);
-      toast.error('Failed to update staff badge');
     }
   };
 
   const handlePartnerToggle = async (checked) => {
     setIsPartnerVisible(checked);
     try {
-      await editMutation.mutateAsync({
-        isPartner: checked,
-        isCompany,
-        companyName,
-        isAdultContent,
-        isPro: currentUser?.isPro,
-        isVerified: currentUser?.isVerified,
-        isStaff: isStaffVisible,
-        isEarlySupporter: isEarlySupporterVisible,
-      });
-      toast.success(checked ? 'Partner badge enabled' : 'Partner badge hidden');
-    } catch (error) {
+      await editMutation.mutateAsync({ isPartner: checked });
+    } catch {
       setIsPartnerVisible(!checked);
-      toast.error('Failed to update partner badge');
     }
   };
 
   const handleEarlySupporterToggle = async (checked) => {
     setIsEarlySupporterVisible(checked);
     try {
-      await editMutation.mutateAsync({
-        isEarlySupporter: checked,
-        isCompany,
-        companyName,
-        isAdultContent,
-        isPro: currentUser?.isPro,
-        isVerified: currentUser?.isVerified,
-        isStaff: isStaffVisible,
-        isPartner: isPartnerVisible,
-      });
-      toast.success(
-        checked
-          ? 'Early supporter badge enabled'
-          : 'Early supporter badge hidden'
-      );
-    } catch (error) {
+      await editMutation.mutateAsync({ isEarlySupporter: checked });
+    } catch {
       setIsEarlySupporterVisible(!checked);
-      toast.error('Failed to update early supporter badge');
     }
   };
 
   const handleBackgroundImageSubmit = async () => {
+    setBackgroundImageError('');
+    if (
+      backgroundImage &&
+      !backgroundImage.match(
+        /^https?:\/\/(?:i\.)?imgur\.com\/[a-zA-Z0-9]{7}\.[a-zA-Z]{3,4}$/
+      )
+    ) {
+      setBackgroundImageError('Invalid Imgur URL');
+      return;
+    }
     try {
-      setBackgroundImageError('');
-
-      // Basic validation for Imgur URL
-      if (
-        backgroundImage &&
-        !backgroundImage.match(
-          /^https?:\/\/(?:i\.)?imgur\.com\/[a-zA-Z0-9]{7}\.[a-zA-Z]{3,4}$/
-        )
-      ) {
-        setBackgroundImageError(
-          'Please enter a valid Imgur direct image link (e.g., https://i.imgur.com/abcd123.jpg)'
-        );
-        return;
-      }
-
       await axios.patch('/api/customize', {
         backgroundImage: backgroundImage || null,
-        buttonStyle: currentUser?.buttonStyle,
-        themePalette: currentUser?.themePalette,
       });
-
       queryClient.invalidateQueries('users');
-      toast.success(
-        backgroundImage
-          ? 'Background image updated'
-          : 'Background image removed'
-      );
+      toast.success('Saved');
       signalIframe();
-    } catch (error) {
-      console.error('Failed to update background image:', error);
-      toast.error('Failed to update background image');
+    } catch {
+      toast.error('Failed');
     }
   };
 
   const handleMusicUrlSubmit = async () => {
-    try {
-      setMusicUrlError('');
-
-      let processedMusicUrl = musicUrl;
-
-      // Basic validation for YouTube URL
-      if (musicUrl) {
-        const youtubeMatch = musicUrl.match(
-          /^https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})$/
-        );
-        if (!youtubeMatch) {
-          setMusicUrlError(
-            'Please enter a valid YouTube video URL (e.g., https://www.youtube.com/watch?v=dQw4w9WgXcQ)'
-          );
-          return;
-        }
-
-        // Store the clean URL without any parameters
-        const videoId = youtubeMatch[1];
-        processedMusicUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    setMusicUrlError('');
+    let processed = musicUrl;
+    if (musicUrl) {
+      const match = musicUrl.match(
+        /^https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})$/
+      );
+      if (!match) {
+        setMusicUrlError('Invalid YouTube URL');
+        return;
       }
-
-      await axios.patch('/api/customize', {
-        musicUrl: processedMusicUrl || null,
-        buttonStyle: currentUser?.buttonStyle,
-        themePalette: currentUser?.themePalette,
-        backgroundImage: currentUser?.backgroundImage,
-      });
-
+      processed = `https://www.youtube.com/watch?v=${match[1]}`;
+    }
+    try {
+      await axios.patch('/api/customize', { musicUrl: processed || null });
       queryClient.invalidateQueries('users');
-      toast.success(processedMusicUrl ? 'Music updated' : 'Music removed');
+      toast.success('Saved');
       signalIframe();
-    } catch (error) {
-      console.error('Failed to update music:', error);
-      toast.error('Failed to update music');
+    } catch {
+      toast.error('Failed');
     }
   };
 
-  const handleProfilePictureShapeChange = async (shape) => {
+  const handleShapeChange = async (shape) => {
     setProfilePictureShape(shape);
     try {
-      await axios.patch('/api/customize', {
-        profilePictureShape: shape,
-      });
+      await axios.patch('/api/customize', { profilePictureShape: shape });
       queryClient.invalidateQueries('users');
-      toast.success('Profile picture shape updated');
+      toast.success('Saved');
       signalIframe();
-    } catch (error) {
-      toast.error('Failed to update profile picture shape');
+    } catch {
       setProfilePictureShape(currentUser?.profilePictureShape || 'circle');
-    }
-  };
-
-  const handleBackgroundImageRemove = async () => {
-    try {
-      setBackgroundImage('');
-      await axios.patch('/api/customize', {
-        backgroundImage: null,
-        buttonStyle: currentUser?.buttonStyle,
-        themePalette: currentUser?.themePalette,
-      });
-      queryClient.invalidateQueries('users');
-      toast.success('Background image removed');
-      signalIframe();
-    } catch (error) {
-      console.error('Failed to remove background image:', error);
-      toast.error('Failed to remove background image');
-    }
-  };
-
-  const handleMusicUrlRemove = async () => {
-    try {
-      setMusicUrl('');
-      await axios.patch('/api/customize', {
-        musicUrl: null,
-        buttonStyle: currentUser?.buttonStyle,
-        themePalette: currentUser?.themePalette,
-        backgroundImage: currentUser?.backgroundImage,
-      });
-      queryClient.invalidateQueries('users');
-      toast.success('Music removed');
-      signalIframe();
-    } catch (error) {
-      console.error('Failed to remove music:', error);
-      toast.error('Failed to remove music');
     }
   };
 
   return (
     <>
       <Head>
-        <title>{domain} | Customize</title>
-        <meta name="description" content="Customize your profile" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.ico" />
+        <title>Appearance – {domain}</title>
       </Head>
       <Layout>
-        <div className="w-full lg:basis-3/5 pl-4 pr-4 border-r overflow-auto">
-          <ThemesPicker />
-          <ButtonSelector />
-          <FontsPicker />
-          <div className="max-w-[640px] mx-auto my-6">
-            {/* Background Customization Section */}
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <h3 className="text-xl font-semibold">
-                  Background Customization
-                </h3>
-                <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
-                  Customize your profile's look
-                </div>
+        <div className="max-w-2xl mx-auto px-4 py-8">
+          <div className="mb-6">
+            <h1 className="text-lg font-semibold text-gray-900">Appearance</h1>
+            <p className="text-sm text-gray-500">Customize your profile.</p>
+          </div>
+
+          <Section title="Theme">
+            <ThemesPicker />
+          </Section>
+
+          <Section title="Buttons">
+            <ButtonSelector />
+          </Section>
+
+          <Section title="Font">
+            <FontsPicker />
+          </Section>
+
+          <Section title="Profile Picture">
+            <Card>
+              <p className="text-sm text-gray-600 mb-3">Shape</p>
+              <div className="flex gap-2">
+                {['circle', 'square'].map((shape) => (
+                  <button
+                    key={shape}
+                    onClick={() => handleShapeChange(shape)}
+                    className={`px-3 py-1.5 text-sm rounded-md border ${
+                      profilePictureShape === shape
+                        ? 'border-gray-900 bg-gray-50 text-gray-900 font-medium'
+                        : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                    }`}
+                  >
+                    {shape.charAt(0).toUpperCase() + shape.slice(1)}
+                  </button>
+                ))}
               </div>
-            </div>
+            </Card>
+          </Section>
+
+          <Section title="Background">
             <div className="space-y-3">
-              {/* Music Section */}
-              <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <BsMusicNote className="w-5 h-5 text-gray-700" />
-                    <span className="font-medium text-gray-900">
-                      Background Music
-                    </span>
-                  </div>
+              <Card>
+                <SettingRow title="Music" description="YouTube video URL">
                   <div className="mt-2">
                     <input
                       type="text"
                       value={musicUrl}
                       onChange={(e) => setMusicUrl(e.target.value)}
-                      placeholder="https://www.youtube.com/watch?v=..."
-                      className="w-full px-4 py-2 rounded-lg border bg-gray-50 text-black focus:border-slate-900 text-sm"
+                      placeholder="https://youtube.com/watch?v=..."
+                      className="w-full h-9 px-3 text-sm border border-gray-200 rounded-md"
                     />
                     {musicUrlError && (
-                      <p className="text-sm text-red-500 mt-1">
+                      <p className="text-xs text-red-600 mt-1">
                         {musicUrlError}
                       </p>
                     )}
-                    <p className="text-sm text-gray-500 mt-1">
-                      Paste a YouTube video URL here
-                    </p>
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        onClick={handleMusicUrlSubmit}
+                        className="h-8 px-3 bg-gray-900 text-white text-xs rounded-md hover:bg-gray-800"
+                      >
+                        Save
+                      </button>
+                      {musicUrl && (
+                        <button
+                          onClick={() => {
+                            setMusicUrl('');
+                            handleMusicUrlSubmit();
+                          }}
+                          className="h-8 px-3 text-xs text-gray-600 hover:text-gray-900"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex justify-end items-center gap-3 mt-3">
-                    <button
-                      onClick={handleMusicUrlRemove}
-                      className="text-gray-700 hover:text-gray-900 text-sm font-medium"
-                    >
-                      Remove
-                    </button>
-                    <button
-                      onClick={handleMusicUrlSubmit}
-                      className="bg-gray-900 text-white px-4 py-2 rounded-md hover:bg-gray-800 text-sm font-medium"
-                    >
-                      Save Music
-                    </button>
-                  </div>
-                </div>
-              </div>
+                </SettingRow>
+              </Card>
 
-              {/* Background Image Section */}
-              <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <BsImage className="w-5 h-5 text-gray-700" />
-                    <span className="font-medium text-gray-900">
-                      Background Image
-                    </span>
-                  </div>
+              <Card>
+                <SettingRow title="Image" description="Imgur direct link">
                   <div className="mt-2">
                     <input
                       type="text"
                       value={backgroundImage}
                       onChange={(e) => setBackgroundImage(e.target.value)}
-                      placeholder="https://i.imgur.com/example.jpg"
-                      className="w-full px-4 py-2 rounded-lg border bg-gray-50 text-black focus:border-slate-900 text-sm"
+                      placeholder="https://i.imgur.com/..."
+                      className="w-full h-9 px-3 text-sm border border-gray-200 rounded-md"
                     />
                     {backgroundImageError && (
-                      <p className="text-sm text-red-500 mt-1">
+                      <p className="text-xs text-red-600 mt-1">
                         {backgroundImageError}
                       </p>
                     )}
-                    <p className="text-sm text-gray-500 mt-1">
-                      Upload to{' '}
-                      <a
-                        href="https://imgur.com/upload"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-gray-700 hover:text-gray-900 underline"
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        onClick={handleBackgroundImageSubmit}
+                        className="h-8 px-3 bg-gray-900 text-white text-xs rounded-md hover:bg-gray-800"
                       >
-                        Imgur
-                      </a>{' '}
-                      and paste the direct link
-                    </p>
-                  </div>
-                  <div className="flex justify-end items-center gap-3 mt-3">
-                    <button
-                      onClick={handleBackgroundImageRemove}
-                      className="text-gray-700 hover:text-gray-900 text-sm font-medium"
-                    >
-                      Remove
-                    </button>
-                    <button
-                      onClick={handleBackgroundImageSubmit}
-                      className="bg-gray-900 text-white px-4 py-2 rounded-md hover:bg-gray-800 text-sm font-medium"
-                    >
-                      Save Background
-                    </button>
-                  </div>
-                  {backgroundImage && (
-                    <div className="mt-3">
-                      <Image
-                        src={backgroundImage}
-                        alt="Background preview"
-                        width={500}
-                        height={300}
-                        className="w-full h-auto rounded-lg"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Profile Features Section */}
-            <div className="flex items-center justify-between mb-4 mt-8">
-              <div className="flex items-center gap-2">
-                <h3 className="text-xl font-semibold">Profile Features</h3>
-                <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
-                  Customize your profile settings
-                </div>
-              </div>
-            </div>
-
-            {/* Profile Picture Shape */}
-            <div className="mb-6">
-              <div className="text-sm text-gray-700 mb-2 font-medium">
-                Profile Picture Shape
-              </div>
-              <div className="p-4 rounded-xl border-2 border-gray-200 bg-white">
-                <div className="flex items-center gap-4">
-                  {['circle', 'square'].map((shape) => (
-                    <button
-                      key={shape}
-                      onClick={() => handleProfilePictureShapeChange(shape)}
-                      className={`relative w-12 h-12 rounded-lg flex items-center justify-center border-2 transition-all ${
-                        profilePictureShape === shape
-                          ? 'border-gray-900 bg-gray-50'
-                          : 'border-gray-200 hover:border-gray-400'
-                      }`}
-                    >
-                      <div
-                        className={`w-8 h-8 bg-gray-900 ${
-                          shape === 'circle' ? 'rounded-full' : 'rounded-none'
-                        }`}
-                      />
-                      {profilePictureShape === shape && (
-                        <div className="absolute -top-2 -right-2 w-4 h-4 bg-gray-900 rounded-full flex items-center justify-center">
-                          <BsCheckCircleFill className="w-4 h-4 text-white" />
-                        </div>
+                        Save
+                      </button>
+                      {backgroundImage && (
+                        <button
+                          onClick={() => {
+                            setBackgroundImage('');
+                            handleBackgroundImageSubmit();
+                          }}
+                          className="h-8 px-3 text-xs text-gray-600 hover:text-gray-900"
+                        >
+                          Remove
+                        </button>
                       )}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-sm text-gray-500 mt-2">
-                  Choose how your profile picture is displayed on your page
-                </p>
-              </div>
-            </div>
-
-            {/* Profile Type Settings */}
-            <div className="mb-6">
-              <div className="text-sm text-gray-700 mb-2 font-medium">
-                Profile Type
-              </div>
-              <div className="space-y-3">
-                {/* Business Profile Toggle */}
-                <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <BsBuilding className="w-5 h-5 text-gray-700" />
-                        <div>
-                          <span className="font-medium text-gray-900">
-                            Business Profile
-                          </span>
-                          <p className="text-sm text-gray-500 mt-0.5">
-                            Mark this profile as a business or organization
-                          </p>
-                        </div>
-                      </div>
-                      <Switch.Root
-                        checked={isCompany}
-                        onCheckedChange={handleCompanyToggle}
-                        className="w-[42px] h-[25px] bg-gray-300 rounded-full relative data-[state=checked]:bg-gray-900 outline-none cursor-default"
-                      >
-                        <Switch.Thumb className="block w-[21px] h-[21px] bg-white rounded-full transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[19px]" />
-                      </Switch.Root>
                     </div>
-                    {isCompany && (
-                      <div className="mt-3 pt-3 border-t">
-                        <input
-                          type="text"
-                          value={companyName}
-                          onChange={handleCompanyNameChange}
-                          placeholder="Enter company name"
-                          className="w-full px-4 py-2 rounded-lg border bg-gray-50 text-black focus:border-slate-900 text-sm"
+                    {backgroundImage && (
+                      <div className="mt-2 rounded-md overflow-hidden border border-gray-200">
+                        <Image
+                          src={backgroundImage}
+                          alt="Preview"
+                          width={400}
+                          height={150}
+                          className="w-full h-24 object-cover"
                         />
                       </div>
                     )}
                   </div>
-                </div>
-
-                {/* Adult Content Toggle */}
-                <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <AlertTriangle className="w-5 h-5 text-gray-700" />
-                        <div>
-                          <span className="font-medium text-gray-900">
-                            Adult Content / Age Restricted
-                          </span>
-                          <p className="text-sm text-gray-500 mt-0.5">
-                            Enable if your profile contains adult or
-                            age-restricted content
-                          </p>
-                        </div>
-                      </div>
-                      <Switch.Root
-                        checked={isAdultContent}
-                        onCheckedChange={handleAdultContentToggle}
-                        className="w-[42px] h-[25px] bg-gray-300 rounded-full relative data-[state=checked]:bg-gray-900 outline-none cursor-default"
-                      >
-                        <Switch.Thumb className="block w-[21px] h-[21px] bg-white rounded-full transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[19px]" />
-                      </Switch.Root>
-                    </div>
-                    {isAdultContent && (
-                      <div className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-3">
-                        <div className="flex items-start gap-2">
-                          <AlertTriangle className="w-5 h-5 text-gray-700 mt-0.5 flex-shrink-0" />
-                          <div className="text-sm text-gray-700">
-                            <p className="font-medium mb-1">
-                              Important Notice:
-                            </p>
-                            <ul className="list-disc pl-4 space-y-1">
-                              <li>
-                                Visitors will see an age verification prompt
-                                before accessing your profile
-                              </li>
-                              <li>
-                                Your profile will be marked as containing adult
-                                content
-                              </li>
-                              <li>Some features may be restricted</li>
-                              <li>
-                                You must comply with our content guidelines and
-                                local laws
-                              </li>
-                            </ul>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+                </SettingRow>
+              </Card>
             </div>
+          </Section>
 
-            {/* Badges and Verification */}
-            <div className="mb-6">
-              <div className="text-sm text-gray-700 mb-2 font-medium">
-                Badges & Verification
-              </div>
-              <div className="space-y-3">
-                {/* Verified Profile Toggle */}
-                <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <BsCheckCircleFill className="w-5 h-5 text-gray-700" />
-                        <div>
-                          <span className="font-medium text-gray-900">
-                            Verified Profile
-                          </span>
-                          <p className="text-sm text-gray-500 mt-0.5">
-                            Toggle your verified badge if requirements are met
-                          </p>
-                        </div>
-                      </div>
-                      <Switch.Root
-                        checked={isVerified}
-                        onCheckedChange={handleVerifiedToggle}
-                        className="w-[42px] h-[25px] bg-gray-300 rounded-full relative data-[state=checked]:bg-gray-900 outline-none cursor-default"
-                      >
-                        <Switch.Thumb className="block w-[21px] h-[21px] bg-white rounded-full transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[19px]" />
-                      </Switch.Root>
-                    </div>
-                    {!VERIFIED_HANDLES.includes(currentUser?.handle) && (
-                      <div className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-3">
-                        <div className="flex items-start gap-2">
-                          <AlertTriangle className="w-5 h-5 text-gray-700 mt-0.5 flex-shrink-0" />
-                          <div className="text-sm text-gray-700">
-                            <p className="font-medium">
-                              You do not meet the requirements to enable this
-                              feature.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
+          <Section title="Profile Type">
+            <div className="space-y-3">
+              <Card>
+                <SettingRow
+                  title="Business"
+                  description="Mark as organization"
+                  action={
+                    <Toggle
+                      checked={isCompany}
+                      onChange={handleCompanyToggle}
+                    />
+                  }
+                >
+                  {isCompany && (
+                    <input
+                      type="text"
+                      value={companyName}
+                      onChange={(e) => setCompanyName(e.target.value)}
+                      onBlur={() =>
+                        editMutation.mutate({ isCompany, companyName })
+                      }
+                      placeholder="Company name"
+                      className="mt-2 w-full h-9 px-3 text-sm border border-gray-200 rounded-md"
+                    />
+                  )}
+                </SettingRow>
+              </Card>
 
-                {/* PRO Badge Toggle */}
-                <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Crown className="w-5 h-5 text-gray-700" />
-                        <div>
-                          <span className="font-medium text-gray-900">
-                            PRO Badge
-                          </span>
-                          <p className="text-sm text-gray-500 mt-0.5">
-                            {currentUser?.hasPurchasedPro
-                              ? 'Show or hide your PRO badge'
-                              : 'Upgrade to PRO to display the badge'}
-                          </p>
-                        </div>
-                      </div>
-                      <Switch.Root
-                        checked={currentUser?.isPro}
-                        onCheckedChange={handleProToggle}
-                        className="w-[42px] h-[25px] bg-gray-300 rounded-full relative data-[state=checked]:bg-gray-900 outline-none cursor-default"
-                      >
-                        <Switch.Thumb className="block w-[21px] h-[21px] bg-white rounded-full transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[19px]" />
-                      </Switch.Root>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Staff Badge Toggle */}
-                {STAFF_HANDLES.includes(currentUser?.handle) && (
-                  <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <BsShieldFill className="w-5 h-5 text-gray-700" />
-                          <div>
-                            <span className="font-medium text-gray-900">
-                              Staff Badge
-                            </span>
-                            <p className="text-sm text-gray-500 mt-0.5">
-                              Show or hide your staff badge
-                            </p>
-                          </div>
-                        </div>
-                        <Switch.Root
-                          checked={isStaffVisible}
-                          onCheckedChange={handleStaffToggle}
-                          className="w-[42px] h-[25px] bg-gray-300 rounded-full relative data-[state=checked]:bg-gray-900 outline-none cursor-default"
-                        >
-                          <Switch.Thumb className="block w-[21px] h-[21px] bg-white rounded-full transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[19px]" />
-                        </Switch.Root>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Partner Badge Toggle */}
-                {PARTNER_HANDLES.includes(currentUser?.handle) && (
-                  <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <BsStarFill className="w-5 h-5 text-gray-700" />
-                          <div>
-                            <span className="font-medium text-gray-900">
-                              Partner Badge
-                            </span>
-                            <p className="text-sm text-gray-500 mt-0.5">
-                              Show or hide your partner badge
-                            </p>
-                          </div>
-                        </div>
-                        <Switch.Root
-                          checked={isPartnerVisible}
-                          onCheckedChange={handlePartnerToggle}
-                          className="w-[42px] h-[25px] bg-gray-300 rounded-full relative data-[state=checked]:bg-gray-900 outline-none cursor-default"
-                        >
-                          <Switch.Thumb className="block w-[21px] h-[21px] bg-white rounded-full transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[19px]" />
-                        </Switch.Root>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Early Supporter Badge Toggle */}
-                {EARLY_SUPPORTER_HANDLES.includes(currentUser?.handle) && (
-                  <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <BsAwardFill className="w-5 h-5 text-gray-700" />
-                          <div>
-                            <span className="font-medium text-gray-900">
-                              Early Supporter Badge
-                            </span>
-                            <p className="text-sm text-gray-500 mt-0.5">
-                              Show or hide your early supporter badge
-                            </p>
-                          </div>
-                        </div>
-                        <Switch.Root
-                          checked={isEarlySupporterVisible}
-                          onCheckedChange={handleEarlySupporterToggle}
-                          className="w-[42px] h-[25px] bg-gray-300 rounded-full relative data-[state=checked]:bg-gray-900 outline-none cursor-default"
-                        >
-                          <Switch.Thumb className="block w-[21px] h-[21px] bg-white rounded-full transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[19px]" />
-                        </Switch.Root>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <Card>
+                <SettingRow
+                  title="Age Restricted"
+                  description="Adult content warning"
+                  action={
+                    <Toggle
+                      checked={isAdultContent}
+                      onChange={handleAdultContentToggle}
+                    />
+                  }
+                />
+              </Card>
             </div>
-          </div>
-          <Footer />
+          </Section>
+
+          <Section title="Badges">
+            <div className="space-y-3">
+              <Card>
+                <SettingRow
+                  title="Verified"
+                  description={
+                    VERIFIED_HANDLES.includes(currentUser?.handle)
+                      ? 'Show verified badge'
+                      : 'Not eligible'
+                  }
+                  action={
+                    <Toggle
+                      checked={isVerified}
+                      onChange={handleVerifiedToggle}
+                      disabled={!VERIFIED_HANDLES.includes(currentUser?.handle)}
+                    />
+                  }
+                />
+              </Card>
+
+              <Card>
+                <SettingRow
+                  title="PRO"
+                  description={
+                    currentUser?.hasPurchasedPro
+                      ? 'Show PRO badge'
+                      : 'Upgrade to unlock'
+                  }
+                  action={
+                    <Toggle
+                      checked={currentUser?.isPro}
+                      onChange={handleProToggle}
+                    />
+                  }
+                />
+              </Card>
+
+              {STAFF_HANDLES.includes(currentUser?.handle) && (
+                <Card>
+                  <SettingRow
+                    title="Staff"
+                    description="Show staff badge"
+                    action={
+                      <Toggle
+                        checked={isStaffVisible}
+                        onChange={handleStaffToggle}
+                      />
+                    }
+                  />
+                </Card>
+              )}
+
+              {PARTNER_HANDLES.includes(currentUser?.handle) && (
+                <Card>
+                  <SettingRow
+                    title="Partner"
+                    description="Show partner badge"
+                    action={
+                      <Toggle
+                        checked={isPartnerVisible}
+                        onChange={handlePartnerToggle}
+                      />
+                    }
+                  />
+                </Card>
+              )}
+
+              {EARLY_SUPPORTER_HANDLES.includes(currentUser?.handle) && (
+                <Card>
+                  <SettingRow
+                    title="Early Supporter"
+                    description="Show supporter badge"
+                    action={
+                      <Toggle
+                        checked={isEarlySupporterVisible}
+                        onChange={handleEarlySupporterToggle}
+                      />
+                    }
+                  />
+                </Card>
+              )}
+            </div>
+          </Section>
+
+          <div className="h-20" />
         </div>
       </Layout>
 
-      {/* Modals */}
       <ProDowngradeModal
         isOpen={isProDowngradeModalOpen}
         onClose={() => setIsProDowngradeModalOpen(false)}
@@ -877,6 +527,4 @@ const Customize = () => {
       />
     </>
   );
-};
-
-export default Customize;
+}

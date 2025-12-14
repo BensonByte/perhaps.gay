@@ -1,109 +1,94 @@
 import Link from 'next/link';
-import * as Dialog from '@radix-ui/react-dialog';
+import { useRouter } from 'next/router';
 import {
-  Wand,
   Link2,
-  BarChart,
-  CircleDot,
-  Settings2,
-  History,
+  BarChart3,
+  Palette,
+  Settings,
+  Share2,
+  ExternalLink,
 } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import UserAccountNavDesktop from '@/components/utils/usernavbutton-desktop';
-import ShareButton from '@/components/utils/share-button';
-import SiteHeader from './main-nav';
 import ShareModal from '@/components/shared/modals/share-modal';
-import React from 'react';
+import { useState, useEffect } from 'react';
+import useCurrentUser from '@/hooks/useCurrentUser';
+import { getCurrentBaseURL } from '@/utils/helpers';
 
-const items = [
-  {
-    title: 'Links',
-    href: '/admin',
-    icon: <Link2 color="black" size={18} />,
-  },
-
-  {
-    title: 'Customize',
-    href: '/admin/customize',
-    icon: <CircleDot size={18} />,
-  },
-
-  {
-    title: 'Analytics',
-    href: '/admin/analytics',
-    icon: <BarChart color="black" size={18} />,
-  },
-  {
-    title: 'Settings',
-    href: '/admin/settings',
-    icon: <Settings2 color="black" size={18} />,
-  },
+const navItems = [
+  { title: 'Links', href: '/admin', icon: Link2 },
+  { title: 'Appearance', href: '/admin/customize', icon: Palette },
+  { title: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
+  { title: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
-const Navbar = ({ showName = false, isHomePage = true }) => {
-  const session = useSession();
+export default function Navbar() {
+  const { status } = useSession();
+  const router = useRouter();
+  const { data: currentUser } = useCurrentUser();
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const baseURL = getCurrentBaseURL();
+
+  const isActive = (href) => {
+    if (href === '/admin') return router.pathname === '/admin';
+    return router.pathname.startsWith(href);
+  };
+
+  const isAuthenticated = status === 'authenticated';
 
   return (
     <>
-      <header className=" z-40 top-0 w-[100vw] border-b border-b-slate-200 bg-white">
-        <div className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
-          <div className="flex gap-6 items-center">
-            <Wand color="black" size={30} />
-            <div className="hidden sm:flex sm:items-center sm:space-x-6">
-              {!showName ? (
-                items.map((item) => (
-                  <nav key={item.title} className="rounded-xl">
-                    <Link href={item.href}>
-                      <div className="bg-transparent p-2 flex space-x-2 items-center hover:bg-slate-100 rounded-xl">
-                        {item.icon}
-                        <span className="">{item.title}</span>
-                      </div>
-                    </Link>
-                  </nav>
-                ))
-              ) : (
-                <SiteHeader />
-              )}
-            </div>
-          </div>
+      <header className="sticky top-0 z-40 bg-white border-b border-gray-100">
+        <div className="flex items-center justify-between h-12 px-4 max-w-screen-xl mx-auto">
+          {/* Nav Links */}
+          <nav className="flex items-center gap-1">
+            {isAuthenticated &&
+              navItems.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.title}
+                    href={item.href}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md transition-colors ${
+                      active
+                        ? 'text-gray-900 font-medium'
+                        : 'text-gray-500 hover:text-gray-900'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span className="hidden sm:inline">{item.title}</span>
+                  </Link>
+                );
+              })}
+          </nav>
 
-          <div className="flex items-center">
-            {session.status === 'authenticated' && (
-              <div className="flex items-center gap-2">
-                <Dialog.Root>
-                  <Dialog.Trigger>
-                    <ShareButton asTrigger={true} />
-                  </Dialog.Trigger>
-                  <ShareModal />
-                </Dialog.Root>
-                <UserAccountNavDesktop />
-              </div>
-            )}
-          </div>
-        </div>
-        {!session.status === 'authenticated' || !isHomePage ? (
-          <div className="flex items-center justify-center border border-t-gray-200 lg:hidden md:hidden">
-            <div className="flex items-center space-x-6 p-1">
-              {items?.map((item) => (
-                <React.Fragment key={item.title}>
-                  <nav key={item.title} className="rounded-xl">
-                    <Link href={item.href}>
-                      <div className="bg-transparent p-2 flex flex-col items-center hover:bg-slate-100 rounded-xl">
-                        {item.icon}
-                        <span className="text-sm">{item.title}</span>
-                      </div>
-                    </Link>
-                  </nav>
-                </React.Fragment>
-              ))}
+          {/* Right Actions */}
+          {isAuthenticated && (
+            <div className="flex items-center gap-1">
+              <a
+                href={`${baseURL}/${currentUser?.handle}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-500 hover:text-gray-900 rounded-md"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span className="hidden sm:inline">View</span>
+              </a>
+              <button
+                onClick={() => setIsShareOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-500 hover:text-gray-900 rounded-md"
+              >
+                <Share2 className="w-4 h-4" />
+                <span className="hidden sm:inline">Share</span>
+              </button>
+              <UserAccountNavDesktop />
             </div>
-          </div>
-        ) : (
-          ''
-        )}
+          )}
+        </div>
       </header>
+
+      <ShareModal isOpen={isShareOpen} setIsOpen={setIsShareOpen} />
     </>
   );
-};
-
-export default Navbar;
+}

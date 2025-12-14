@@ -1,3 +1,9 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C0T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/14/25 03:23:03 C9T
+ */
 import '../styles/globals.css';
 import { useRouter } from 'next/router';
 import { Toaster } from 'react-hot-toast';

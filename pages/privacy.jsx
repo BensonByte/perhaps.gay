@@ -2,33 +2,38 @@ import Head from 'next/head';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
+import { ArrowLeft, Link2, Copy, Check } from 'lucide-react';
 
 export default function Privacy() {
   const [domain, setDomain] = useState('');
+  const [copiedId, setCopiedId] = useState(null);
 
   useEffect(() => {
     setDomain(window.location.host);
   }, []);
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
+  const copyToClipboard = (id) => {
+    navigator.clipboard.writeText(`${window.location.origin}/privacy#${id}`);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   const SectionTitle = ({ id, children }) => (
     <h2
       id={id}
-      className="text-xl font-semibold text-gray-900 mb-4 group relative"
+      className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2 group"
     >
-      <span className="inline-block">{children}</span>
+      <span>{children}</span>
       <button
-        onClick={() =>
-          copyToClipboard(`${window.location.origin}/privacy#${id}`)
-        }
-        className="absolute right-0 opacity-0 group-hover:opacity-100 transition-opacity text-sm text-emerald-600 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 rounded px-2 py-1"
+        onClick={() => copyToClipboard(id)}
+        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-gray-100"
         aria-label={`Copy link to ${children}`}
       >
-        <span aria-hidden="true">Copy link</span>
-        <span className="sr-only">Copy link to section: {children}</span>
+        {copiedId === id ? (
+          <Check className="w-4 h-4 text-green-500" />
+        ) : (
+          <Copy className="w-4 h-4 text-gray-400" />
+        )}
       </button>
     </h2>
   );
@@ -37,38 +42,45 @@ export default function Privacy() {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
       className="min-h-screen bg-white"
     >
       <Head>
-        <title>
-          Privacy Policy | {domain || process.env.NEXT_PUBLIC_APP_NAME}
-        </title>
+        <title>Privacy Policy | {domain}</title>
       </Head>
 
-      {/* Navigation */}
-      <nav className="relative flex items-center justify-between px-4 py-4 sm:py-6 mx-auto max-w-7xl sm:px-6">
-        <Link
-          className="flex items-center gap-2 font-bold text-base sm:text-xl"
-          href="/"
-        >
-          <div className="h-[30px] w-[30px] sm:h-[35px] sm:w-[35px] bg-slate-900 rounded-xl shadow-lg" />
-          <span>{domain}</span>
-        </Link>
-      </nav>
+      {/* Header */}
+      <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-sm border-b border-gray-100">
+        <div className="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </Link>
+          <Link href="/" className="flex items-center gap-2">
+            <div className="w-7 h-7 bg-gray-900 rounded-lg flex items-center justify-center">
+              <Link2 className="w-3.5 h-3.5 text-white" />
+            </div>
+            <span className="font-semibold text-sm">{domain}</span>
+          </Link>
+        </div>
+      </header>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-8">
-          Privacy Policy
-        </h1>
-        <div className="prose prose-slate max-w-none">
-          <p className="text-gray-600 mb-6">
+      <main className="max-w-3xl mx-auto px-6 py-12">
+        <div className="mb-10">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            Privacy Policy
+          </h1>
+          <p className="text-sm text-gray-500">
             Last updated: {new Date().toLocaleDateString()}
           </p>
+        </div>
 
-          <section className="mb-8">
+        <div className="space-y-8 text-sm text-gray-600 leading-relaxed">
+          <section>
             <SectionTitle id="introduction">1. Introduction</SectionTitle>
-            <p className="text-gray-600 mb-4">
+            <p className="mb-3">
               Welcome to {domain}, a service provided by PixelPulse Creations,
               LLC. We respect your privacy and are committed to protecting your
               personal data. This privacy policy will inform you about how we
@@ -77,172 +89,127 @@ export default function Privacy() {
             </p>
           </section>
 
-          <section className="mb-8">
+          <section>
             <SectionTitle id="data-collection">
               2. Data We Collect and Store
             </SectionTitle>
-            <p className="text-gray-600 mb-4">
+            <p className="mb-3">
               We collect and store the following types of data:
             </p>
-            <ul className="list-disc pl-6 text-gray-600 mb-4">
-              <li>
-                <strong>Account Information:</strong>
-                <ul className="list-disc pl-6">
-                  <li>Email address and verification status</li>
-                  <li>Username and display name</li>
-                  <li>Password (hashed and encrypted)</li>
-                  <li>Account creation and update timestamps</li>
-                  <li>Account status (verified, suspended, etc.)</li>
-                  <li>Account type (personal, company, pro, etc.)</li>
-                </ul>
-              </li>
-              <li>
-                <strong>Profile Information:</strong>
-                <ul className="list-disc pl-6">
-                  <li>Bio and personal description</li>
-                  <li>Pronouns</li>
-                  <li>Profile picture</li>
-                  <li>Custom handle</li>
-                  <li>Company name (if applicable)</li>
-                  <li>Customization preferences (theme, fonts, etc.)</li>
-                </ul>
-              </li>
-              <li>
-                <strong>Content and Activity:</strong>
-                <ul className="list-disc pl-6">
-                  <li>Links and their metadata (title, URL, clicks)</li>
-                  <li>Social media connections</li>
-                  <li>Contact information</li>
-                  <li>Shouts and comments</li>
-                  <li>Likes and interactions</li>
-                  <li>Announcements and alerts</li>
-                </ul>
-              </li>
-              <li>
-                <strong>Usage and Analytics:</strong>
-                <ul className="list-disc pl-6">
-                  <li>Page views and timestamps</li>
-                  <li>User agent information</li>
-                  <li>IP addresses</li>
-                  <li>Session data</li>
-                  <li>Feature usage patterns</li>
-                  <li>Error reports</li>
-                </ul>
-              </li>
-              <li>
-                <strong>Technical Data:</strong>
-                <ul className="list-disc pl-6">
-                  <li>Device information</li>
-                  <li>Browser type and version</li>
-                  <li>Operating system</li>
-                  <li>Network information</li>
-                  <li>Performance metrics</li>
-                </ul>
-              </li>
-              <li>
-                <strong>Payment Information:</strong>
-                <ul className="list-disc pl-6">
-                  <li>Subscription status and history</li>
-                  <li>Billing address (if provided)</li>
-                  <li>Payment method type (e.g., credit card, PayPal)</li>
-                  <li>Transaction history and receipts</li>
-                  <li>Subscription plan details</li>
-                </ul>
-              </li>
-            </ul>
-            <p className="text-gray-600 mb-4">
-              We collect this data to provide and improve our service, ensure
-              security, and understand user behavior. All data collection is
-              done in accordance with applicable laws and regulations.
-            </p>
+            <div className="space-y-3 ml-4">
+              <div>
+                <p className="font-medium text-gray-900">Account Information</p>
+                <p>
+                  Email address and verification status, username and display
+                  name, password (hashed and encrypted), account creation and
+                  update timestamps, account status, and account type.
+                </p>
+              </div>
+              <div>
+                <p className="font-medium text-gray-900">Profile Information</p>
+                <p>
+                  Bio and personal description, pronouns, profile picture,
+                  custom handle, company name (if applicable), and customization
+                  preferences.
+                </p>
+              </div>
+              <div>
+                <p className="font-medium text-gray-900">
+                  Content and Activity
+                </p>
+                <p>
+                  Links and their metadata, social media connections, contact
+                  information, shouts and comments, likes and interactions, and
+                  announcements.
+                </p>
+              </div>
+              <div>
+                <p className="font-medium text-gray-900">Usage and Analytics</p>
+                <p>
+                  Page views and timestamps, user agent information, IP
+                  addresses, session data, feature usage patterns, and error
+                  reports.
+                </p>
+              </div>
+              <div>
+                <p className="font-medium text-gray-900">Payment Information</p>
+                <p>
+                  Subscription status and history, billing address (if
+                  provided), payment method type, transaction history, and
+                  subscription plan details.
+                </p>
+              </div>
+            </div>
           </section>
 
-          <section className="mb-8">
+          <section>
             <SectionTitle id="multi-domain">
               3. Multi-Domain Data Processing
             </SectionTitle>
-            <p className="text-gray-600 mb-4">
+            <p className="mb-3">
               {domain} operates as part of a network of partner domains. For
               comprehensive details about how your data is shared, processed,
               and utilized across our domain network, please review our{' '}
               <Link
                 href="/data-sharing"
-                className="text-emerald-600 hover:text-emerald-700"
+                className="text-gray-900 underline underline-offset-2 hover:no-underline"
               >
                 Data Sharing Policy
               </Link>
               .
             </p>
-            <p className="text-gray-600 mb-4">
+            <p>
               By using our service, you acknowledge and agree that your data may
               be shared across our network of domains and processed in any
-              jurisdiction where we operate. We implement appropriate safeguards
-              for cross-border data transfers as required by applicable law.
+              jurisdiction where we operate.
             </p>
           </section>
 
-          <section className="mb-8">
+          <section>
             <SectionTitle id="data-usage">4. How We Use Your Data</SectionTitle>
-            <p className="text-gray-600 mb-4">We use your data to:</p>
-            <ul className="list-disc pl-6 text-gray-600 mb-4">
+            <p className="mb-3">We use your data to:</p>
+            <ul className="list-disc ml-5 space-y-1">
               <li>Provide and maintain our service</li>
               <li>Notify you about changes to our service</li>
               <li>Provide customer support</li>
               <li>Monitor usage of our service</li>
               <li>Detect, prevent and address technical issues</li>
-              <li>
-                Make automated decisions about service access and features
-              </li>
               <li>Personalize your experience based on usage patterns</li>
-              <li>Improve our service through analytics and testing</li>
             </ul>
-            <p className="text-gray-600 mb-4">
-              <strong>Automated Decision-Making:</strong> We use automated
-              systems to help maintain service quality and security. This
-              includes automated detection of suspicious activities, feature
-              access control, and service optimization. These systems are
-              designed to be fair and transparent, and you can request human
-              review of any automated decisions that affect you.
-            </p>
           </section>
 
-          <section className="mb-8">
+          <section>
             <SectionTitle id="cookies">
               5. Cookies and Local Storage
             </SectionTitle>
-            <p className="text-gray-600 mb-4">
+            <p className="mb-3">
               We use essential cookies and local storage to:
             </p>
-            <ul className="list-disc pl-6 text-gray-600 mb-4">
+            <ul className="list-disc ml-5 space-y-1">
               <li>Maintain your login session</li>
               <li>Remember your preferences</li>
               <li>Store temporary data for service functionality</li>
               <li>Improve service performance</li>
             </ul>
-            <p className="text-gray-600 mb-4">
+            <p className="mt-3">
               These are necessary for the basic functioning of our service and
-              cannot be disabled. We do not use third-party cookies for tracking
-              or advertising purposes.
+              cannot be disabled.
             </p>
           </section>
 
-          <section className="mb-8">
+          <section>
             <SectionTitle id="childrens-privacy">
               6. Children's Privacy
             </SectionTitle>
-            <p className="text-gray-600 mb-4">
-              Our services are not intended for users under the age of 13 (or
-              the equivalent minimum age in your jurisdiction). We do not
-              knowingly collect data from children. If we become aware that we
-              have collected personal data from a child without parental
-              consent, we will take steps to delete that information.
-            </p>
-            <p className="text-gray-600 mb-4">
-              If you are a parent or guardian and believe your child has
-              provided us with personal data, please contact us immediately at{' '}
+            <p>
+              Our services are not intended for users under the age of 13. We do
+              not knowingly collect data from children. If we become aware that
+              we have collected personal data from a child without parental
+              consent, we will take steps to delete that information. Contact us
+              at{' '}
               <a
                 href="mailto:privacy@vibez.lol"
-                className="text-emerald-600 hover:text-emerald-700"
+                className="text-gray-900 underline underline-offset-2 hover:no-underline"
               >
                 privacy@vibez.lol
               </a>
@@ -250,24 +217,24 @@ export default function Privacy() {
             </p>
           </section>
 
-          <section className="mb-8">
+          <section>
             <SectionTitle id="data-sharing">
               7. Data Sharing and Transfer
             </SectionTitle>
-            <p className="text-gray-600 mb-4">
+            <p className="mb-3">
               We do not sell your personal data. We may share your data with:
             </p>
-            <ul className="list-disc pl-6 text-gray-600 mb-4">
+            <ul className="list-disc ml-5 space-y-1">
               <li>Service providers who assist in operating our service</li>
               <li>Law enforcement when required by law</li>
               <li>Analytics providers to help us improve our service</li>
             </ul>
           </section>
 
-          <section className="mb-8">
+          <section>
             <SectionTitle id="your-rights">8. Your Rights</SectionTitle>
-            <p className="text-gray-600 mb-4">You have the right to:</p>
-            <ul className="list-disc pl-6 text-gray-600 mb-4">
+            <p className="mb-3">You have the right to:</p>
+            <ul className="list-disc ml-5 space-y-1">
               <li>Access your personal data</li>
               <li>Correct inaccurate data</li>
               <li>Request deletion of your data</li>
@@ -276,159 +243,90 @@ export default function Privacy() {
             </ul>
           </section>
 
-          <section className="mb-8">
+          <section>
             <SectionTitle id="security">9. Security</SectionTitle>
-            <p className="text-gray-600 mb-4">
+            <p>
               We implement appropriate security measures to protect your
               personal data against unauthorized access, alteration, disclosure,
-              or destruction. Our security measures include:
-            </p>
-            <ul className="list-disc pl-6 text-gray-600 mb-4">
-              <li>End-to-end encryption for all data transmission</li>
-              <li>Regular security audits and vulnerability assessments</li>
-              <li>Multi-factor authentication for all administrative access</li>
-              <li>
-                Automated monitoring and alerting for suspicious activities
-              </li>
-              <li>Regular backups with encryption</li>
-              <li>Strict access controls and role-based permissions</li>
-              <li>Compliance with industry-standard security frameworks</li>
-              <li>Regular security training for all employees</li>
-              <li>Incident response and breach notification procedures</li>
-              <li>Physical and environmental security controls</li>
-            </ul>
-            <p className="text-gray-600 mb-4">
-              We regularly update our security practices to address emerging
-              threats. All employees and contractors are required to complete
-              security training and sign confidentiality agreements.
-            </p>
-            <p className="text-gray-600 mb-4">
-              <strong>Data Breach Notification:</strong> In the event of a data
-              breach that affects your personal information, we will notify you
-              and relevant authorities as required by applicable law. We will
-              take immediate steps to contain the breach and mitigate any
-              potential harm.
+              or destruction. Our security measures include end-to-end
+              encryption, regular security audits, multi-factor authentication,
+              automated monitoring, and regular backups with encryption.
             </p>
           </section>
 
-          <section className="mb-8">
-            <SectionTitle id="contact">10. Contact and Security</SectionTitle>
-            <p className="text-gray-600 mb-4">
-              If you have any questions about this Privacy Policy, please
-              contact us at{' '}
-              <a
-                href="mailto:privacy@vibez.lol"
-                className="text-emerald-600 hover:text-emerald-700"
-                aria-label=" Email privacy at privacy@vibez.lol "
-              >
-                privacy@vibez.lol
-              </a>
-              .
-            </p>
-            <p className="text-gray-600 mb-4">
-              <strong>No Guarantee of Response:</strong> While we strive to
-              respond to all inquiries, we make no guarantee that we will
-              respond to any particular inquiry or within any specific
-              timeframe.
-            </p>
-            <p className="text-gray-600 mb-4">
-              <strong>Legal Inquiries:</strong> For legal matters regarding this
-              policy, please contact PixelPulse Creations, LLC at{' '}
-              <a
-                href="mailto:legal@vibez.lol"
-                className="text-emerald-600 hover:text-emerald-700"
-                aria-label=" Email legal at legal@vibez.lol "
-              >
-                legal@vibez.lol
-              </a>
-              .
-            </p>
-            <p className="text-gray-600 mb-4">
-              <strong>Security Concerns:</strong> If you believe you have found
-              a security vulnerability, please email us at{' '}
-              <a
-                href="mailto:security@vibez.lol"
-                className="text-emerald-600 hover:text-emerald-700"
-                aria-label=" Email security at security@vibez.lol "
-              >
-                security@vibez.lol
-              </a>
-              .
-            </p>
-            <p className="text-gray-600 mb-4">
-              <strong>Related Policies:</strong> This policy should be read in
-              conjunction with our{' '}
-              <Link
-                href="/terms"
-                className="text-emerald-600 hover:text-emerald-700"
-                aria-label=" Read our Terms of Service "
-              >
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link
-                href="/data-sharing"
-                className="text-emerald-600 hover:text-emerald-700"
-                aria-label=" Read our Data Sharing Policy "
-              >
-                Data Sharing Policy
-              </Link>
-              .
-            </p>
-          </section>
-
-          <section className="mb-8">
+          <section>
             <SectionTitle id="payment-processing">
-              11. Payment Processing
+              10. Payment Processing
             </SectionTitle>
-            <p className="text-gray-600 mb-4">
-              We use Stripe, Inc. ("Stripe") as our payment processor. When you
-              make a payment through our service:
+            <p>
+              We use Stripe as our payment processor. Your payment information
+              is processed directly by Stripe and is not stored on our servers.
+              Stripe's privacy policy can be found at{' '}
+              <a
+                href="https://stripe.com/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-gray-900 underline underline-offset-2 hover:no-underline"
+              >
+                stripe.com/privacy
+              </a>
+              .
             </p>
-            <ul className="list-disc pl-6 text-gray-600 mb-4">
+          </section>
+
+          <section>
+            <SectionTitle id="contact">11. Contact</SectionTitle>
+            <p className="mb-3">
+              If you have questions about this Privacy Policy:
+            </p>
+            <ul className="space-y-1">
               <li>
-                Your payment information is processed directly by Stripe and is
-                not stored on our servers
-              </li>
-              <li>
-                Stripe may collect and process your payment information in
-                accordance with their privacy policy
-              </li>
-              <li>
-                We only receive and store non-sensitive payment information such
-                as subscription status and transaction history
-              </li>
-              <li>
-                Stripe's use of your personal information is governed by their
-                privacy policy, which can be found at{' '}
+                Privacy inquiries:{' '}
                 <a
-                  href="https://stripe.com/privacy"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-emerald-600 hover:text-emerald-700"
+                  href="mailto:privacy@vibez.lol"
+                  className="text-gray-900 underline underline-offset-2 hover:no-underline"
                 >
-                  https://stripe.com/privacy
+                  privacy@vibez.lol
+                </a>
+              </li>
+              <li>
+                Legal matters:{' '}
+                <a
+                  href="mailto:legal@vibez.lol"
+                  className="text-gray-900 underline underline-offset-2 hover:no-underline"
+                >
+                  legal@vibez.lol
+                </a>
+              </li>
+              <li>
+                Security concerns:{' '}
+                <a
+                  href="mailto:security@vibez.lol"
+                  className="text-gray-900 underline underline-offset-2 hover:no-underline"
+                >
+                  security@vibez.lol
                 </a>
               </li>
             </ul>
-            <p className="text-gray-600 mb-4">
-              <strong>Payment Security:</strong> We do not have access to or
-              store your full payment card details. All payment card processing
-              is handled by Stripe, which is PCI-DSS compliant. We implement
-              appropriate security measures to protect the payment information
-              we do store, such as subscription status and transaction history.
-            </p>
-            <p className="text-gray-600 mb-4">
-              <strong>No Liability for Payment Processing:</strong> We are not
-              responsible for any issues that arise during the payment process.
-              Any disputes regarding payments should be directed to Stripe or
-              your payment provider. We make no representations or warranties
-              regarding the security or reliability of the payment processing
-              services provided by Stripe.
+            <p className="mt-4 text-xs text-gray-500">
+              Related:{' '}
+              <Link
+                href="/terms"
+                className="underline underline-offset-2 hover:no-underline"
+              >
+                Terms of Service
+              </Link>{' '}
+              ·{' '}
+              <Link
+                href="/data-sharing"
+                className="underline underline-offset-2 hover:no-underline"
+              >
+                Data Sharing Policy
+              </Link>
             </p>
           </section>
         </div>
-      </div>
+      </main>
     </motion.div>
   );
 }

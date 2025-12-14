@@ -15,20 +15,12 @@ import Script from 'next/script';
 import { SocialCards } from '@/components/core/user-profile/social-cards';
 import Head from 'next/head';
 import { motion } from 'framer-motion';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Eye, Volume2, VolumeX } from 'lucide-react';
 import Image from 'next/image';
 import Announcements from '@/components/core/user-profile/announcements';
 import ContactInfo from '@/components/core/user-profile/contact-info';
-import {
-  BsGlobe,
-  BsCheckCircleFill,
-  BsShieldFill,
-  BsStarFill,
-  BsAwardFill,
-  BsVolumeUp,
-  BsVolumeMute,
-  BsEye,
-} from 'react-icons/bs';
+import { BadgeGroup, ProBadge, BadgeIcon } from '@/components/ui/badge';
+import ShareButton from '@/components/ui/share-button';
 import AdultContentModal from '@/components/core/user-profile/adult-content-modal';
 import PromoBanner from '@/components/core/user-profile/promo-banner';
 import {
@@ -316,10 +308,13 @@ const ProfilePage = () => {
 
   if (isLoadingUser) {
     return (
-      <div className="fixed inset-0 bg-black/90 flex items-center justify-center">
+      <div
+        className="fixed inset-0 flex items-center justify-center"
+        style={{ backgroundColor: '#fafafa' }}
+      >
         <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-white"></div>
-          <p className="text-white mt-4 text-sm">Loading profile...</p>
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-2 border-gray-200 border-t-gray-900"></div>
+          <p className="text-gray-500 mt-3 text-sm">Loading...</p>
         </div>
       </div>
     );
@@ -392,31 +387,31 @@ const ProfilePage = () => {
         onOpenChange={setShowRedirectWarning}
       >
         <AlertDialog.Portal>
-          <AlertDialog.Overlay className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50" />
-          <AlertDialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl p-6 w-[90vw] max-w-[500px] shadow-xl z-50">
-            <AlertDialog.Title className="text-xl font-semibold text-gray-900 mb-2">
+          <AlertDialog.Overlay className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50" />
+          <AlertDialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-xl p-6 w-[90vw] max-w-md shadow-2xl z-50">
+            <AlertDialog.Title className="text-lg font-semibold text-gray-900">
               External Redirect
             </AlertDialog.Title>
-            <AlertDialog.Description className="text-gray-600 mb-6">
+            <AlertDialog.Description className="mt-3 text-sm text-gray-600">
               You are about to be redirected to:
-              <div className="mt-2 p-3 bg-gray-50 rounded-lg break-all">
-                <span className="font-medium text-gray-900">
+              <div className="mt-2 p-3 bg-gray-50 rounded-lg border border-gray-100 break-all">
+                <span className="text-sm font-medium text-gray-900">
                   {user.redirectUrl}
                 </span>
               </div>
-              <div className="mt-4 flex items-start gap-2 text-sm text-amber-700 bg-amber-50 p-3 rounded-lg">
-                <AlertTriangle className="w-5 h-5 mt-0.5 flex-shrink-0" />
+              <div className="mt-3 flex items-start gap-2 text-sm text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-100">
+                <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <p>
                   Please note that you are leaving Trackly. We are not
                   responsible for external websites.
                 </p>
               </div>
             </AlertDialog.Description>
-            <div className="flex gap-3 justify-end">
+            <div className="mt-5 flex gap-3 justify-end">
               <AlertDialog.Cancel asChild>
                 <button
                   onClick={handleRedirectCancel}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
+                  className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors"
                 >
                   Cancel
                 </button>
@@ -424,9 +419,9 @@ const ProfilePage = () => {
               <AlertDialog.Action asChild>
                 <button
                   onClick={handleRedirectConfirm}
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 transition-colors"
                 >
-                  Continue to Site
+                  Continue
                 </button>
               </AlertDialog.Action>
             </div>
@@ -438,103 +433,57 @@ const ProfilePage = () => {
       {user.musicUrl && (
         <>
           <style jsx>{`
-            /* Custom slider styles */
             input[type='range'] {
               -webkit-appearance: none;
               appearance: none;
               background: transparent;
               cursor: pointer;
-              width: 100px;
-              margin: 0;
+              width: 80px;
             }
-
-            /* Track styles */
             input[type='range']::-webkit-slider-runnable-track {
               background: rgba(255, 255, 255, 0.2);
               height: 3px;
-              border-radius: 1.5px;
+              border-radius: 2px;
             }
-
-            input[type='range']::-moz-range-track {
-              background: rgba(255, 255, 255, 0.2);
-              height: 3px;
-              border-radius: 1.5px;
-            }
-
-            /* Thumb styles */
             input[type='range']::-webkit-slider-thumb {
               -webkit-appearance: none;
-              appearance: none;
-              margin-top: -5px;
-              background-color: white;
-              height: 12px;
-              width: 12px;
+              margin-top: -4px;
+              background: white;
+              height: 10px;
+              width: 10px;
               border-radius: 50%;
-              border: none;
-              transition: all 0.2s ease;
             }
-
-            input[type='range']::-moz-range-thumb {
-              border: none;
-              border-radius: 50%;
-              background-color: white;
-              height: 12px;
-              width: 12px;
-              transition: all 0.2s ease;
-            }
-
-            /* Hover effects */
-            input[type='range']:hover::-webkit-slider-thumb {
-              box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.1);
-            }
-
-            input[type='range']:hover::-moz-range-thumb {
-              box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.1);
-            }
-
-            /* Container for vertical slider */
             .vertical-slider-container {
-              height: 120px;
-              width: 40px;
+              height: 100px;
+              width: 36px;
               padding: 8px;
               display: flex;
               align-items: center;
               justify-content: center;
-              position: relative;
             }
-
-            /* Vertical slider */
             .vertical-slider {
-              width: 90px;
+              width: 80px;
               transform: rotate(-90deg);
-              transform-origin: center;
-              position: absolute;
-              left: 50%;
-              top: 50%;
-              margin: 0;
-              transform: translate(-50%, -50%) rotate(-90deg);
             }
           `}</style>
 
-          {/* YouTube Player Container */}
           <div
             id="youtube-player"
             className="fixed opacity-0 pointer-events-none"
             style={{ zIndex: -1 }}
           ></div>
 
-          {/* Music Control Button with Volume Slider */}
+          {/* Music Control */}
           <div className="fixed bottom-4 right-4 z-50">
-            {/* Volume Slider */}
             <div
-              className={`absolute bottom-0 right-0 pb-14 transition-all duration-300 ease-in-out transform ${
+              className={`absolute bottom-0 right-0 pb-12 transition-all duration-200 ${
                 showVolumeSlider && playerLoaded && playerReady
                   ? 'opacity-100 translate-y-0'
-                  : 'opacity-0 translate-y-4 pointer-events-none'
+                  : 'opacity-0 translate-y-2 pointer-events-none'
               }`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="bg-black/80 backdrop-blur-sm rounded-full shadow-lg vertical-slider-container">
+              <div className="bg-black/80 backdrop-blur rounded-full vertical-slider-container">
                 <input
                   type="range"
                   min="0"
@@ -547,7 +496,6 @@ const ProfilePage = () => {
               </div>
             </div>
 
-            {/* Mute/Unmute Button */}
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -562,16 +510,18 @@ const ProfilePage = () => {
                 }
                 handleMuteToggle();
               }}
-              className={`bg-black/80 text-white p-3 rounded-full shadow-lg hover:bg-black/90 transition-all duration-200 backdrop-blur-sm ${
-                !playerReady ? 'opacity-50 cursor-not-allowed' : ''
+              className={`w-10 h-10 flex items-center justify-center bg-black/70 text-white rounded-full backdrop-blur transition-all ${
+                !playerReady
+                  ? 'opacity-50 cursor-not-allowed'
+                  : 'hover:bg-black/80'
               }`}
               disabled={!playerReady}
               aria-label={isMuted ? 'Unmute music' : 'Mute music'}
             >
               {isMuted ? (
-                <BsVolumeMute className="w-5 h-5" />
+                <VolumeX className="w-4 h-4" />
               ) : (
-                <BsVolumeUp className="w-5 h-5" />
+                <Volume2 className="w-4 h-4" />
               )}
             </button>
           </div>
@@ -589,93 +539,76 @@ const ProfilePage = () => {
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
           backgroundAttachment: 'fixed',
-          // Add CSS variables for theme colors that can be accessed by the iframe
           '--theme-primary': theme.palette[0],
           '--theme-secondary': theme.palette[1],
           '--theme-text': theme.palette[2],
           '--theme-accent': theme.palette[3],
         }}
       >
-        {/* Add a semi-transparent overlay if background image exists */}
+        {/* Background overlay */}
         {user.backgroundImage && (
           <div
             className="absolute inset-0"
             style={{
-              backgroundColor: `${theme.palette[0]}dd`, // Add semi-transparency to theme color
-              backdropFilter: 'blur(2px)',
+              backgroundColor: `${theme.palette[0]}e6`,
+              backdropFilter: 'blur(1px)',
             }}
           />
         )}
 
-        {/* Main content container with relative positioning to appear above overlay */}
+        {/* Share Button */}
+        <div className="absolute top-4 right-4 z-20">
+          <ShareButton
+            url={`${
+              typeof window !== 'undefined' ? window.location.origin : ''
+            }/${handle}`}
+            title={`Check out ${user?.name || handle}'s profile`}
+          />
+        </div>
+
+        {/* Main content */}
         <div className="relative z-10">
-          <div className="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
+          <div className="max-w-lg mx-auto px-5 py-16">
             {/* Profile Header */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="text-center mb-8 relative"
+              transition={{ duration: 0.4 }}
+              className="text-center mb-10"
             >
-              {/* Add views counter in top right */}
+              {/* Avatar */}
               <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.3 }}
-                className="absolute top-0 right-0 flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg"
-                style={{
-                  backgroundColor: `${theme.palette[2]}10`,
-                  color: theme.palette[2],
-                  fontFamily: user.bodyFont || 'Inter',
-                }}
-              >
-                <BsEye className="w-4 h-4" />
-                <span>{user.totalViews?.toLocaleString() || '0'}</span>
-              </motion.div>
-
-              <motion.div
-                initial={{ scale: 0.5, opacity: 0 }}
+                initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.5 }}
-                className="relative w-32 h-32 mx-auto mb-4"
+                transition={{ duration: 0.4 }}
+                className="relative w-24 h-24 mx-auto mb-5"
               >
-                <style jsx global>{`
-                  .profile-image-container {
-                    width: 100%;
-                    height: 100%;
-                    position: relative;
-                    overflow: hidden;
-                  }
-                `}</style>
-                <div className="profile-image-container">
-                  <Image
-                    src={user.image || '/default-avatar.png'}
-                    alt={user.name || user.handle}
-                    fill
-                    className={`object-cover border-4 ${
-                      user.profilePictureShape === 'circle'
-                        ? 'rounded-full'
-                        : user.profilePictureShape === 'square'
-                        ? 'rounded-none'
-                        : 'rounded-full' // default to circle if not set
-                    }`}
-                    style={{
-                      borderColor: `${theme.palette[3]}40`,
-                      objectFit: 'cover',
-                      objectPosition: 'center',
-                    }}
-                  />
-                </div>
+                <Image
+                  src={user.image || '/default-avatar.png'}
+                  alt={user.name || user.handle}
+                  fill
+                  className={`object-cover ${
+                    user.profilePictureShape === 'circle'
+                      ? 'rounded-full'
+                      : user.profilePictureShape === 'square'
+                      ? 'rounded-lg'
+                      : 'rounded-full'
+                  }`}
+                  style={{
+                    border: `3px solid ${theme.palette[1]}`,
+                  }}
+                />
               </motion.div>
 
+              {/* Name and badges */}
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 0.2 }}
-                className="flex items-center justify-center gap-2"
+                transition={{ delay: 0.1 }}
+                className="flex items-center justify-center gap-2 flex-wrap"
               >
                 <h1
-                  className="text-3xl font-bold"
+                  className="text-2xl font-semibold"
                   style={{
                     color: theme.palette[2],
                     fontFamily: user.headingFont || 'Inter',
@@ -683,99 +616,39 @@ const ProfilePage = () => {
                 >
                   {user.name || user.handle}
                 </h1>
-                <div className="flex items-center gap-2">
-                  {STAFF_HANDLES.includes(handle) && user.isStaff && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: 0.3, type: 'spring' }}
-                      className="relative group"
-                    >
-                      <BsShieldFill className="text-blue-500 text-2xl" />
-                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
-                        Staff
-                      </div>
-                    </motion.div>
-                  )}
-                  {PARTNER_HANDLES.includes(handle) && user.isPartner && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: 0.3, type: 'spring' }}
-                      className="relative group"
-                    >
-                      <BsStarFill className="text-purple-500 text-2xl" />
-                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
-                        Partner
-                      </div>
-                    </motion.div>
-                  )}
-                  {EARLY_SUPPORTER_HANDLES.includes(handle) &&
-                    user.isEarlySupporter && (
-                      <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ delay: 0.3, type: 'spring' }}
-                        className="relative group"
-                      >
-                        <BsAwardFill className="text-amber-500 text-2xl" />
-                        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
-                          Early Supporter
-                        </div>
-                      </motion.div>
-                    )}
-                  {VERIFIED_HANDLES.includes(handle) && user.isVerified && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: 0.3, type: 'spring' }}
-                      className="relative group"
-                    >
-                      <BsCheckCircleFill className="text-blue-500 text-2xl" />
-                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/80 text-white text-sm px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                        Verified Profile
-                      </div>
-                    </motion.div>
-                  )}
-                  {user.isPro && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: 0.4, type: 'spring' }}
-                      className="relative group"
-                    >
-                      <div
-                        className="bg-gradient-to-r from-amber-400 to-yellow-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md hover:shadow-lg transition-shadow"
-                        style={{
-                          fontFamily: `"${user.headingFont}", sans-serif`,
-                        }}
-                      >
-                        PRO
-                      </div>
-                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl backdrop-blur-sm">
-                        This user is a Pro Member.
-                      </div>
-                    </motion.div>
-                  )}
-                </div>
+                <BadgeGroup
+                  isStaff={STAFF_HANDLES.includes(handle) && user.isStaff}
+                  isPartner={PARTNER_HANDLES.includes(handle) && user.isPartner}
+                  isEarlySupporter={
+                    EARLY_SUPPORTER_HANDLES.includes(handle) &&
+                    user.isEarlySupporter
+                  }
+                  isVerified={
+                    VERIFIED_HANDLES.includes(handle) && user.isVerified
+                  }
+                  isPro={user.isPro}
+                  variant="icon"
+                  size="md"
+                />
               </motion.div>
 
+              {/* Pronouns or Company */}
               {user.pronouns &&
                 user.pronouns !== 'prefer_not_to_say' &&
                 !user.isCompany && (
                   <motion.p
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ delay: 0.2 }}
-                    className="text-lg mb-2"
+                    transition={{ delay: 0.15 }}
+                    className="text-sm mt-1"
                     style={{
-                      color: `${theme.palette[2]}99`,
+                      color: `${theme.palette[2]}80`,
                       fontFamily: user.bodyFont || 'Inter',
                     }}
                   >
                     {Array.isArray(user.pronouns)
-                      ? user.pronouns.join(' • ')
-                      : user.pronouns.split('|').join(' • ')}
+                      ? user.pronouns.join(' · ')
+                      : user.pronouns.split('|').join(' · ')}
                   </motion.p>
                 )}
 
@@ -783,10 +656,10 @@ const ProfilePage = () => {
                 <motion.p
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: 0.2 }}
-                  className="text-lg mb-2"
+                  transition={{ delay: 0.15 }}
+                  className="text-sm mt-1"
                   style={{
-                    color: `${theme.palette[2]}99`,
+                    color: `${theme.palette[2]}80`,
                     fontFamily: user.bodyFont || 'Inter',
                   }}
                 >
@@ -794,27 +667,49 @@ const ProfilePage = () => {
                 </motion.p>
               )}
 
+              {/* Bio */}
               {user.bio && (
                 <motion.p
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: 0.3 }}
-                  className="max-w-lg mx-auto mb-4"
+                  transition={{ delay: 0.2 }}
+                  className="max-w-sm mx-auto mt-3 text-sm leading-relaxed"
                   style={{
-                    color: `${theme.palette[2]}CC`,
+                    color: `${theme.palette[2]}cc`,
                     fontFamily: user.bodyFont || 'Inter',
                   }}
                 >
                   {user.bio}
                 </motion.p>
               )}
+
+              {/* Views */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.25 }}
+                className="flex items-center justify-center gap-1.5 mt-4"
+              >
+                <div
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium"
+                  style={{
+                    backgroundColor: `${theme.palette[2]}08`,
+                    color: `${theme.palette[2]}90`,
+                    fontFamily: user.bodyFont || 'Inter',
+                  }}
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>{user.totalViews?.toLocaleString() || '0'} views</span>
+                </div>
+              </motion.div>
+
               {/* Social Links */}
               {links?.some((link) => link.isSocial && !link.archived) && (
                 <motion.div
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.35 }}
-                  className="flex flex-wrap justify-center gap-3 mb-8"
+                  transition={{ delay: 0.3 }}
+                  className="flex flex-wrap justify-center gap-3 mt-5"
                 >
                   {links
                     .filter((link) => link.isSocial && !link.archived)
@@ -831,7 +726,7 @@ const ProfilePage = () => {
               )}
             </motion.div>
 
-            {/* Show promo banner for non-PRO accounts */}
+            {/* Promo banner for non-PRO */}
             {!user.hasPurchasedPro && (
               <PromoBanner
                 theme={theme}
@@ -843,20 +738,11 @@ const ProfilePage = () => {
             {/* Shouts */}
             {shouts?.length > 0 && (
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
+                transition={{ duration: 0.4, delay: 0.1 }}
                 className="mb-8"
               >
-                <h2
-                  className="text-2xl font-bold mb-4"
-                  style={{
-                    color: theme.palette[2],
-                    fontFamily: user.headingFont || 'Inter',
-                  }}
-                >
-                  Shouts
-                </h2>
                 <Shouts
                   shouts={shouts}
                   user={session?.user}
@@ -867,65 +753,46 @@ const ProfilePage = () => {
               </motion.div>
             )}
 
-            {/* Featured Links */}
+            {/* Links */}
             {links?.filter((link) => !link.isSocial && !link.archived).length >
               0 && (
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="mb-8"
+                transition={{ duration: 0.4, delay: 0.15 }}
+                className="space-y-3"
               >
-                <h2
-                  className="text-2xl font-bold mb-4"
-                  style={{
-                    color: theme.palette[2],
-                    fontFamily: user.headingFont || 'Inter',
-                  }}
-                >
-                  Links
-                </h2>
-                <div className="grid gap-4">
-                  {links
-                    .filter((link) => !link.isSocial && !link.archived)
-                    .map((link) => (
-                      <LinkCard
-                        key={link.id}
-                        title={link.title}
-                        url={link.url}
-                        theme={theme}
-                        buttonStyle={buttonStyle}
-                        isFeatured={link.isFeatured}
-                        registerClicks={() => handleRegisterClick(link.id)}
-                        headingFont={user.headingFont}
-                        bodyFont={user.bodyFont}
-                      />
-                    ))}
-                </div>
+                {links
+                  .filter((link) => !link.isSocial && !link.archived)
+                  .map((link, index) => (
+                    <LinkCard
+                      key={link.id}
+                      title={link.title}
+                      url={link.url}
+                      theme={theme}
+                      buttonStyle={buttonStyle}
+                      isFeatured={link.isFeatured}
+                      registerClicks={() => handleRegisterClick(link.id)}
+                      headingFont={user.headingFont}
+                      bodyFont={user.bodyFont}
+                      index={index}
+                    />
+                  ))}
               </motion.div>
             )}
 
-            {/* Contact Information Section */}
+            {/* Contact Information */}
             {user?.contactInfo &&
               (user.contactInfo.email ||
                 user.contactInfo.phone ||
                 user.contactInfo.location ||
                 user.contactInfo.website) && (
                 <motion.div
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.3 }}
-                  className="mb-8"
+                  transition={{ duration: 0.4, delay: 0.2 }}
+                  className="mt-8"
                 >
-                  <h2
-                    className="text-2xl font-bold mb-4"
-                    style={{
-                      color: theme.palette[2],
-                      fontFamily: user.headingFont || 'Inter',
-                    }}
-                  >
-                    Contact
-                  </h2>
                   <ContactInfo
                     contactInfo={user.contactInfo}
                     theme={theme}
@@ -935,20 +802,20 @@ const ProfilePage = () => {
                 </motion.div>
               )}
 
+            {/* Footer */}
             <motion.footer
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="text-center mt-12 pb-8 flex flex-col items-center gap-4"
+              transition={{ delay: 0.4 }}
+              className="text-center mt-16 pb-8 space-y-4"
             >
               <AlertDialog.Root>
                 <AlertDialog.Trigger asChild>
                   <button
-                    className="text-sm py-2 px-4 rounded-lg transition-all duration-200 hover:opacity-80"
+                    className="text-xs px-3 py-1.5 rounded-full transition-colors"
                     style={{
-                      backgroundColor: `${theme.palette[2]}15`,
-                      color: theme.palette[2],
-                      border: `1px solid ${theme.palette[2]}20`,
+                      backgroundColor: `${theme.palette[2]}08`,
+                      color: `${theme.palette[2]}60`,
                       fontFamily: user.bodyFont || 'Inter',
                     }}
                   >
@@ -957,6 +824,33 @@ const ProfilePage = () => {
                 </AlertDialog.Trigger>
                 <ReportAlert handle={user.handle} />
               </AlertDialog.Root>
+
+              {/* Powered by - only for free users */}
+              {!user.isPro && (
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1.5 text-[11px] opacity-50 hover:opacity-70 transition-opacity"
+                  style={{
+                    color: theme.palette[2],
+                    fontFamily: user.bodyFont || 'Inter',
+                  }}
+                >
+                  <span>Create your own free page</span>
+                  <svg
+                    className="w-3 h-3"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M14 5l7 7m0 0l-7 7m7-7H3"
+                    />
+                  </svg>
+                </Link>
+              )}
             </motion.footer>
           </div>
         </div>

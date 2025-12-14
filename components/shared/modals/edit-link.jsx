@@ -1,19 +1,17 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import closeSVG from '@/public/close_button.svg';
-import Image from 'next/image';
+import { X } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
 import { isValidUrl, signalIframe, isAdultContentUrl } from '@/utils/helpers';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useCurrentUser from '@/hooks/useCurrentUser';
-import { motion, AnimatePresence } from 'framer-motion';
 import { isBlockedDomain } from '@/components/core/user-profile/links-card';
 
 const EditLinkModal = ({ id, title, url, isOpen, setIsOpen }) => {
   const [newTitle, setNewTitle] = useState(title);
   const [newUrl, setNewUrl] = useState(url);
-  const [urlError, setUrlError] = useState(false);
+  const [urlError, setUrlError] = useState('');
 
   const { data: currentUser } = useCurrentUser();
   const queryClient = useQueryClient();
@@ -24,13 +22,6 @@ const EditLinkModal = ({ id, title, url, isOpen, setIsOpen }) => {
         newTitle,
         newUrl,
       });
-      
-      if (response.data.isAdultContent) {
-        toast.success('Link updated. Adult content detected - profile updated accordingly.');
-      } else {
-        toast.success('Link updated successfully');
-      }
-
       return response.data;
     },
     {
@@ -38,151 +29,105 @@ const EditLinkModal = ({ id, title, url, isOpen, setIsOpen }) => {
         queryClient.invalidateQueries({ queryKey: ['links', currentUser?.id] });
         signalIframe();
         setIsOpen(false);
+        toast.success('Saved');
       },
-      onError: () => {
-        toast.error('Failed to update link');
-      }
+      onError: () => toast.error('Failed'),
     }
   );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!newTitle.trim() || !newUrl.trim()) {
-      toast.error('Please fill in all fields');
+      toast.error('Fill in all fields');
       return;
     }
 
     try {
       new URL(newUrl);
     } catch {
-      setUrlError('Please enter a valid URL');
+      setUrlError('Invalid URL');
       return;
     }
 
     if (isBlockedDomain(newUrl)) {
-      setUrlError('This domain is blocked for security reasons');
+      setUrlError('Domain blocked');
       return;
     }
 
     editMutation.mutate({ newTitle, newUrl });
   };
 
-  const handleUrlChange = (event) => {
-    const urlValue = event.target.value;
-    setNewUrl(urlValue);
+  const handleUrlChange = (e) => {
+    const val = e.target.value;
+    setNewUrl(val);
     setUrlError('');
-
-    if (urlValue) {
+    if (val) {
       try {
-        new URL(urlValue);
-        if (isBlockedDomain(urlValue)) {
-          setUrlError('This domain is blocked for security reasons');
-          toast.error('This domain is blocked for security reasons', {
-            duration: 4000,
-            icon: '🚫'
-          });
-        } else if (!isValidUrl(urlValue)) {
-          setUrlError('Please enter a valid URL starting with http:// or https://');
-        }
-
-        // Show warning if adult content is detected
-        if (isValidUrl(urlValue) && isAdultContentUrl(urlValue)) {
-          toast('Adult content detected - this will enable age restriction on your profile', {
-            icon: '⚠️',
-            duration: 5000
-          });
+        new URL(val);
+        if (isBlockedDomain(val)) setUrlError('Domain blocked');
+        else if (!isValidUrl(val)) setUrlError('Invalid URL');
+        if (isValidUrl(val) && isAdultContentUrl(val)) {
+          toast('Adult content detected', { icon: '⚠️' });
         }
       } catch {
-        setUrlError('Please enter a valid URL');
+        setUrlError('Invalid URL');
       }
     }
   };
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
-      <AnimatePresence>
-        {isOpen && (
-          <Dialog.Portal forceMount>
-            <Dialog.Overlay asChild>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 backdrop-blur-sm bg-gray-800 bg-opacity-50 z-50"
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 bg-black/50 z-50" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-sm bg-white rounded-lg shadow-lg">
+          <div className="flex items-center justify-between p-4 border-b border-gray-100">
+            <Dialog.Title className="text-base font-semibold text-gray-900">
+              Edit Link
+            </Dialog.Title>
+            <Dialog.Close className="p-1 text-gray-400 hover:text-gray-600 rounded">
+              <X className="w-4 h-4" />
+            </Dialog.Close>
+          </div>
+
+          <form onSubmit={handleSubmit} className="p-4 space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                Title
+              </label>
+              <input
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                className="w-full h-9 px-3 text-sm border border-gray-200 rounded-md"
+                maxLength={50}
               />
-            </Dialog.Overlay>
+            </div>
 
-            <Dialog.Content asChild>
-              <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                  transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                  className="bg-white w-full max-w-[440px] rounded-2xl shadow-xl overflow-hidden"
-                >
-                  {/* Header */}
-                  <div className="flex items-center justify-between p-6 pb-4">
-                    <Dialog.Title className="text-xl font-semibold text-gray-900">
-                      Edit Link
-                    </Dialog.Title>
-                    <Dialog.Close 
-                      onClick={() => setIsOpen(false)}
-                      className="rounded-full p-2 hover:bg-gray-100 transition-colors"
-                    >
-                      <Image priority src={closeSVG} alt="close" />
-                    </Dialog.Close>
-                  </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                URL
+              </label>
+              <input
+                value={newUrl}
+                onChange={handleUrlChange}
+                className={`w-full h-9 px-3 text-sm border rounded-md ${
+                  urlError ? 'border-red-300' : 'border-gray-200'
+                }`}
+              />
+              {urlError && (
+                <p className="text-xs text-red-600 mt-1">{urlError}</p>
+              )}
+            </div>
 
-                  {/* Form */}
-                  <div className="p-6 pt-2">
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                      {/* Title Input */}
-                      <div>
-                        <input
-                          value={newTitle}
-                          onChange={(e) => setNewTitle(e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent transition-all"
-                          placeholder="Link Title (e.g., My Website, Twitter)"
-                          maxLength={50}
-                        />
-                      </div>
-
-                      {/* URL Input */}
-                      <div>
-                        <input
-                          value={newUrl}
-                          onChange={handleUrlChange}
-                          className={`w-full px-4 py-3 rounded-xl border ${
-                            urlError ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:ring-slate-500'
-                          } focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
-                          placeholder="URL (e.g., https://example.com)"
-                        />
-                        {urlError && (
-                          <p className="mt-1 text-sm text-red-500">
-                            {urlError}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Submit Button */}
-                      <button
-                        type="submit"
-                        disabled={urlError || editMutation.isLoading}
-                        className="w-full py-4 px-6 bg-slate-900 text-white rounded-xl font-medium text-[15px] 
-                                 transition-all hover:bg-slate-800 disabled:opacity-70 disabled:hover:bg-slate-900
-                                 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
-                      >
-                        {editMutation.isLoading ? 'Updating...' : 'Update Link'}
-                      </button>
-                    </form>
-                  </div>
-                </motion.div>
-              </div>
-            </Dialog.Content>
-          </Dialog.Portal>
-        )}
-      </AnimatePresence>
+            <button
+              type="submit"
+              disabled={!!urlError || editMutation.isLoading}
+              className="w-full h-9 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
+            >
+              {editMutation.isLoading ? 'Saving...' : 'Save'}
+            </button>
+          </form>
+        </Dialog.Content>
+      </Dialog.Portal>
     </Dialog.Root>
   );
 };

@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import { getCurrentBaseURL } from '@/utils/helpers';
 import { RefreshCw } from 'lucide-react';
@@ -10,18 +9,12 @@ const Preview = () => {
   const url = `${baseURL}/${currentUser?.handle}?isIframe=true`;
   const [iframeKey, setIframeKey] = useState(0);
 
-  const handleRefresh = () => {
-    setIframeKey(prev => prev + 1);
-  };
+  const handleRefresh = () => setIframeKey((prev) => prev + 1);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-      className="w-full h-full flex flex-col items-center justify-center gap-4 -mt-8"
-    >
-      <div className="w-full max-w-[400px] h-[700px] bg-white rounded-[40px] shadow-2xl border border-gray-200/50 overflow-hidden">
+    <div className="w-full h-full flex flex-col bg-gray-900">
+      {/* Full Frame Preview */}
+      <div className="flex-1 relative">
         {currentUser && (
           <iframe
             key={iframeKey}
@@ -35,14 +28,20 @@ const Preview = () => {
         )}
       </div>
 
-      <button
-        onClick={handleRefresh}
-        className="px-4 py-2 bg-slate-900 text-white rounded-full shadow-lg hover:bg-slate-800 transition-colors flex items-center gap-2"
-      >
-        <RefreshCw size={20} />
-        <span>Refresh Preview</span>
-      </button>
-    </motion.div>
+      {/* Bottom Bar */}
+      <div className="flex items-center justify-between px-4 py-2 bg-gray-950 border-t border-gray-800">
+        <span className="text-xs text-gray-500 truncate">
+          {currentUser?.handle}
+        </span>
+        <button
+          onClick={handleRefresh}
+          className="p-1.5 text-gray-500 hover:text-gray-300 hover:bg-gray-800 rounded"
+          title="Refresh"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
   );
 };
 

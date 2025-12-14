@@ -1,4 +1,12 @@
-import { Plus } from 'lucide-react';
+import {
+  Plus,
+  Link as LinkIcon,
+  ExternalLink,
+  ArrowRight,
+  Trash2,
+  Archive,
+  EyeOff,
+} from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import AddLinkModal from '../../shared/modals/add-new-link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -27,12 +35,22 @@ import axios from 'axios';
 import { signalIframe } from '@/utils/helpers';
 import toast from 'react-hot-toast';
 import LinkSkeleton from './link-skeleton';
-import { BsTrash, BsHeart, BsChat } from 'react-icons/bs';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
-import { AlertTriangle } from 'lucide-react';
-import * as AlertDialog from '@radix-ui/react-alert-dialog';
-import CustomAlert from '@/components/shared/alerts/custom-alert';
 import AdminShouts from './admin-shouts';
+
+const SectionHeader = ({ title, description, count, max }) => (
+  <div className="flex items-center justify-between mb-3">
+    <div>
+      <h3 className="text-sm font-medium text-gray-900">{title}</h3>
+      {description && <p className="text-xs text-gray-500">{description}</p>}
+    </div>
+    {count !== undefined && (
+      <span className="text-xs text-gray-500">
+        {count} / {max === Infinity ? '∞' : max}
+      </span>
+    )}
+  </div>
+);
 
 const LinksEditor = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -41,19 +59,15 @@ const LinksEditor = () => {
   const [newShout, setNewShout] = useState('');
   const [isProModalOpen, setIsProModalOpen] = useState(false);
 
-  // Fetch shouts
   const { data: shouts, isLoading: shoutsLoading } = useQuery(
     ['shouts', currentUser?.id],
     async () => {
       const response = await axios.get('/api/shouts');
       return response.data;
     },
-    {
-      enabled: !!currentUser?.id,
-    }
+    { enabled: !!currentUser?.id }
   );
 
-  // Create shout mutation
   const createShoutMutation = useMutation(
     async (content) => {
       const response = await axios.post('/api/shouts', { content });
@@ -63,10 +77,10 @@ const LinksEditor = () => {
       onSuccess: () => {
         queryClient.invalidateQueries(['shouts', currentUser?.id]);
         setNewShout('');
-        toast.success('Shout created successfully!');
+        toast.success('Posted');
       },
       onError: (error) => {
-        toast.error(error.response?.data?.error || 'Failed to create shout');
+        toast.error(error.response?.data?.error || 'Failed');
       },
     }
   );
@@ -80,7 +94,6 @@ const LinksEditor = () => {
   const mouseSensor = useSensor(MouseSensor);
   const touchSensor = useSensor(TouchSensor);
   const keyboardSensor = useSensor(KeyboardSensor);
-
   const sensors = useSensors(mouseSensor, touchSensor, keyboardSensor);
 
   const { data: userLinks, isLoading } = useLinks(userId);
@@ -88,15 +101,11 @@ const LinksEditor = () => {
 
   const updateLinksOrderMutation = useMutation(
     async (newLinks) => {
-      // Only send IDs and their new order positions
       const orderUpdates = newLinks.map((link, index) => ({
         id: link.id,
         order: index,
       }));
-
-      await axios.put(`/api/links`, {
-        links: orderUpdates,
-      });
+      await axios.put(`/api/links`, { links: orderUpdates });
     },
     {
       onSuccess: () => {
@@ -112,21 +121,23 @@ const LinksEditor = () => {
       const activeIndex = userLinks.findIndex((link) => link.id === active.id);
       const overIndex = userLinks.findIndex((link) => link.id === over.id);
       const newLinks = arrayMove(userLinks, activeIndex, overIndex);
-
-      // Optimistically update the UI
       queryClient.setQueryData(['links', currentUser?.id], () => newLinks);
-
-      // Send the update to the server
       await toast.promise(updateLinksOrderMutation.mutateAsync(newLinks), {
-        loading: 'Syncing changes',
-        success: 'Changes synced',
-        error: 'An error occurred',
+        loading: 'Saving...',
+        success: 'Saved',
+        error: 'Failed',
       });
     }
   };
 
-  const nonSocialLinks =
-    userLinks?.filter((link) => !link.isSocial && !link.archived) || [];
+  const socialLinks =
+    userLinks?.filter((link) => link.isSocial && !link.archived) || [];
+  const regularLinks =
+    userLinks
+      ?.filter((link) => !link.isSocial && !link.archived)
+      .sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0)) || [];
+  const archivedLinks = userLinks?.filter((link) => link.archived) || [];
+  const isPro = currentUser?.hasPurchasedPro;
 
   return (
     <>
@@ -136,422 +147,292 @@ const LinksEditor = () => {
         onDragEnd={handleDragEnd}
         modifiers={[restrictToVerticalAxis]}
       >
-        <div className="max-w-[640px] mx-auto my-10">
+        <div className="space-y-6">
           {/* Add Link Button */}
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="bg-slate-900 w-full font-medium flex justify-center gap-1 
-                      items-center h-12 px-8 rounded-3xl text-white hover:bg-slate-700"
+            className="w-full h-10 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 flex items-center justify-center gap-2"
           >
-            <Plus /> Add link
+            <Plus className="w-4 h-4" />
+            Add link
           </button>
 
           <AddLinkModal isOpen={isAddModalOpen} setIsOpen={setIsAddModalOpen} />
 
-          <div className="my-10 space-y-8">
-            {/* Social Links Section */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-semibold">Social Links</h3>
-                  <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
-                    Appears as icons at the top
-                  </div>
-                </div>
-                {!currentUser?.hasPurchasedPro ? (
-                  <div className="text-sm">
-                    <span
-                      className={`font-medium ${
-                        userLinks?.filter(
-                          (link) => link.isSocial && !link.archived
-                        ).length >= 5
-                          ? 'text-red-500'
-                          : 'text-gray-600'
-                      }`}
-                    >
-                      {
-                        userLinks?.filter(
-                          (link) => link.isSocial && !link.archived
-                        ).length
-                      }
-                    </span>
-                    <span className="text-gray-500"> / </span>
-                    <span
-                      className={`${
-                        userLinks?.filter(
-                          (link) => link.isSocial && !link.archived
-                        ).length >= 5
-                          ? 'text-red-500'
-                          : 'text-gray-500'
-                      }`}
-                    >
-                      5
-                    </span>
-                  </div>
-                ) : (
-                  <div className="text-sm">
-                    <span className="font-medium text-gray-600">
-                      {
-                        userLinks?.filter(
-                          (link) => link.isSocial && !link.archived
-                        ).length
-                      }
-                    </span>
-                    <span className="text-gray-500"> / </span>
-                    <span className="text-gray-500">∞</span>
-                  </div>
-                )}
-              </div>
-              <div className="space-y-3">
-                {!isLoading
-                  ? userLinks
-                      ?.filter((link) => link.isSocial)
-                      .map(({ id, ...userLink }) => (
-                        <React.Fragment key={id}>
-                          <motion.div
-                            key={id}
-                            initial={{ opacity: 0, y: -20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -20 }}
-                            transition={{ duration: 0.5 }}
-                          >
-                            <SortableContext
-                              items={userLinks && userLinks}
-                              strategy={verticalListSortingStrategy}
-                            >
-                              <Link id={id} {...userLink} />
-                            </SortableContext>
-                          </motion.div>
-                        </React.Fragment>
-                      ))
-                  : Array.from({ length: 3 }).map((_, index) => (
-                      <LinkSkeleton key={index} />
-                    ))}
-              </div>
-            </div>
-
-            {/* Instant Redirect Section */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-semibold">Instant Redirect</h3>
-                  <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
-                    Redirects visitors instantly
-                  </div>
-                </div>
-                <div className="text-sm">
-                  <span className="font-medium text-gray-600">
-                    {currentUser?.redirectUrl ? '1' : '0'}
-                  </span>
-                  <span className="text-gray-500"> / </span>
-                  <span className="text-gray-500">1</span>
-                </div>
-              </div>
-              <div className="space-y-3">
-                <AnimatePresence mode="wait">
-                  {currentUser?.redirectUrl ? (
+          {/* Social Links */}
+          <div className="border border-gray-200 rounded-lg bg-white p-4">
+            <SectionHeader
+              title="Social Links"
+              description="Displayed as icons"
+              count={socialLinks.length}
+              max={isPro ? Infinity : 5}
+            />
+            <div className="space-y-2">
+              {!isLoading
+                ? socialLinks.map(({ id, ...userLink }) => (
                     <motion.div
-                      key="redirect-active"
-                      initial={{ opacity: 0, y: -20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -20 }}
-                      transition={{ duration: 0.5 }}
+                      key={id}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.2 }}
                     >
-                      <div className="flex items-center gap-3 p-4 rounded-xl border-2 border-gray-200 bg-white">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-gray-900 truncate">
-                              Instant Redirect
-                            </span>
-                            <span className="text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
-                              Active
-                            </span>
-                          </div>
-                          <div className="text-sm text-gray-500 truncate">
-                            {currentUser.redirectUrl}
-                          </div>
-                        </div>
-                        <button
-                          onClick={async () => {
-                            try {
-                              await axios.patch('/api/edit', {
-                                redirectUrl: null,
-                              });
-                              queryClient.invalidateQueries(['currentUser']);
-                              queryClient.invalidateQueries(['users']);
-                              toast.success('Redirect URL removed');
-                              signalIframe();
-                            } catch (error) {
-                              console.error(
-                                'Failed to remove redirect URL:',
-                                error
-                              );
-                              toast.error('Failed to remove redirect URL');
-                            }
-                          }}
-                          className="p-2 text-gray-400 hover:text-gray-500"
-                        >
-                          <BsTrash />
-                        </button>
-                      </div>
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="redirect-empty"
-                      initial={{ opacity: 0, y: -20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -20 }}
-                      transition={{ duration: 0.5 }}
-                    >
-                      <div className="text-sm text-gray-500 text-center p-4 rounded-xl border-2 border-dashed border-gray-200">
-                        No instant redirect set. Add one using the "Add Link"
-                        button above.
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-
-            {/* Regular Links Section */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-semibold">Regular Links</h3>
-                </div>
-                {!currentUser?.hasPurchasedPro ? (
-                  <div className="text-sm">
-                    <span
-                      className={`font-medium ${
-                        userLinks?.filter(
-                          (link) => !link.isSocial && !link.archived
-                        ).length >= 5
-                          ? 'text-red-500'
-                          : 'text-gray-600'
-                      }`}
-                    >
-                      {
-                        userLinks?.filter(
-                          (link) => !link.isSocial && !link.archived
-                        ).length
-                      }
-                    </span>
-                    <span className="text-gray-500"> / </span>
-                    <span
-                      className={`${
-                        userLinks?.filter(
-                          (link) => !link.isSocial && !link.archived
-                        ).length >= 5
-                          ? 'text-red-500'
-                          : 'text-gray-500'
-                      }`}
-                    >
-                      5
-                    </span>
-                  </div>
-                ) : (
-                  <div className="text-sm">
-                    <span className="font-medium text-gray-600">
-                      {
-                        userLinks?.filter(
-                          (link) => !link.isSocial && !link.archived
-                        ).length
-                      }
-                    </span>
-                    <span className="text-gray-500"> / </span>
-                    <span className="text-gray-500">∞</span>
-                  </div>
-                )}
-              </div>
-              <div className="space-y-3">
-                {!isLoading
-                  ? userLinks
-                      ?.filter((link) => !link.isSocial)
-                      .map(({ id, ...userLink }) => (
-                        <React.Fragment key={id}>
-                          <motion.div
-                            key={id}
-                            initial={{ opacity: 0, y: -20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -20 }}
-                            transition={{ duration: 0.5 }}
-                          >
-                            <SortableContext
-                              items={userLinks && userLinks}
-                              strategy={verticalListSortingStrategy}
-                            >
-                              <Link key={id} id={id} {...userLink} />
-                            </SortableContext>
-                          </motion.div>
-                        </React.Fragment>
-                      ))
-                  : Array.from({ length: 2 }).map((_, i) => (
-                      <LinkSkeleton key={`regular-${i}`} />
-                    ))}
-              </div>
-              {!currentUser?.hasPurchasedPro &&
-                userLinks?.filter((link) => !link.isSocial && !link.archived)
-                  .length >= 5 && (
-                  <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200">
-                    <p className="text-sm text-gray-600">
-                      You've reached the maximum number of free regular links.
-                      <button
-                        onClick={() => setIsProModalOpen(true)}
-                        className="text-blue-600 hover:text-blue-800 font-medium ml-1"
+                      <SortableContext
+                        items={userLinks}
+                        strategy={verticalListSortingStrategy}
                       >
-                        Upgrade to PRO
-                      </button>{' '}
-                      for unlimited links!
+                        <Link id={id} {...userLink} />
+                      </SortableContext>
+                    </motion.div>
+                  ))
+                : Array.from({ length: 2 }).map((_, i) => (
+                    <LinkSkeleton key={i} />
+                  ))}
+              {!isLoading && socialLinks.length === 0 && (
+                <p className="text-xs text-gray-500 text-center py-4">
+                  No social links
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Instant Redirect */}
+          <div className="border border-gray-200 rounded-lg bg-white p-4">
+            <SectionHeader
+              title="Instant Redirect"
+              description="Bypasses your profile"
+              count={currentUser?.redirectUrl ? 1 : 0}
+              max={1}
+            />
+            <AnimatePresence mode="wait">
+              {currentUser?.redirectUrl ? (
+                <motion.div
+                  key="redirect-active"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-md"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ArrowRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                    <span className="text-sm text-gray-600 truncate">
+                      {currentUser.redirectUrl}
+                    </span>
+                    <span className="text-xs bg-green-100 text-green-700 px-1.5 py-0.5 rounded flex-shrink-0">
+                      Active
+                    </span>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      try {
+                        await axios.patch('/api/edit', { redirectUrl: null });
+                        queryClient.invalidateQueries(['currentUser']);
+                        queryClient.invalidateQueries(['users']);
+                        toast.success('Removed');
+                        signalIframe();
+                      } catch {
+                        toast.error('Failed');
+                      }
+                    }}
+                    className="p-1.5 text-gray-400 hover:text-gray-600"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="redirect-empty"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="p-4 border border-dashed border-gray-200 rounded-md text-center"
+                >
+                  <p className="text-xs text-gray-500">No redirect set</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Regular Links */}
+          <div className="border border-gray-200 rounded-lg bg-white p-4">
+            <SectionHeader
+              title="Links"
+              count={regularLinks.length}
+              max={isPro ? Infinity : 5}
+            />
+            <div className="space-y-2">
+              {!isLoading
+                ? regularLinks.map(({ id, ...userLink }) => (
+                    <motion.div
+                      key={id}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <SortableContext
+                        items={userLinks}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        <Link id={id} {...userLink} />
+                      </SortableContext>
+                    </motion.div>
+                  ))
+                : Array.from({ length: 2 }).map((_, i) => (
+                    <LinkSkeleton key={`regular-${i}`} />
+                  ))}
+              {!isLoading && regularLinks.length === 0 && (
+                <p className="text-xs text-gray-500 text-center py-4">
+                  No links yet
+                </p>
+              )}
+            </div>
+            {!isPro && regularLinks.length >= 5 && (
+              <div className="mt-3 p-4 bg-gradient-to-r from-gray-900 to-gray-800 rounded-lg text-white">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm font-medium mb-1">
+                      🎉 You've added 5 links!
+                    </p>
+                    <p className="text-xs text-gray-300">
+                      Upgrade to PRO for unlimited links, premium themes, and
+                      more.
                     </p>
                   </div>
-                )}
-            </div>
-
-            {!isLoading && userLinks?.length === 0 && (
-              <div className="mt-4 w-[245px] h-auto flex flex-col mx-auto">
-                <Image
-                  className="object-cover"
-                  width="220"
-                  height="220"
-                  alt="not-found"
-                  src="/assets/not-found.png"
-                />
-                <h3 className="font-bold text-lg mt-3 text-[#222]">
-                  You don&apos;t have any links yet
-                </h3>
-                <p className="text-sm text-[#555] text-center px-3">
-                  Please click on the button above to add your first link 🚀
-                </p>
+                  <button
+                    onClick={() => setIsProModalOpen(true)}
+                    className="flex-shrink-0 h-8 px-3 bg-white text-gray-900 text-xs font-semibold rounded-md hover:bg-gray-100 flex items-center gap-1"
+                  >
+                    Upgrade
+                    <svg
+                      className="w-3 h-3"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M14 5l7 7m0 0l-7 7m7-7H3"
+                      />
+                    </svg>
+                  </button>
+                </div>
               </div>
             )}
           </div>
 
-          {/* Shout Section */}
-          <div className="mb-8">
-            <div className="flex items-center gap-2 mb-4">
-              <h3 className="text-xl font-semibold">Your Shouts</h3>
-              <div className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
-                Share updates with your followers
+          {/* Archived Links */}
+          {!isLoading && archivedLinks.length > 0 && (
+            <div className="border border-gray-200 rounded-lg bg-gray-50 p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Archive className="w-4 h-4 text-gray-400" />
+                  <h3 className="text-sm font-medium text-gray-600">
+                    Archived
+                  </h3>
+                  <span className="text-xs text-gray-400">
+                    {archivedLinks.length}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 text-xs text-gray-400">
+                  <EyeOff className="w-3 h-3" />
+                  <span>Hidden from profile</span>
+                </div>
               </div>
-            </div>
-            <div className="rounded-xl border bg-white p-4">
-              <div className="flex flex-col gap-4">
-                <form onSubmit={handleAddShout}>
-                  <div className="flex gap-2">
-                    <div className="flex-grow relative">
-                      <textarea
-                        value={newShout}
-                        onChange={(e) => {
-                          // Only update if within character limit
-                          if (e.target.value.length <= 500) {
-                            setNewShout(e.target.value);
-                          }
-                          // Auto-adjust height
-                          e.target.style.height = 'auto';
-                          e.target.style.height =
-                            Math.min(e.target.scrollHeight, 300) + 'px';
-                        }}
-                        placeholder="What's on your mind?"
-                        className="w-full px-4 py-3 rounded-xl border bg-gray-50 text-gray-900 placeholder:text-gray-500 focus:border-slate-900 transition-all resize-none overflow-hidden min-h-[52px]"
-                        style={{
-                          transition: 'height 0.2s ease-in-out',
-                        }}
-                      />
-                      {newShout.length > 0 && (
-                        <div className="absolute right-3 bottom-3 flex items-center">
-                          <div className="relative w-[18px] h-[18px]">
-                            <svg className="w-full h-full -rotate-90">
-                              <circle
-                                cx="9"
-                                cy="9"
-                                r="7"
-                                stroke={
-                                  newShout.length >= 450
-                                    ? newShout.length >= 500
-                                      ? '#EF4444'
-                                      : '#F59E0B'
-                                    : '#D1D5DB'
-                                }
-                                strokeWidth="2"
-                                fill="none"
-                                className="opacity-20"
-                              />
-                              <circle
-                                cx="9"
-                                cy="9"
-                                r="7"
-                                stroke={
-                                  newShout.length >= 450
-                                    ? newShout.length >= 500
-                                      ? '#EF4444'
-                                      : '#F59E0B'
-                                    : '#6B7280'
-                                }
-                                strokeWidth="2"
-                                fill="none"
-                                strokeDasharray={44}
-                                strokeDashoffset={
-                                  44 * (1 - newShout.length / 500)
-                                }
-                                className="transition-all duration-100"
-                              />
-                            </svg>
-                            {newShout.length >= 450 && (
-                              <span
-                                className={`absolute inset-0 flex items-center justify-center text-[10px] font-medium
-                                  ${
-                                    newShout.length >= 500
-                                      ? 'text-red-500'
-                                      : 'text-amber-500'
-                                  }`}
-                              >
-                                {500 - newShout.length}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={
-                        createShoutMutation.isLoading || !newShout.trim()
-                      }
-                      className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed h-[52px] self-start"
+              <div className="space-y-2">
+                {archivedLinks.map(({ id, ...userLink }) => (
+                  <motion.div
+                    key={id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2 }}
+                    className="opacity-60"
+                  >
+                    <SortableContext
+                      items={userLinks}
+                      strategy={verticalListSortingStrategy}
                     >
-                      {createShoutMutation.isLoading ? 'Posting...' : 'Post'}
-                    </button>
-                  </div>
-                  <p className="text-sm text-gray-500 mt-2">
-                    💡 Tip: Add images by pasting an Imgur link (e.g.,
-                    https://imgur.com/xxxxx) - the link will be automatically
-                    converted to an image!
-                  </p>
-                </form>
-
-                {/* Shouts List */}
-                {shoutsLoading ? (
-                  <div className="text-center text-gray-500 py-4">
-                    Loading shouts...
-                  </div>
-                ) : shouts?.length > 0 ? (
-                  <AdminShouts
-                    shouts={shouts}
-                    user={currentUser}
-                    theme={{
-                      palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
-                    }}
-                  />
-                ) : (
-                  <div className="text-center text-gray-500 py-4">
-                    No shouts yet. Share your first update!
-                  </div>
-                )}
+                      <Link id={id} {...userLink} />
+                    </SortableContext>
+                  </motion.div>
+                ))}
               </div>
             </div>
+          )}
+
+          {!isLoading && userLinks?.length === 0 && (
+            <div className="text-center py-8">
+              <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-3">
+                <LinkIcon className="w-5 h-5 text-gray-400" />
+              </div>
+              <p className="text-sm text-gray-600 mb-1">No links yet</p>
+              <p className="text-xs text-gray-500">Add your first link above</p>
+            </div>
+          )}
+
+          {/* Shouts */}
+          <div className="border border-gray-200 rounded-lg bg-white p-4">
+            <SectionHeader title="Shouts" description="Share updates" />
+            <form onSubmit={handleAddShout} className="mb-4">
+              <div className="flex gap-2">
+                <div className="flex-1 relative">
+                  <textarea
+                    value={newShout}
+                    onChange={(e) => {
+                      if (e.target.value.length <= 500)
+                        setNewShout(e.target.value);
+                      e.target.style.height = 'auto';
+                      e.target.style.height =
+                        Math.min(e.target.scrollHeight, 200) + 'px';
+                    }}
+                    placeholder="What's on your mind?"
+                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md resize-none min-h-[40px]"
+                  />
+                  {newShout.length > 0 && (
+                    <span
+                      className={`absolute right-2 bottom-2 text-xs ${
+                        newShout.length >= 480
+                          ? 'text-red-500'
+                          : 'text-gray-400'
+                      }`}
+                    >
+                      {500 - newShout.length}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  disabled={createShoutMutation.isLoading || !newShout.trim()}
+                  className="h-10 px-4 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50 self-start"
+                >
+                  Post
+                </button>
+              </div>
+              <p className="text-xs text-gray-500 mt-2">
+                Tip: Paste Imgur links for images
+              </p>
+            </form>
+
+            {shoutsLoading ? (
+              <p className="text-xs text-gray-500 text-center py-4">
+                Loading...
+              </p>
+            ) : shouts?.length > 0 ? (
+              <AdminShouts
+                shouts={shouts}
+                user={currentUser}
+                theme={{
+                  palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
+                }}
+              />
+            ) : (
+              <p className="text-xs text-gray-500 text-center py-4">
+                No shouts yet
+              </p>
+            )}
           </div>
 
-          <div className="h-[40px] mb-12" />
+          <div className="h-20" />
         </div>
       </DndContext>
 

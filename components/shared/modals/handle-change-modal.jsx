@@ -1,16 +1,15 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
-import { AlertTriangle } from 'lucide-react';
+import { X, AlertTriangle } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { Input, Label } from '@/components/ui/components';
 
-const HandleChangeModal = ({ 
-  isOpen, 
-  onClose, 
+const HandleChangeModal = ({
+  isOpen,
+  onClose,
   currentHandle,
   onConfirm,
   isLoading,
-  handleError
+  handleError,
 }) => {
   const [newHandle, setNewHandle] = useState('');
   const [showConfirm, setShowConfirm] = useState(false);
@@ -27,7 +26,7 @@ const HandleChangeModal = ({
     setShowConfirm(true);
   };
 
-  const handleConfirm = () => {
+  const handleConfirmChange = () => {
     onConfirm(newHandle);
     setShowConfirm(false);
   };
@@ -36,64 +35,71 @@ const HandleChangeModal = ({
     <>
       <Dialog.Root open={isOpen} onOpenChange={onClose}>
         <Dialog.Portal>
-          <Dialog.Overlay className="bg-black/60 fixed inset-0 z-50 backdrop-blur-sm" />
-          <Dialog.Content className="fixed top-[50%] left-[50%] max-h-[85vh] w-[90vw] max-w-[450px] 
-            translate-x-[-50%] translate-y-[-50%] rounded-xl bg-white p-6 shadow-xl focus:outline-none z-50">
-            <Dialog.Title className="text-xl font-semibold mb-4">
-              Change Handle
-            </Dialog.Title>
+          <Dialog.Overlay className="fixed inset-0 bg-black/50 z-50" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-sm bg-white rounded-lg shadow-lg">
+            <div className="flex items-center justify-between p-4 border-b border-gray-100">
+              <Dialog.Title className="text-base font-semibold text-gray-900">
+                Change Handle
+              </Dialog.Title>
+              <Dialog.Close
+                onClick={onClose}
+                className="p-1 text-gray-400 hover:text-gray-600 rounded"
+              >
+                <X className="w-4 h-4" />
+              </Dialog.Close>
+            </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="bg-amber-50 border-2 border-amber-200 rounded-lg p-4">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-amber-800">Warning: Handle Release</h4>
-                    <div className="text-sm text-amber-700 space-y-1">
-                      <p>
-                        <span className="font-medium">@{currentHandle}</span> will become available 
-                        for others to claim immediately after changing.
-                      </p>
-                      <p className="text-xs">
-                        This action cannot be undone.
-                      </p>
-                    </div>
+            <form onSubmit={handleSubmit} className="p-4">
+              <div className="p-3 bg-amber-50 border border-amber-100 rounded-md mb-4">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm text-amber-800">
+                      <span className="font-medium">@{currentHandle}</span> will
+                      become available to others.
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="newHandle" className="text-sm font-medium text-gray-700">New Handle</Label>
+              <div className="mb-4">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  New handle
+                </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">@</span>
-                  <Input
-                    id="newHandle"
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">
+                    @
+                  </span>
+                  <input
                     value={newHandle}
                     onChange={(e) => setNewHandle(e.target.value.trim())}
                     placeholder="new-handle"
-                    className={`pl-7 ${handleError ? 'border-red-500' : ''}`}
+                    className={`w-full h-9 pl-7 pr-3 text-sm border rounded-md ${
+                      handleError ? 'border-red-300' : 'border-gray-200'
+                    }`}
                   />
                 </div>
                 {handleError && (
-                  <div className="text-sm text-red-500">{handleError}</div>
+                  <p className="text-xs text-red-600 mt-1">{handleError}</p>
                 )}
               </div>
 
-              <div className="pt-2 flex justify-end gap-3 border-t">
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100"
+                  className="flex-1 h-9 text-sm font-medium text-gray-700 border border-gray-200 rounded-md hover:bg-gray-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={isLoading || newHandle === currentHandle || !newHandle}
-                  className="px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800
-                           disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={
+                    isLoading || newHandle === currentHandle || !newHandle
+                  }
+                  className="flex-1 h-9 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
                 >
-                  {isLoading ? 'Changing...' : 'Change Handle'}
+                  {isLoading ? 'Changing...' : 'Change'}
                 </button>
               </div>
             </form>
@@ -103,27 +109,25 @@ const HandleChangeModal = ({
 
       <AlertDialog.Root open={showConfirm} onOpenChange={setShowConfirm}>
         <AlertDialog.Portal>
-          <AlertDialog.Overlay className="bg-black/60 fixed inset-0 z-[60] backdrop-blur-sm" />
-          <AlertDialog.Content className="fixed top-[50%] left-[50%] max-h-[85vh] w-[90vw] max-w-[400px] 
-            translate-x-[-50%] translate-y-[-50%] rounded-xl bg-white p-6 shadow-xl focus:outline-none z-[60]">
-            <AlertDialog.Title className="text-lg font-semibold text-red-600 mb-3">
-              Final Confirmation
+          <AlertDialog.Overlay className="fixed inset-0 bg-black/50 z-[60]" />
+          <AlertDialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[60] w-full max-w-sm bg-white rounded-lg shadow-lg p-4">
+            <AlertDialog.Title className="text-base font-semibold text-gray-900 mb-2">
+              Confirm Change
             </AlertDialog.Title>
             <AlertDialog.Description className="text-sm text-gray-600 mb-4">
-              Are you absolutely sure you want to change your handle from{' '}
-              <span className="font-medium text-gray-900">@{currentHandle}</span> to{' '}
-              <span className="font-medium text-gray-900">@{newHandle}</span>?
+              Change from <span className="font-medium">@{currentHandle}</span>{' '}
+              to <span className="font-medium">@{newHandle}</span>?
             </AlertDialog.Description>
 
-            <div className="flex justify-end gap-3">
-              <AlertDialog.Cancel className="px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100">
+            <div className="flex gap-2">
+              <AlertDialog.Cancel className="flex-1 h-9 text-sm font-medium text-gray-700 border border-gray-200 rounded-md hover:bg-gray-50">
                 Cancel
               </AlertDialog.Cancel>
               <AlertDialog.Action
-                onClick={handleConfirm}
-                className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
+                onClick={handleConfirmChange}
+                className="flex-1 h-9 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700"
               >
-                Yes, Change Handle
+                Confirm
               </AlertDialog.Action>
             </div>
           </AlertDialog.Content>
@@ -133,4 +137,4 @@ const HandleChangeModal = ({
   );
 };
 
-export default HandleChangeModal; 
+export default HandleChangeModal;

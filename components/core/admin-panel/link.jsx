@@ -1,14 +1,17 @@
-import { GripVertical, BarChart, Copy } from 'lucide-react';
+import {
+  GripVertical,
+  BarChart2,
+  Copy,
+  Archive,
+  ExternalLink,
+  Pin,
+} from 'lucide-react';
 import PopoverDesktop from '../../shared/popovers/popover-desktop';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getApexDomain, timeAgo } from '@/utils/helpers';
-import { GOOGLE_FAVICON_URL } from '@/utils/constants';
 import Image from 'next/image';
-import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { ArchiveSVG } from '@/components/utils/archive-svg';
-import TooltipWrapper from '@/components/utils/tooltip';
 
 const LinkCard = (props) => {
   const { attributes, listeners, setNodeRef, transform, transition } =
@@ -23,108 +26,102 @@ const LinkCard = (props) => {
 
   const apexDomain = getApexDomain(props.url);
 
-  const handleCopyLink = () => {
+  const handleCopyLink = (e) => {
+    e.preventDefault();
     navigator.clipboard.writeText(props.url);
-    toast.success('Copied URL to clipboard!');
+    toast.success('Copied');
   };
 
   return (
-    <>
-      <div
-        ref={setNodeRef}
-        style={style}
-        className=" flex bg-white items-center p-2 rounded-lg drop-shadow-md my-5"
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`flex items-center gap-3 p-3 rounded-md border ${
+        props.archived
+          ? 'bg-gray-50 border-gray-100'
+          : 'bg-white border-gray-200'
+      }`}
+    >
+      {/* Drag Handle */}
+      <button
+        className="p-1 text-gray-400 hover:text-gray-600 cursor-grab active:cursor-grabbing"
+        {...attributes}
+        {...listeners}
       >
-        <div
-          className=" text-gray-400 text-sm hover:bg-blue-100 rounded-sm p-[3px]"
-          {...attributes}
-          {...listeners}
-        >
-          <GripVertical color="grey" size={17} />
+        <GripVertical className="w-4 h-4" />
+      </button>
+
+      {/* Favicon */}
+      {!props.archived ? (
+        <Image
+          src={`https://www.google.com/s2/favicons?domain=${apexDomain}&sz=128`}
+          alt={apexDomain}
+          className="w-8 h-8 rounded"
+          unoptimized
+          width={32}
+          height={32}
+        />
+      ) : (
+        <div className="w-8 h-8 bg-gray-100 rounded flex items-center justify-center">
+          <Archive className="w-4 h-4 text-gray-400" />
         </div>
-        {!props.archived ? (
-          <Image
-            src={`https://www.google.com/s2/favicons?domain=${apexDomain}&sz=128`}
-            alt={apexDomain}
-            className="h-8 w-8 blur-0 rounded-full sm:h-10 sm:w-10"
-            unoptimized
-            width={20}
-            height={20}
-            priority
-          />
-        ) : (
-          <TooltipWrapper
-            title="This link has been archived by you"
-            component={<ArchiveSVG />}
-          />
-        )}
-        <div className="flex-1 p-2 h-full relative">
-          <div className="flex">
-            <div className="w-full pr-3">
-              <div className="grid mb-1 w-full grid-cols-[minmax(0,_90%)] items-baseline">
-                <div className=" w-full row-start-1 col-start-1 items-center">
-                  <div
-                    target="_blank"
-                    className="flex items-center max-w-full rounded-[2px] outline-offset-2 outline-2 gap-2 lg:gap-4"
-                  >
-                    <p className="truncate w-fit max-w-[80px] text-gray-500 text-sm whitespace-nowrap overflow-hidden font-semibold lg:w-fit lg:max-w-[150px]">
-                      {props.title}
-                    </p>
+      )}
 
-                    <div className="flex justify-between items-start">
-                      <div className="flex flex-wrap gap-2">
-                        <Link
-                          onClick={handleCopyLink}
-                          href="#"
-                          className="group rounded-full bg-gray-100 p-1.5 transition-all duration-75 hover:scale-105 hover:bg-blue-100 active:scale-95"
-                        >
-                          <Copy color="grey" size={15} />
-                        </Link>
+      {/* Content */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          {props.isFeatured && (
+            <span className="flex items-center gap-1 text-[10px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">
+              <Pin className="w-2.5 h-2.5" />
+              Pinned
+            </span>
+          )}
+          <span
+            className={`text-sm font-medium truncate ${
+              props.archived ? 'text-gray-500' : 'text-gray-900'
+            }`}
+          >
+            {props.title}
+          </span>
+          {props.archived && (
+            <span className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">
+              Archived
+            </span>
+          )}
+        </div>
+        <a
+          href={props.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs text-gray-500 truncate block hover:text-gray-700"
+        >
+          {props.url}
+        </a>
+      </div>
 
-                        <Link
-                          href="/admin/analytics"
-                          className="flex items-center space-x-1 rounded-md bg-gray-100 px-2 py-0.5 transition-all duration-75 hover:scale-105 hover:bg-blue-100 active:scale-100"
-                        >
-                          <BarChart color="grey" size={15} />
-                          <p className="whitespace-nowrap text-sm text-gray-500">
-                            {props.clicks}
-                            <span className="ml-1 hidden sm:inline-block">
-                              clicks
-                            </span>
-                          </p>
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+      {/* Stats & Actions */}
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-gray-400 hidden sm:block">
+          {timeAgo(props.createdAt, true)}
+        </span>
 
-                <div className="">
-                  <div className="row-start-1 col-start-1 inline-flex">
-                    <a
-                      target="_blank"
-                      href={props.url}
-                      className="flex items-center max-w-full rounded-[2px] outline-offset-2 outline-2"
-                    >
-                      <p className="text-gray-500 w-[200px] text-sm lg:w-[320px] whitespace-nowrap overflow-hidden font-semibold text-ellipsis">
-                        {props.url}
-                      </p>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="flex justify-center items-center">
-              <div className="flex items-center">
-                <small className="mr-8 hidden whitespace-nowrap text-sm text-gray-500 sm:block">
-                  Added {timeAgo(props.createdAt, true)}
-                </small>
-                <PopoverDesktop {...props} />
-              </div>
-            </div>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={handleCopyLink}
+            className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
+          >
+            <Copy className="w-3.5 h-3.5" />
+          </button>
+
+          <div className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded text-xs text-gray-500">
+            <BarChart2 className="w-3 h-3" />
+            <span>{props.clicks}</span>
           </div>
         </div>
+
+        <PopoverDesktop {...props} />
       </div>
-    </>
+    </div>
   );
 };
 

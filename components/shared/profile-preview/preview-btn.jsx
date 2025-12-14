@@ -2,27 +2,20 @@ import { useState } from 'react';
 import Drawer from 'react-modern-drawer';
 import 'react-modern-drawer/dist/index.css';
 import PreviewMobile from './preview-mobile';
+import { Eye } from 'lucide-react';
 
 const PreviewBtn = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const toggleDrawer = () => {
-    setIsOpen((prevState) => !prevState);
-  };
-
-  // Get current screen height
-  const drawerHeight =
-    typeof window !== 'undefined'
-      ? Math.max(document.documentElement.clientHeight, window.innerHeight || 0)
-      : null;
+  const toggleDrawer = () => setIsOpen((prev) => !prev);
 
   return (
     <>
-      <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 lg:hidden">
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 lg:hidden z-30">
         <button
           onClick={toggleDrawer}
-          className="block py-2 px-6 rounded-full bg-slate-700 first-letter
-					text-white text-center font-bold text-lg shadow-lg hover:bg-slate-600"
+          className="flex items-center gap-2 h-10 px-5 bg-gray-900 text-white text-sm font-medium rounded-full shadow-lg hover:bg-gray-800"
         >
+          <Eye className="w-4 h-4" />
           Preview
         </button>
       </div>

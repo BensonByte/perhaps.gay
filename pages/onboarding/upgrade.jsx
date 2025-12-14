@@ -1,44 +1,39 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
+  Check,
+  ArrowRight,
+  Loader2,
   Crown,
   Sparkles,
-  Zap,
   Shield,
-  ArrowRight,
-  ChevronRight,
-  Tag,
+  Palette,
+  BadgeCheck,
+  Zap,
+  X,
 } from 'lucide-react';
 import usePricing from '@/hooks/usePricing';
 import { getStripe } from '@/utils/stripe';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import useCurrentUser from '@/hooks/useCurrentUser';
-import Balancer from 'react-wrap-balancer';
-import { TinyLoader } from '@/components/utils/tiny-loader';
 import Head from 'next/head';
-import OnboardingAlert from '@/components/shared/alerts/onboarding-alert';
-import TooltipWrapper from '@/components/utils/tooltip';
+import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import Link from 'next/link';
 
-const UpgradePage = () => {
+export default function UpgradePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [domain, setDomain] = useState('');
-  const [showConfirmSkip, setShowConfirmSkip] = useState(false);
+  const [showSkip, setShowSkip] = useState(false);
   const router = useRouter();
-  const { data: currentUser, isLoading: isUserLoading } = useCurrentUser();
+  const { data: currentUser, isLoading: userLoading } = useCurrentUser();
   const pricing = usePricing();
 
   useEffect(() => {
-    // Get the current domain
     setDomain(window.location.host);
-
-    // Only redirect if we have confirmed the user is pro
-    if (!isUserLoading && currentUser?.hasPurchasedPro) {
-      router.push('/admin');
-    }
-  }, [currentUser, isUserLoading, router]);
+    if (!userLoading && currentUser?.hasPurchasedPro) router.push('/admin');
+  }, [currentUser, userLoading, router]);
 
   const handleUpgrade = async () => {
     try {
@@ -47,249 +42,247 @@ const UpgradePage = () => {
         data: { sessionId },
       } = await axios.post('/api/create-checkout-session');
       const stripe = await getStripe();
-      const { error } = await stripe.redirectToCheckout({ sessionId });
-      if (error) throw new Error(error.message);
-    } catch (error) {
-      console.error('Error:', error);
-      toast.error('Something went wrong with the payment');
+      await stripe.redirectToCheckout({ sessionId });
+    } catch {
+      toast.error('Something went wrong');
       setIsLoading(false);
     }
   };
 
+  if (userLoading) return null;
+
   const features = [
     {
-      icon: <Crown className="w-5 h-5" />,
-      title: 'Exclusive PRO Badge',
-      description:
-        'Stand out with a unique badge that shows your premium status',
+      icon: BadgeCheck,
+      label: 'Exclusive PRO badge',
+      description: 'Stand out from the crowd',
     },
     {
-      icon: <Sparkles className="w-5 h-5" />,
-      title: 'Premium Themes',
-      description: 'Access exclusive themes and customization options',
+      icon: Palette,
+      label: 'Premium themes',
+      description: '20+ exclusive designs',
     },
     {
-      icon: <Zap className="w-5 h-5" />,
-      title: 'Priority Support',
-      description: 'Get faster responses and dedicated assistance',
+      icon: Zap,
+      label: 'Remove branding',
+      description: 'No promotional banners',
     },
     {
-      icon: <Shield className="w-5 h-5" />,
-      title: 'Ad-Free Experience',
-      description: 'Enjoy a clean, professional profile without ads',
+      icon: Shield,
+      label: 'Priority support',
+      description: 'Get help when you need it',
     },
   ];
 
-  // If still loading user data, show nothing to prevent flash
-  if (isUserLoading) return null;
+  const comparisons = [
+    { feature: 'Links', free: '5', pro: 'Unlimited' },
+    { feature: 'Themes', free: '5', pro: '25+' },
+    { feature: 'Analytics', free: 'Basic', pro: 'Advanced' },
+    { feature: 'Support', free: 'Standard', pro: 'Priority' },
+    { feature: 'Branding', free: 'With banner', pro: 'No banner' },
+    { feature: 'PRO Badge', free: '—', pro: '✓' },
+  ];
 
   return (
-    <AnimatePresence mode="wait">
+    <>
       <Head>
-        <title>{domain} | Upgrade to Pro</title>
+        <title>Upgrade to PRO – {domain}</title>
       </Head>
 
-      <motion.div
-        key="upgrade"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.3 }}
-      >
-        <div
-          className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center 
-                [mask-image:linear-gradient(180deg,rgba(255,255,255,0))] bg-repeat"
-        />
-        <div className="absolute w-full min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-          <div className="sm:mx-auto sm:w-full sm:max-w-md">
-            <motion.div
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{
-                duration: 0.3,
-                type: 'spring',
-                stiffness: 260,
-                damping: 20,
-              }}
-              className="mx-auto h-[35px] w-[35px] bg-slate-900 rounded-xl shadow-lg"
-            />
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: 0.2 }}
-              className="mt-6 text-center"
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <header className="bg-white border-b border-gray-100">
+          <div className="max-w-screen-xl mx-auto px-4 h-14 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="h-6 w-6 rounded bg-black" />
+              <span className="text-sm font-medium text-gray-900">
+                {domain}
+              </span>
+            </div>
+            <button
+              onClick={() => setShowSkip(true)}
+              className="text-sm text-gray-500 hover:text-gray-900"
             >
-              <h2 className="text-2xl font-bold tracking-tight text-gray-900">
-                <Balancer>Unlock Premium Features ✨</Balancer>
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-gray-600">
-                <Balancer>
-                  Take your profile to the next level with PRO
-                </Balancer>
-              </p>
-            </motion.div>
+              Skip
+            </button>
           </div>
+        </header>
 
-          <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: 0.3 }}
-              className="bg-white py-8 px-6 shadow-xl rounded-2xl sm:px-8"
-            >
-              <div className="space-y-3">
-                {features.map((feature, index) => (
-                  <motion.div
-                    key={feature.title}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3, delay: 0.4 + index * 0.1 }}
-                    className="flex items-center gap-3 p-4 rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200"
-                    whileHover={{
-                      scale: 1.02,
-                      transition: { duration: 0.2 },
-                    }}
-                  >
-                    <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
-                      {feature.icon}
+        <main className="flex-1 flex items-center justify-center p-4 py-12">
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className="w-full max-w-2xl"
+          >
+            {/* Header */}
+            <div className="text-center mb-8">
+              <motion.div
+                initial={{ scale: 0.8 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.1, type: 'spring' }}
+                className="w-16 h-16 bg-gradient-to-br from-amber-400 to-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-amber-200"
+              >
+                <Crown className="w-8 h-8 text-white" />
+              </motion.div>
+              <h1 className="text-2xl font-semibold text-gray-900 mb-2">
+                Upgrade to PRO
+              </h1>
+              <p className="text-sm text-gray-500">
+                Unlock all premium features with a one-time payment
+              </p>
+            </div>
+
+            {/* Special offer badge */}
+            {pricing.isSpecialOffer && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                className="flex items-center justify-center gap-2 mb-6"
+              >
+                <div className="inline-flex items-center gap-1.5 bg-green-100 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full">
+                  <Sparkles className="w-3 h-3" />
+                  New user offer: Save {pricing.savingsPercent}%!
+                </div>
+              </motion.div>
+            )}
+
+            <div className="grid md:grid-cols-2 gap-4">
+              {/* Free Plan */}
+              <div className="bg-white border border-gray-200 rounded-xl p-5">
+                <div className="mb-4">
+                  <p className="text-sm font-medium text-gray-500 mb-1">Free</p>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-3xl font-bold text-gray-900">$0</span>
+                    <span className="text-sm text-gray-500">forever</span>
+                  </div>
+                </div>
+                <div className="space-y-3 mb-5">
+                  {comparisons.map((item) => (
+                    <div
+                      key={item.feature}
+                      className="flex items-center justify-between text-sm"
+                    >
+                      <span className="text-gray-600">{item.feature}</span>
+                      <span className="text-gray-400">{item.free}</span>
                     </div>
-                    <div>
-                      <h3 className="font-medium text-gray-900">
-                        {feature.title}
-                      </h3>
-                      <p className="text-sm text-gray-500">
-                        {feature.description}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
+                  ))}
+                </div>
+                <button
+                  onClick={() => setShowSkip(true)}
+                  className="w-full h-10 text-gray-600 text-sm font-medium border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Continue with Free
+                </button>
               </div>
 
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: 0.7 }}
-                className="mt-8 flex flex-col items-center space-y-4"
-              >
-                <div className="w-full space-y-2">
-                  {pricing.isSpecialOffer && (
-                    <div className="flex justify-center mb-2">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-green-100 text-green-800 text-sm font-medium">
-                        <Tag className="w-4 h-4 mr-1" />
-                        Enjoy a {pricing.savingsPercent}% discount with this
-                        special offer
-                      </span>
-                    </div>
-                  )}
-                  <motion.button
-                    onClick={handleUpgrade}
-                    disabled={isLoading}
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 transition-all duration-200 disabled:opacity-70"
-                  >
-                    {isLoading ? (
-                      <div className="flex justify-center w-[100px]">
-                        <TinyLoader color="white" size={20} stroke={2} />
-                      </div>
-                    ) : (
-                      <span>Upgrade Now - {pricing.display}</span>
-                    )}
-                  </motion.button>
+              {/* PRO Plan */}
+              <div className="bg-gray-900 rounded-xl p-5 relative overflow-hidden">
+                <div className="absolute top-3 right-3 bg-amber-400 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  POPULAR
                 </div>
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.3, delay: 0.8 }}
-                  className="text-center text-xs text-gray-500"
-                >
-                  {pricing.isSpecialOffer ? (
-                    <>
-                      <span className="text-green-600 font-medium">
-                        Limited time offer
-                      </span>{' '}
-                      - Save ${(pricing.savings / 100).toFixed(2)} off regular
-                      price (${(700 / 100).toFixed(2)})!
-                      <br />
-                      <TooltipWrapper
-                        component={
-                          <span className="cursor-help">
-                            One-time payment, lifetime access*
-                          </span>
-                        }
-                        title={
-                          <span>
-                            Terms and conditions may apply.{' '}
-                            <Link
-                              href="/terms"
-                              className="underline hover:text-white"
-                            >
-                              Visit terms
-                            </Link>{' '}
-                            for more info.
-                          </span>
-                        }
-                      />
-                    </>
-                  ) : (
-                    <TooltipWrapper
-                      component={
-                        <span className="cursor-help">
-                          One-time payment, lifetime access
-                        </span>
-                      }
-                      title={
-                        <span>
-                          Terms and conditions may apply.{' '}
-                          <Link
-                            href="/terms"
-                            className="underline hover:text-white"
-                          >
-                            Visit terms
-                          </Link>{' '}
-                          for more info.
-                        </span>
-                      }
-                    />
+                <div className="mb-4">
+                  <p className="text-sm font-medium text-gray-400 mb-1">PRO</p>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-3xl font-bold text-white">
+                      {pricing.display}
+                    </span>
+                    <span className="text-sm text-gray-400">one-time</span>
+                  </div>
+                  {pricing.isSpecialOffer && (
+                    <p className="text-xs text-green-400 mt-1">
+                      <span className="line-through text-gray-500">$9.99</span>{' '}
+                      — Save $
+                      {(
+                        9.99 - parseFloat(pricing.display.replace('$', ''))
+                      ).toFixed(2)}
+                    </p>
                   )}
-                </motion.p>
-
-                <motion.button
-                  onClick={() => setShowConfirmSkip(true)}
-                  className="text-sm text-gray-400 hover:text-gray-600 transition-colors inline-flex items-center gap-1"
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: 0.9 }}
-                  whileHover={{
-                    x: 3,
-                    transition: { duration: 0.2 },
-                  }}
-                  whileTap={{ scale: 0.98 }}
+                </div>
+                <div className="space-y-3 mb-5">
+                  {comparisons.map((item) => (
+                    <div
+                      key={item.feature}
+                      className="flex items-center justify-between text-sm"
+                    >
+                      <span className="text-gray-300">{item.feature}</span>
+                      <span className="text-white font-medium">{item.pro}</span>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  onClick={handleUpgrade}
+                  disabled={isLoading}
+                  className="w-full h-10 bg-white text-gray-900 text-sm font-semibold rounded-lg hover:bg-gray-100 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  Continue with free plan
-                  <motion.span
-                    initial={{ x: -3, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    transition={{ duration: 0.3, delay: 1 }}
-                  >
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </motion.span>
-                </motion.button>
+                  {isLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <>
+                      Upgrade Now
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
 
-                <OnboardingAlert
-                  isOpen={showConfirmSkip}
-                  onClose={() => setShowConfirmSkip(false)}
-                  onConfirm={() => router.push('/admin')}
-                  title="Are you sure?"
-                  description={`This is your last chance to get PRO for just ${pricing.display}! After this, the price will increase to $7.00. Don't miss out on this special offer and all the premium features!`}
-                />
-              </motion.div>
-            </motion.div>
-          </div>
-        </div>
-      </motion.div>
-    </AnimatePresence>
+            {/* Trust badges */}
+            <div className="flex items-center justify-center gap-6 mt-8 text-xs text-gray-400">
+              <div className="flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5" />
+                Secure payment
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5" />
+                Instant access
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5" />
+                No subscription
+              </div>
+            </div>
+
+            <p className="text-xs text-gray-400 text-center mt-4">
+              By upgrading you agree to our{' '}
+              <Link href="/terms" className="underline hover:text-gray-600">
+                terms
+              </Link>{' '}
+              and{' '}
+              <Link href="/returns" className="underline hover:text-gray-600">
+                refund policy
+              </Link>
+              .
+            </p>
+          </motion.div>
+        </main>
+
+        <AlertDialog.Root open={showSkip} onOpenChange={setShowSkip}>
+          <AlertDialog.Portal>
+            <AlertDialog.Overlay className="fixed inset-0 bg-black/50 z-50" />
+            <AlertDialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-sm bg-white rounded-xl p-5 shadow-lg">
+              <AlertDialog.Title className="text-base font-semibold text-gray-900">
+                Continue with free plan?
+              </AlertDialog.Title>
+              <AlertDialog.Description className="mt-2 text-sm text-gray-500">
+                You'll miss out on premium themes, unlimited links, and the PRO
+                badge. You can upgrade anytime from settings.
+              </AlertDialog.Description>
+              <div className="mt-5 flex gap-3">
+                <AlertDialog.Cancel className="flex-1 h-10 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50">
+                  Go back
+                </AlertDialog.Cancel>
+                <AlertDialog.Action
+                  onClick={() => router.push('/admin')}
+                  className="flex-1 h-10 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800"
+                >
+                  Continue free
+                </AlertDialog.Action>
+              </div>
+            </AlertDialog.Content>
+          </AlertDialog.Portal>
+        </AlertDialog.Root>
+      </div>
+    </>
   );
-};
-
-export default UpgradePage;
+}

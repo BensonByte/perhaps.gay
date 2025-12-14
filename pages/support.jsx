@@ -1,8 +1,7 @@
-import { useCallback, useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { LifeBuoy } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Link2, Send, ArrowLeft } from 'lucide-react';
 import Head from 'next/head';
-import Balancer from 'react-wrap-balancer';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
@@ -10,48 +9,14 @@ import axios from 'axios';
 import confetti from 'canvas-confetti';
 
 const fireConfetti = () => {
-  const count = 200;
-  const defaults = {
-    origin: { y: 0.7 }
-  };
-
-  function fire(particleRatio, opts) {
-    confetti({
-      ...defaults,
-      ...opts,
-      particleCount: Math.floor(count * particleRatio)
-    });
-  }
-
-  fire(0.25, {
-    spread: 26,
-    startVelocity: 55,
-  });
-
-  fire(0.2, {
-    spread: 60,
-  });
-
-  fire(0.35, {
-    spread: 100,
-    decay: 0.91,
-    scalar: 0.8
-  });
-
-  fire(0.1, {
-    spread: 120,
-    startVelocity: 25,
-    decay: 0.92,
-    scalar: 1.2
-  });
-
-  fire(0.1, {
-    spread: 120,
-    startVelocity: 45,
+  confetti({
+    particleCount: 100,
+    spread: 70,
+    origin: { y: 0.6 },
   });
 };
 
-const SupportPage = () => {
+export default function SupportPage() {
   const router = useRouter();
   const { data: session } = useSession();
   const [isLoading, setIsLoading] = useState(false);
@@ -59,41 +24,28 @@ const SupportPage = () => {
   const [formData, setFormData] = useState({
     email: '',
     subject: '',
-    message: ''
+    message: '',
   });
 
   useEffect(() => {
-    // Get the current domain
     setDomain(window.location.host);
   }, []);
 
-  // Handle URL parameters and session email for prefilling
   useEffect(() => {
     if (router.isReady) {
       const { subject, message } = router.query;
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
         email: session?.user?.email || '',
         subject: subject || '',
-        message: message || ''
+        message: message || '',
       }));
     }
   }, [router.isReady, router.query, session?.user?.email]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const clearForm = () => {
-    setFormData({
-      email: session?.user?.email || '',
-      subject: '',
-      message: ''
-    });
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
@@ -101,37 +53,26 @@ const SupportPage = () => {
     setIsLoading(true);
 
     try {
-      // Send to our API endpoint
       const response = await axios.post('/api/support', formData);
-
       if (response.data.success) {
-        // Show success message and confetti
         fireConfetti();
-        toast.success('Message sent successfully! We\'ll get back to you soon.');
-
-        // If this was a report, show specific message
+        toast.success('Message sent! We will get back to you soon.');
+        setFormData({
+          email: session?.user?.email || '',
+          subject: '',
+          message: '',
+        });
         if (formData.subject?.toLowerCase().includes('report')) {
-          toast.success('Report submitted. Thank you for helping keep our community safe.');
-        }
-
-        // Always clear form after successful submission
-        clearForm();
-        
-        // If this was a report, redirect back after a short delay
-        if (formData.subject?.toLowerCase().includes('report')) {
-          setTimeout(() => {
-            router.back();
-          }, 2000);
+          setTimeout(() => router.back(), 2000);
         }
       } else {
-        throw new Error('Failed to submit form');
+        throw new Error('Failed');
       }
     } catch (error) {
-      console.error('Form submission error:', error);
-      const errorMessage = error.response?.data?.rateLimitReached
-        ? 'You\'ve reached the maximum number of submissions. Please try again later.'
-        : error.response?.data?.error || 'Failed to send message. Please try again.';
-      toast.error(errorMessage);
+      const msg = error.response?.data?.rateLimitReached
+        ? 'Too many submissions. Please try again later.'
+        : error.response?.data?.error || 'Failed to send. Please try again.';
+      toast.error(msg);
     } finally {
       setIsLoading(false);
     }
@@ -140,146 +81,120 @@ const SupportPage = () => {
   return (
     <>
       <Head>
-        <title>{`${domain} | Support`}</title>
-        <meta name="description" content="Get help with your Links account" />
+        <title>Support – {domain}</title>
+        <meta name="description" content="Get help with your account" />
       </Head>
 
-      <div className="relative min-h-screen">
-        <div
-          className="absolute inset-0 bg-[url(../public/grid.svg)] bg-center 
-                [mask-image:linear-gradient(180deg,rgba(255,255,255,0))] bg-repeat"
-        />
-
-        <div className="absolute inset-0 flex items-center justify-center px-6 py-12">
-          <div className="w-full max-w-sm">
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="text-center"
-            >
-              <motion.div 
-                initial={{ scale: 0.5 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 260, damping: 20 }}
-                className="mx-auto flex justify-center"
-              >
-                <LifeBuoy className="w-8 h-8 text-slate-900" />
-              </motion.div>
-              <motion.h2 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.2 }}
-                className="mt-4 text-2xl font-bold leading-9 tracking-tight text-gray-900"
-              >
-                <Balancer>Contact Support ✨</Balancer>
-              </motion.h2>
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.3 }}
-                className="mt-2 text-gray-600"
-              >
-                <Balancer>Need help with your account? Fill out this form and we'll get back to you as soon as possible.</Balancer>
-              </motion.p>
-            </motion.div>
-
-            <div className="mt-8">
-              <form onSubmit={handleSubmit}>
-                <div className="space-y-6">
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.3 }}
-                  >
-                    <label
-                      htmlFor="email"
-                      className="block text-sm font-medium leading-6 text-gray-700"
-                    >
-                      Email Address
-                    </label>
-                    <input
-                      id="email"
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      required
-                      placeholder="Enter your email address"
-                      className="mt-2 block w-full rounded-md border border-gray-400 px-3 py-2 ring-offset-gray-200 focus-visible:ring-1 sm:text-sm focus:outline-none focus-visible:ring-offset-2 sm:leading-6 transition-all duration-200 hover:border-gray-500"
-                    />
-                  </motion.div>
-
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.4 }}
-                  >
-                    <label
-                      htmlFor="subject"
-                      className="block text-sm font-medium leading-6 text-gray-700"
-                    >
-                      Subject
-                    </label>
-                    <input
-                      id="subject"
-                      type="text"
-                      name="subject"
-                      value={formData.subject}
-                      onChange={handleChange}
-                      required
-                      placeholder="What's your inquiry about?"
-                      className="mt-2 block w-full rounded-md border border-gray-400 px-3 py-2 ring-offset-gray-200 focus-visible:ring-1 sm:text-sm focus:outline-none focus-visible:ring-offset-2 sm:leading-6 transition-all duration-200 hover:border-gray-500"
-                    />
-                  </motion.div>
-
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.5 }}
-                  >
-                    <label
-                      htmlFor="message"
-                      className="block text-sm font-medium leading-6 text-gray-700"
-                    >
-                      Message
-                    </label>
-                    <textarea
-                      id="message"
-                      name="message"
-                      value={formData.message}
-                      onChange={handleChange}
-                      required
-                      rows={5}
-                      placeholder="Describe your issue or question in detail"
-                      className="mt-2 block w-full rounded-md border border-gray-400 px-3 py-2 ring-offset-gray-200 focus-visible:ring-1 sm:text-sm focus:outline-none focus-visible:ring-offset-2 sm:leading-6 transition-all duration-200 hover:border-gray-500"
-                    />
-                  </motion.div>
-                </div>
-
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.6 }}
-                  className="mt-6"
-                >
-                  <motion.button
-                    disabled={isLoading}
-                    type="submit"
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="flex w-full justify-center rounded-md bg-slate-900 px-3 py-2.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600 transition-colors duration-200"
-                  >
-                    <span className="text-md">Send Message 🚀</span>
-                  </motion.button>
-                </motion.div>
-              </form>
+      <div className="min-h-screen bg-white flex flex-col">
+        {/* Header */}
+        <header className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+          <Link href="/" className="flex items-center gap-2">
+            <div className="w-6 h-6 bg-gray-900 rounded flex items-center justify-center">
+              <Link2 className="w-3.5 h-3.5 text-white" />
             </div>
+            <span className="text-sm font-medium text-gray-900">{domain}</span>
+          </Link>
+          <button
+            onClick={() => router.back()}
+            className="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+        </header>
+
+        {/* Content */}
+        <main className="flex-1 flex items-center justify-center px-4 py-12">
+          <div className="w-full max-w-md">
+            <div className="text-center mb-8">
+              <h1 className="text-2xl font-semibold text-gray-900">
+                Contact Support
+              </h1>
+              <p className="text-sm text-gray-500 mt-1">
+                Need help? Fill out the form and we will get back to you.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                  placeholder="you@example.com"
+                  className="w-full h-10 px-3 text-sm border border-gray-200 rounded-md focus:outline-none focus:border-gray-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Subject
+                </label>
+                <input
+                  type="text"
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleChange}
+                  required
+                  placeholder="What is this about?"
+                  className="w-full h-10 px-3 text-sm border border-gray-200 rounded-md focus:outline-none focus:border-gray-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Message
+                </label>
+                <textarea
+                  name="message"
+                  value={formData.message}
+                  onChange={handleChange}
+                  required
+                  rows={5}
+                  placeholder="Describe your issue or question..."
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md resize-none focus:outline-none focus:border-gray-400"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full h-10 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {isLoading ? (
+                  'Sending...'
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    Send Message
+                  </>
+                )}
+              </button>
+            </form>
+
+            <p className="text-xs text-gray-400 text-center mt-6">
+              We typically respond within 24-48 hours.
+            </p>
           </div>
-        </div>
+        </main>
+
+        {/* Footer */}
+        <footer className="px-6 py-4 border-t border-gray-100">
+          <div className="flex items-center justify-center gap-4 text-xs text-gray-400">
+            <Link href="/terms" className="hover:text-gray-600">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-gray-600">
+              Privacy
+            </Link>
+          </div>
+        </footer>
       </div>
     </>
   );
-};
-
-export default SupportPage;
+}

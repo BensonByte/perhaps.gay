@@ -1,4 +1,10 @@
-// System pages
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C1T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/14/25 02:03:32 C7T
+ */
+// System pages and routes that should be blocked from claiming
 export const RESTRICTED_HANDLES = [
   // System pages
   'admin',
@@ -12,6 +18,10 @@ export const RESTRICTED_HANDLES = [
   'suspended',
   'changelogs',
   'internal',
+  'careers',
+  'shout',
+  'verify-request',
+  'data-sharing',
 
   // API paths
   'api',
@@ -28,6 +38,48 @@ export const RESTRICTED_HANDLES = [
   'vibez',
   'about',
   'contact',
+  'home',
+  'index',
+  'www',
+  'mail',
+  'email',
+  'ftp',
+  'blog',
+  'news',
+  'shop',
+  'store',
+  'app',
+  'apps',
+  'download',
+  'downloads',
+  'search',
+  'explore',
+  'discover',
+  'browse',
+  'pricing',
+  'plans',
+  'upgrade',
+  'pro',
+  'premium',
+  'enterprise',
+  'business',
+  'features',
+  'docs',
+  'documentation',
+  'legal',
+  'tos',
+  'eula',
+  'dmca',
+  'copyright',
+  'trademark',
+  'brand',
+  'brands',
+  'press',
+  'media',
+  'investor',
+  'investors',
+  'jobs',
+  'career',
 
   // System usernames
   'system',
@@ -36,12 +88,49 @@ export const RESTRICTED_HANDLES = [
   'mod',
   'staff',
   'team',
+  'official',
+  'verified',
+  'root',
+  'superuser',
+  'superadmin',
+  'sysadmin',
+  'webmaster',
+  'postmaster',
+  'hostmaster',
+  'abuse',
+  'security',
+  'info',
+  'hello',
+  'hi',
+  'hey',
+  'welcome',
+  'guest',
+  'user',
+  'users',
+  'member',
+  'members',
+  'anonymous',
+  'anon',
+  'nobody',
+  'everyone',
+  'all',
+  'public',
+  'private',
 
   // Special characters and patterns
   'undefined',
   'null',
   'true',
   'false',
+  'nan',
+  'infinity',
+  'void',
+  'new',
+  'this',
+  'self',
+  'me',
+  'my',
+  'mine',
 
   // Common attack vectors
   'script',
@@ -51,6 +140,16 @@ export const RESTRICTED_HANDLES = [
   'insert',
   'select',
   'update',
+  'exec',
+  'execute',
+  'admin',
+  'root',
+  'test',
+  'debug',
+  'dev',
+  'staging',
+  'production',
+  'prod',
 
   // Owner handles
   'benson',
@@ -142,16 +241,17 @@ export const TRADEMARKED_HANDLES = [
   'tmobile',
   'tacobell',
   'wendys',
-  'mcdonalds',
-  'starbucks',
-  'nike',
-  'adidas',
   'nfl',
   'nba',
   'mlb',
   'nhl',
   'mls',
   'nascar',
+  'linktree',
+  'beacons',
+  'stan',
+  'bio',
+  'linktr',
 ];
 
 export const PREMIUM_HANDLES = [
@@ -302,8 +402,6 @@ export const ADMIN_EMAILS = ['wizzbots66@gmail.com'];
 
 // Handle redirects configuration
 export const HANDLE_REDIRECTS = {
-  // Example format:
-  // 'handle': 'https://destination-url.com',
   benson: '/ben',
   inactiveben: '/ben',
 };
