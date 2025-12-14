@@ -10,7 +10,7 @@ An example Librelinks page: [https://librelinks.vercel.app/maayez](https://libre
 
 ## ⚒️ Demo
 
-Create and customize your link in bio in minutes✨ test
+Create and customize your link in bio in minutes✨
 
 <div style="width: 600px;">
 
