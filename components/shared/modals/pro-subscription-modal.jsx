@@ -13,13 +13,16 @@ import {
   Palette,
   BadgeCheck,
   ArrowRight,
+  Users,
 } from 'lucide-react';
 import usePricing from '@/hooks/usePricing';
+import useEditingContext from '@/hooks/useEditingContext';
 import { motion } from 'framer-motion';
 
 const ProSubscriptionModal = ({ isOpen, onClose }) => {
   const [isLoading, setIsLoading] = useState(false);
   const pricing = usePricing();
+  const { isEditingOwnPage, editingUser } = useEditingContext();
 
   const handleSubscribe = async () => {
     try {
@@ -60,6 +63,61 @@ const ProSubscriptionModal = ({ isOpen, onClose }) => {
     },
   ];
 
+  const ownerName = editingUser?.name || editingUser?.handle || 'The page owner';
+
+  // Collaborator view - can't upgrade someone else's account
+  if (!isEditingOwnPage) {
+    return (
+      <Dialog.Root open={isOpen} onOpenChange={onClose}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-xl shadow-2xl overflow-hidden"
+            >
+              <div className="p-6 text-center">
+                <button
+                  onClick={onClose}
+                  className="absolute top-4 right-4 p-1 text-gray-400 hover:text-gray-600 transition-colors rounded"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+
+                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Users className="w-6 h-6 text-gray-500" />
+                </div>
+
+                <h2 className="text-lg font-semibold text-gray-900 mb-2">
+                  PRO features
+                </h2>
+                <p className="text-sm text-gray-500 mb-4">
+                  You're editing as a collaborator. Only {ownerName} can upgrade this account to PRO.
+                </p>
+
+                <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg mb-4 text-left">
+                  <p className="text-xs text-gray-600">
+                    <strong>Collaborator permissions:</strong> You can edit profile, links, and themes, but billing is managed by the account owner.
+                  </p>
+                </div>
+
+                <button
+                  onClick={onClose}
+                  className="w-full h-10 bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium rounded-lg transition-colors"
+                >
+                  Got it
+                </button>
+              </div>
+            </motion.div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    );
+  }
+
+  // Owner view - normal upgrade modal
   return (
     <Dialog.Root open={isOpen} onOpenChange={onClose}>
       <Dialog.Portal>

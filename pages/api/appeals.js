@@ -1,6 +1,19 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C0T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/14/25 04:13:31 C3T
+ */
 import { getToken } from 'next-auth/jwt';
 import { db } from '@/lib/db';
 import { serialize } from 'cookie';
+import {
+  isValidEmail,
+  isValidHandle,
+  sanitizeString,
+  checkRateLimit,
+  getClientIp,
+} from '@/lib/validation';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -8,11 +21,37 @@ export default async function handler(req, res) {
   }
 
   try {
+    // Rate limit by IP - 3 appeals per hour
+    const clientIp = getClientIp(req);
+    const rateCheck = checkRateLimit(`appeal:${clientIp}`, 3, 3600000);
+    if (!rateCheck.allowed) {
+      return res.status(429).json({
+        error: 'Too many requests. Please try again later.',
+        rateLimitReached: true,
+      });
+    }
+
     const { email, handle, reason, additionalInfo } = req.body;
 
     // Validate required fields
     if (!email || !handle || !reason) {
       return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    // Validate email format
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
+
+    // Validate handle format
+    if (!isValidHandle(handle)) {
+      return res.status(400).json({ error: 'Invalid handle format' });
+    }
+
+    // Sanitize reason and additionalInfo
+    const sanitizedReason = sanitizeString(reason, 1000);
+    if (sanitizedReason.length < 10) {
+      return res.status(400).json({ error: 'Reason must be at least 10 characters' });
     }
 
     // Check if user has already appealed (via cookie)

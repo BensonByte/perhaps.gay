@@ -1,7 +1,18 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C0T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/14/25 04:40:40 C6T
+ */
 import { db } from '@/lib/db';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/pages/api/auth/[...nextauth]';
 import { getNextSupportMember } from '@/utils/support-team';
+import {
+  logActivity,
+  ACTIVITY_ACTIONS,
+  ACTIVITY_CATEGORIES,
+} from '@/lib/activity-logger';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -81,6 +92,41 @@ export default async function handler(req, res) {
       },
     });
 
+    // Try to fetch activity logs separately (table might not exist yet)
+    let activityLogs = [];
+    try {
+      activityLogs = await db.activityLog.findMany({
+        where: { userId: session.user.id },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          action: true,
+          category: true,
+          description: true,
+          metadata: true,
+          device: true,
+          browser: true,
+          country: true,
+          createdAt: true,
+        },
+      });
+    } catch (e) {
+      // Table might not exist yet - that's ok
+      console.log('Activity logs table not available:', e.message);
+    }
+
+    // Log this data export request (will silently fail if table doesn't exist)
+    try {
+      await logActivity(
+        session.user.id,
+        ACTIVITY_ACTIONS.DATA_EXPORT_REQUESTED,
+        ACTIVITY_CATEGORIES.SECURITY,
+        { req }
+      );
+    } catch (e) {
+      // Ignore if activity logging fails
+    }
+
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -149,6 +195,16 @@ export default async function handler(req, res) {
         created: user.createdGiftCodes,
         redeemed: user.redeemedGiftCodes,
       },
+      activityHistory: activityLogs.map((log) => ({
+        action: log.action,
+        category: log.category,
+        description: log.description,
+        metadata: log.metadata ? JSON.parse(log.metadata) : null,
+        device: log.device,
+        browser: log.browser,
+        country: log.country,
+        timestamp: log.createdAt,
+      })),
       supportAgent: {
         name: supportAgent.name,
         email: supportAgent.email,

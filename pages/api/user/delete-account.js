@@ -1,6 +1,13 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C0T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/14/25 19:35:40 C1T
+ */
 import { getSession } from 'next-auth/react';
 import { db } from '@/lib/db';
-import { sendAccountDeletionEmail } from '@/lib/account-deletion-email';
+import { sendEmail, accountDeletionEmail } from '@/lib/email';
+import { deleteAllUserFiles, isR2Configured } from '@/lib/r2';
 
 export default async function handler(req, res) {
   if (req.method !== 'DELETE') {
@@ -20,6 +27,7 @@ export default async function handler(req, res) {
         email: session.user.email,
       },
       select: {
+        id: true,
         email: true,
         name: true,
       },
@@ -29,151 +37,54 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Generate a unique ticket ID
-    const timestamp = new Date().getTime();
-    const randomChars = Math.random()
-      .toString(36)
-      .substring(2, 6)
-      .toUpperCase();
-    const shortTicketId = `VIB-${randomChars}`;
-
     // Send account deletion notification first
     console.log('\n=== ACCOUNT DELETION PROCESS STARTED ===');
-    console.log(
-      'User details:',
-      JSON.stringify(
-        {
-          email: user.email,
-          name: user.name,
-        },
-        null,
-        2
-      )
-    );
+    console.log('User:', { email: user.email, name: user.name });
 
-    const emailText = `##- Please type your reply above this line -##
+    const emailHtml = accountDeletionEmail({ name: user.name });
+    const emailText = `Hi ${user.name || 'there'},
 
-Benson (Vibez.lol)
-${new Date().toLocaleDateString('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-})}, ${new Date().toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      timeZoneName: 'short',
-    })}
+Your Vibez account has been deleted. All your data — profile, links, analytics, and personal information — has been permanently removed from our systems.
 
-Hey ${user.name || 'there'},
+I'm genuinely sorry to see you go. If there's anything we could have done better, I'd really appreciate hearing about it.
 
-Farewell, partner! I wanted to personally reach out to confirm that your Vibez.lol account has been deleted.
+If you ever decide to come back, you're always welcome.
 
-I'm genuinely sad to see you go. Every user is important to us, and I truly appreciate you being part of our journey. If there's anything we could have done better to keep you around, I'd love to hear your thoughts - just hit reply and let me know.
-
-If you didn't request this deletion, please reply to this email immediately so I can help sort this out.
-
-Thanks for being part of our community. You'll always be welcome back!
-
-Best,
+Take care,
 Benson
-CEO & Founder, Vibez.lol
 
 ---
-Reference: ${shortTicketId}
-Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+help+with+my+account+deletion+${shortTicketId}`;
+Vibez · vibez.lol`;
 
-    console.log('\n📧 Email content prepared, sending email...');
-
-    const emailHtml = `
-      <div style="width:100%!important;margin:0;padding:0">
-        <div style="padding:10px;line-height:18px;font-family:'Lucida Grande',Verdana,Arial,sans-serif;font-size:12px;color:#444444">
-          <div style="color:#b5b5b5">##- Please type your reply above this line -##</div>
-          
-          <div style="margin-top:25px">
-            <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
-              <tbody>
-                <tr>
-                  <td width="100%" style="padding:15px 0;border-top:1px dotted #c5c5c5">
-                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed" role="presentation">
-                      <tbody>
-                        <tr>
-                          <td width="100%" style="padding:0;margin:0" valign="top">
-                            <p style="font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:15px;line-height:18px;margin-bottom:0;margin-top:0;padding:0;color:#1b1d1e">
-                              <strong>Benson</strong> (Vibez.lol)
-                            </p>
-                            <p style="font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:13px;line-height:25px;margin-bottom:15px;margin-top:0;padding:0;color:#bbbbbb">
-                              ${new Date().toLocaleDateString('en-US', {
-                                month: 'long',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })}, ${new Date().toLocaleTimeString('en-US', {
-                                hour: 'numeric',
-                                minute: '2-digit',
-                                timeZoneName: 'short',
-                              })}
-                            </p>
-                            
-                            <div dir="auto" style="color:#2b2e2f;font-family:'Lucida Sans Unicode','Lucida Grande','Tahoma',Verdana,sans-serif;font-size:14px;line-height:22px;margin:15px 0">
-                              Hey ${user.name || 'there'},<br><br>
-                              
-                              Farewell, partner! I wanted to personally reach out to confirm that your Vibez.lol account has been deleted.<br><br>
-                              
-                              I'm genuinely sad to see you go. Every user is important to us, and I truly appreciate you being part of our journey. If there's anything we could have done better to keep you around, I'd love to hear your thoughts - just hit reply and let me know.<br><br>
-                              
-                              If you didn't request this deletion, please reply to this email immediately so I can help sort this out.<br><br>
-                              
-                              Thanks for being part of our community. You'll always be welcome back!<br><br>
-                              
-                              Best,<br>
-                              Benson<br>
-                              CEO & Founder, Vibez.lol
-                            </div>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          
-          <div style="margin-top:25px;padding:15px 0;border-top:1px dotted #c5c5c5">
-            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed" role="presentation">
-              <tbody>
-                <tr>
-                  <td width="100%" style="padding:0;margin:0" valign="middle">
-                    <p style="margin:0;font-family:'Lucida Grande','Lucida Sans Unicode','Lucida Sans',Verdana,Tahoma,sans-serif;font-size:13px;color:#b5b5b5">
-                      Reference: <span style="color:#666666">${shortTicketId}</span> • 
-                      <a href="https://vibez.lol/support?message=Hi+I+need+help+with+my+account+deletion+${shortTicketId}" style="color:#10B981;text-decoration:none" target="_blank">Need Help?</a>
-                    </p>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>`;
-
-    const emailSent = await sendAccountDeletionEmail({
-      to: user.email,
-      subject: `[${shortTicketId}] Account Deletion Confirmation`,
-      html: emailHtml,
-      text: emailText,
-    });
-
-    if (!emailSent) {
-      console.error('\n❌ Email sending failed, aborting account deletion');
-      return res
-        .status(500)
-        .json({
-          error:
-            'Failed to send account deletion notification. Please try again.',
-        });
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: 'Your Vibez account has been deleted',
+        html: emailHtml,
+        text: emailText,
+        sender: 'Ben Trimmer <ben@vibez.lol>',
+      });
+      console.log('\n✅ Account deletion notification sent successfully');
+    } catch (emailError) {
+      console.error('\n❌ Email sending failed:', emailError);
+      return res.status(500).json({
+        error: 'Failed to send account deletion notification. Please try again.',
+      });
     }
 
-    console.log('\n✅ Account deletion notification sent successfully');
     console.log('\n🗑️ Proceeding with account deletion...');
+
+    // Delete all user files from R2 storage
+    if (isR2Configured()) {
+      try {
+        console.log('\nDeleting user files from R2...');
+        const r2Result = await deleteAllUserFiles(user.id);
+        console.log(`Deleted ${r2Result.deleted} files from R2`);
+      } catch (r2Error) {
+        console.error('R2 file deletion failed (continuing with account deletion):', r2Error);
+        // Don't fail account deletion if R2 cleanup fails
+      }
+    }
 
     // Delete the user and all related data (Prisma will handle cascading deletes)
     await db.user.delete({

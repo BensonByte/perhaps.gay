@@ -6,13 +6,22 @@ import { useDropzone } from 'react-dropzone';
 import { useQueryClient } from '@tanstack/react-query';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import toast from 'react-hot-toast';
+import axios from 'axios';
 import { processImage } from '@/utils/image-processing';
 
-const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
+/**
+ * UploadModal - Handles image uploads with optional R2 storage
+ * @param {string} uploadType - 'avatar' | 'background' | 'shout' | null (null = legacy base64 mode)
+ * @param {string} targetUserId - Optional user ID for collaborator uploads
+ */
+const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen, uploadType = null, targetUserId = null }) => {
   const [base64, setBase64] = useState(value || '');
+  const [filename, setFilename] = useState('');
+  const [contentType, setContentType] = useState('');
   const { data: currentUser } = useCurrentUser();
   const [disableUpload, setDisableUpload] = useState(!value);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -21,12 +30,18 @@ const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
   }, [value]);
 
   const handleChange = useCallback(
-    async (base64) => {
+    async (base64Data, file) => {
       try {
         setIsProcessing(true);
-        const processedImage = await processImage(base64);
+        const processedImage = await processImage(base64Data);
         if (typeof onChange === 'function') onChange(processedImage);
         setBase64(processedImage);
+        setFilename(file?.name || 'image.png');
+        
+        // Detect content type from the processed image data URL
+        const detectedType = processedImage.match(/^data:(image\/[^;]+);base64,/)?.[1];
+        setContentType(detectedType || file?.type || 'image/png');
+        
         setDisableUpload(false);
       } catch {
         toast.error('Failed to process');
@@ -51,7 +66,7 @@ const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
       }
       const reader = new FileReader();
       reader.onload = (e) => {
-        if (typeof e.target.result === 'string') handleChange(e.target.result);
+        if (typeof e.target.result === 'string') handleChange(e.target.result, file);
       };
       reader.readAsDataURL(file);
     },
@@ -71,19 +86,45 @@ const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
 
   const handleUploadPfp = async (e) => {
     e.preventDefault();
-    if (!base64 || isProcessing) return;
+    if (!base64 || isProcessing || isUploading) return;
+    
     try {
-      await submit();
+      setIsUploading(true);
+      
+      // If uploadType is specified, use R2 upload
+      if (uploadType) {
+        const response = await axios.post(`/api/upload/${uploadType}`, {
+          file: base64,
+          filename: filename || 'image.png',
+          contentType: contentType || 'image/png',
+          targetUserId,
+        });
+        
+        if (response.data.url) {
+          // Call onChange with the new URL
+          if (typeof onChange === 'function') onChange(response.data.url);
+        }
+      } else {
+        // Legacy mode - use the submit callback
+        await submit();
+      }
+      
       setBase64('');
+      setFilename('');
+      setContentType('');
       setDisableUpload(true);
       setIsOpen(false);
+      
       setTimeout(() => {
         queryClient.invalidateQueries(['users', currentUser?.handle]);
         queryClient.invalidateQueries(['currentUser']);
+        queryClient.invalidateQueries(['targetUser', targetUserId]);
         toast.success('Uploaded');
       }, 100);
-    } catch {
-      toast.error('Failed');
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Failed to upload');
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -138,10 +179,10 @@ const UploadModal = ({ onChange, value, submit, isOpen, setIsOpen }) => {
 
             <button
               onClick={handleUploadPfp}
-              disabled={disableUpload || isProcessing}
+              disabled={disableUpload || isProcessing || isUploading}
               className="w-full h-9 mt-4 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
             >
-              {isProcessing ? 'Processing...' : 'Upload'}
+              {isProcessing ? 'Processing...' : isUploading ? 'Uploading...' : 'Upload'}
             </button>
           </div>
         </Dialog.Content>

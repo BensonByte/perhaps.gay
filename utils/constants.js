@@ -2,7 +2,7 @@
  * @Author: BensonByte
  * @Date:   12/14/25 01:08:12 C1T
  * @Last Modified by:   BensonByte
- * @Last Modified time: 12/14/25 04:07:40 C6T
+ * @Last Modified time: 12/16/25 15:06:06 C6T
  */
 // System pages and routes that should be blocked from claiming
 export const RESTRICTED_HANDLES = [
@@ -399,7 +399,7 @@ export const EARLY_SUPPORTER_HANDLES = [
 export const VERIFIED_HANDLES = ['ben', 'demo', 'diseasewhy', 'gio', 'paul'];
 
 // Admin emails that have access to internal tools
-export const ADMIN_EMAILS = ['wizzbots66@gmail.com'];
+export const ADMIN_EMAILS = ['ben@donorkit.io'];
 
 // Handle redirects configuration
 export const HANDLE_REDIRECTS = {

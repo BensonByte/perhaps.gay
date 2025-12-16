@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Crown, Check, ArrowRight, Sparkles } from 'lucide-react';
+import { Crown, Check, ArrowRight, Sparkles, Users } from 'lucide-react';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
 import usePricing from '@/hooks/usePricing';
+import useEditingContext from '@/hooks/useEditingContext';
 import { motion } from 'framer-motion';
 
 /**
@@ -20,6 +21,7 @@ const ProUpsellCard = ({
 }) => {
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   const pricing = usePricing();
+  const { isEditingOwnPage, editingUser } = useEditingContext();
 
   const defaultFeatures = [
     'PRO badge on profile',
@@ -30,6 +32,62 @@ const ProUpsellCard = ({
 
   const displayFeatures = features || defaultFeatures;
 
+  // Collaborator view - show message that page owner needs to upgrade
+  if (!isEditingOwnPage) {
+    const ownerName = editingUser?.name || editingUser?.handle || 'The page owner';
+    
+    if (variant === 'inline') {
+      return (
+        <div className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-gray-200 rounded-lg flex items-center justify-center">
+              <Users className="w-4 h-4 text-gray-500" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-900">PRO feature</p>
+              <p className="text-xs text-gray-500">{ownerName} needs to upgrade</p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (variant === 'compact') {
+      return (
+        <div className="border border-gray-200 rounded-lg bg-white p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Users className="w-4 h-4 text-gray-400" />
+            <span className="text-sm font-semibold text-gray-900">PRO feature</span>
+          </div>
+          <p className="text-xs text-gray-500">
+            This is a PRO feature. {ownerName} needs to upgrade their account to unlock it.
+          </p>
+        </div>
+      );
+    }
+
+    // Full variant for collaborators
+    return (
+      <div className="border border-gray-200 rounded-xl bg-gray-50 overflow-hidden">
+        <div className="p-5">
+          <div className="flex items-center gap-2 mb-1">
+            <Users className="w-5 h-5 text-gray-400" />
+            <h3 className="font-semibold text-gray-900">PRO features</h3>
+          </div>
+          <p className="text-sm text-gray-500 mb-4">
+            You're editing as a collaborator. {ownerName} needs to upgrade their account to unlock PRO features.
+          </p>
+          <div className="p-3 bg-white border border-gray-200 rounded-lg">
+            <p className="text-xs text-gray-600">
+              <strong>Note:</strong> Only the account owner can manage billing and upgrade to PRO.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Owner view - normal upgrade prompts
   if (variant === 'inline') {
     return (
       <>

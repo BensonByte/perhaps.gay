@@ -1,0 +1,12 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Peace hand / good vibes -->
+  <rect width="48" height="48" rx="12" fill="#18181b"/>
+  
+  <!-- Peace sign hand gesture -->
+  <path d="M20 38V26M20 26V14C20 12.9 20.9 12 22 12C23.1 12 24 12.9 24 14V22" stroke="#fafafa" stroke-width="3" stroke-linecap="round"/>
+  <path d="M24 22V12C24 10.9 24.9 10 26 10C27.1 10 28 10.9 28 12V22" stroke="#fafafa" stroke-width="3" stroke-linecap="round"/>
+  <path d="M28 24V26C28 26 32 26 32 30V34C32 36 30 38 28 38H20" stroke="#fafafa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+
+
+

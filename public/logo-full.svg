@@ -1,0 +1,29 @@
+<svg width="140" height="40" viewBox="0 0 140 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- V Icon with gradient -->
+  <defs>
+    <linearGradient id="vGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#18181b"/>
+      <stop offset="100%" style="stop-color:#3f3f46"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="40" height="40" rx="10" fill="url(#vGradient)"/>
+  <path d="M12 12L20 28L28 12" stroke="#fafafa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <!-- Vibez wordmark as paths -->
+  <g fill="#18181b">
+    <!-- v -->
+    <path d="M52 14L58 28L64 14H61L58 22L55 14H52Z"/>
+    <!-- i -->
+    <path d="M67 14H70V28H67V14ZM67 10H70V13H67V10Z"/>
+    <!-- b -->
+    <path d="M74 10H77V16C78 14.5 79.5 14 81 14C84 14 86 16.5 86 21C86 25.5 84 28 81 28C79.5 28 78 27.5 77 26V28H74V10ZM80 25C82 25 83 23.5 83 21C83 18.5 82 17 80 17C78 17 77 18.5 77 21C77 23.5 78 25 80 25Z"/>
+    <!-- e -->
+    <path d="M89 21C89 16.5 92 14 95.5 14C99 14 101.5 16.5 101.5 20.5V22H92C92.2 24 93.5 25.5 96 25.5C97.5 25.5 99 25 100 24L101 26.5C99.5 27.5 97.5 28 95.5 28C91.5 28 89 25.5 89 21ZM95.5 16.5C93.5 16.5 92.3 17.8 92.1 19.5H98.5C98.5 17.8 97.5 16.5 95.5 16.5Z"/>
+    <!-- z -->
+    <path d="M104 14H116V17L108 25H116V28H104V25L112 17H104V14Z"/>
+  </g>
+</svg>
+
+
+

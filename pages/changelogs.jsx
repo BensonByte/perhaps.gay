@@ -1,83 +1,26 @@
 import { motion } from 'framer-motion';
 import Head from 'next/head';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowLeft, Link2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import axios from 'axios';
 
-const CHANGELOGS = [
+// Fallback changelogs for when database is empty
+const FALLBACK_CHANGELOGS = [
   {
-    version: '2.0.0',
-    date: 'December 14, 2025',
-    changes: [
-      {
-        type: 'redesign',
-        title: 'Complete UI Overhaul',
-        description:
-          'Redesigned the entire application with a clean, minimal aesthetic inspired by modern design principles.',
-        details: [
-          'New sleek landing page with white/gray color scheme',
-          'Redesigned login and registration with split-screen layout',
-          'Updated all onboarding pages with minimal styling',
-          'Cleaner admin dashboard and settings pages',
-          'New full-frame profile preview instead of phone mockup',
-          'Redesigned all modals, alerts, and dialogs',
-          'Updated legal pages (Privacy, Terms, Returns, Data Sharing)',
-          'New careers, appeals, and support page designs',
-        ],
-      },
-      {
-        type: 'improvement',
-        title: 'Profile Page Updates',
-        description:
-          'Cleaner public profile pages that still respect user customizations.',
-        details: [
-          'More compact link cards with subtle hover effects',
-          'Refined social icons with cleaner styling',
-          'Updated contact info display',
-          'Cleaner shout cards with smaller avatars',
-          'Simplified promo banner for non-PRO users',
-          'Updated adult content warning modal',
-        ],
-      },
-      {
-        type: 'feature',
-        title: 'Improved Form Interactions',
-        description: 'Better usability across form elements.',
-        details: [
-          'Clickable checkbox labels in registration',
-          'Improved input focus states',
-          'Better error messaging',
-        ],
-      },
-      {
-        type: 'security',
-        title: 'Expanded Restricted Handles',
-        description:
-          'Added more blocked handles to prevent impersonation and system conflicts.',
-        details: [
-          'New routes (careers, shout, verify-request, data-sharing)',
-          'Common system words (admin, support, help, etc.)',
-          'Competitor names protection',
-          'Attack vector prevention (test, debug, staging)',
-        ],
-      },
-    ],
-  },
-  {
-    version: '1.0.1',
-    date: 'April 4, 2025',
+    version: '2.1.0',
+    date: '2025-12-15',
     changes: [
       {
         type: 'feature',
-        title: 'Embedded Media Players',
+        title: 'Team Collaboration',
         description:
-          'Added support for YouTube, Spotify, Apple Music, SoundCloud, and Twitch embeds in link cards.',
+          'Invite team members to manage your page. Perfect for brands, agencies, and creators with managers.',
         details: [
-          'YouTube videos and shorts are now playable directly in your profile',
-          'Spotify tracks, albums, and playlists can be previewed',
-          'Apple Music integration for song previews',
-          'SoundCloud tracks with custom player',
-          'Twitch channel live streams',
+          'Invite collaborators via email with role-based permissions',
+          'Editor role: edit profile, links, and themes',
+          'Admin role: all editor permissions plus invite/remove collaborators',
         ],
       },
     ],
@@ -94,6 +37,8 @@ const getTypeStyles = (type) => {
       return 'bg-green-50 text-green-700 border-green-100';
     case 'redesign':
       return 'bg-purple-50 text-purple-700 border-purple-100';
+    case 'bugfix':
+      return 'bg-orange-50 text-orange-700 border-orange-100';
     default:
       return 'bg-gray-50 text-gray-700 border-gray-100';
   }
@@ -101,9 +46,31 @@ const getTypeStyles = (type) => {
 
 export default function Changelogs() {
   const [domain, setDomain] = useState('');
+  const [changelogs, setChangelogs] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setDomain(window.location.host);
+  }, []);
+
+  // Fetch changelogs from API
+  useEffect(() => {
+    const fetchChangelogs = async () => {
+      try {
+        const response = await axios.get('/api/internal/changelogs');
+        if (response.data?.length > 0) {
+          setChangelogs(response.data);
+        } else {
+          setChangelogs(FALLBACK_CHANGELOGS);
+        }
+      } catch {
+        // Use fallback if API fails
+        setChangelogs(FALLBACK_CHANGELOGS);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchChangelogs();
   }, []);
 
   return (
@@ -143,62 +110,87 @@ export default function Changelogs() {
           </p>
         </div>
 
-        <div className="space-y-16">
-          {CHANGELOGS.map((log, index) => (
-            <motion.div
-              key={log.version}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-            >
-              <div className="flex items-baseline gap-3 mb-6">
-                <h2 className="text-xl font-semibold text-gray-900">
-                  v{log.version}
-                </h2>
-                <span className="text-sm text-gray-400">{log.date}</span>
-              </div>
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-2 border-gray-900 border-t-transparent" />
+          </div>
+        ) : (
+          <div className="space-y-16">
+            {changelogs.map((log, index) => (
+              <motion.div
+                key={log.id || log.version}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <div className="flex items-baseline gap-3 mb-6">
+                  <h2 className="text-xl font-semibold text-gray-900">
+                    v{log.version}
+                  </h2>
+                  <span className="text-sm text-gray-400">
+                    {new Date(log.date).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                    })}
+                  </span>
+                </div>
 
-              <div className="space-y-6">
-                {log.changes.map((change, changeIndex) => (
-                  <div
-                    key={`${log.version}-${changeIndex}`}
-                    className="bg-gray-50 rounded-xl p-5 border border-gray-100"
-                  >
-                    <div className="flex items-start gap-3 mb-3">
-                      <span
-                        className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full border ${getTypeStyles(
-                          change.type
-                        )}`}
-                      >
-                        {change.type}
-                      </span>
+                <div className="space-y-6">
+                  {log.changes.map((change, changeIndex) => (
+                    <div
+                      key={change.id || `${log.version}-${changeIndex}`}
+                      className="bg-gray-50 rounded-xl p-5 border border-gray-100"
+                    >
+                      <div className="flex items-start gap-3 mb-3">
+                        <span
+                          className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full border ${getTypeStyles(
+                            change.type
+                          )}`}
+                        >
+                          {change.type}
+                        </span>
+                      </div>
+                      <h3 className="text-base font-medium text-gray-900 mb-1.5">
+                        {change.title}
+                      </h3>
+                      <p className="text-sm text-gray-600 mb-4">
+                        {change.description}
+                      </p>
+
+                      {/* Changelog image */}
+                      {change.image && (
+                        <div className="mb-4 rounded-lg overflow-hidden border border-gray-200">
+                          <Image
+                            src={change.image}
+                            alt={change.title}
+                            width={800}
+                            height={400}
+                            className="w-full h-auto"
+                          />
+                        </div>
+                      )}
+
+                      {change.details && change.details.length > 0 && (
+                        <ul className="space-y-1.5">
+                          {change.details.map((detail, i) => (
+                            <li
+                              key={i}
+                              className="flex items-start gap-2 text-sm text-gray-500"
+                            >
+                              <span className="w-1 h-1 rounded-full bg-gray-300 mt-2 flex-shrink-0" />
+                              {detail}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
-                    <h3 className="text-base font-medium text-gray-900 mb-1.5">
-                      {change.title}
-                    </h3>
-                    <p className="text-sm text-gray-600 mb-4">
-                      {change.description}
-                    </p>
-
-                    {change.details && (
-                      <ul className="space-y-1.5">
-                        {change.details.map((detail, i) => (
-                          <li
-                            key={i}
-                            className="flex items-start gap-2 text-sm text-gray-500"
-                          >
-                            <span className="w-1 h-1 rounded-full bg-gray-300 mt-2 flex-shrink-0" />
-                            {detail}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          ))}
-        </div>
+                  ))}
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
       </main>
     </motion.div>
   );

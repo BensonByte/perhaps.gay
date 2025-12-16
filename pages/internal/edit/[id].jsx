@@ -1,11 +1,24 @@
 import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
+import { useSession, signOut } from 'next-auth/react';
 import { useRouter } from 'next/router';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import Layout from '@/components/layout/Layout';
 import Head from 'next/head';
+import Link from 'next/link';
 import { ADMIN_EMAILS } from '@/utils/constants';
+import {
+  Shield,
+  ArrowLeft,
+  LogOut,
+  User,
+  Mail,
+  AlertTriangle,
+  Ban,
+  Crown,
+  BadgeCheck,
+  Trash2,
+  Save,
+} from 'lucide-react';
 
 export default function EditUser() {
   const { data: session, status } = useSession();
@@ -70,44 +83,49 @@ export default function EditUser() {
   // Show loading state while session is being fetched or admin is being verified
   if (status === 'loading' || !adminVerified || (isAdmin && loading)) {
     return (
-      <Layout>
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-slate-900"></div>
-        </div>
-      </Layout>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-slate-900"></div>
+      </div>
     );
   }
 
   // Show access denied if not an admin
   if (!isAdmin) {
     return (
-      <Layout>
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-red-600 mb-2">
-              Access Denied
-            </h1>
-            <p className="text-gray-600">
-              You don't have permission to view this page.
-            </p>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Ban className="w-8 h-8 text-red-600" />
           </div>
+          <h1 className="text-2xl font-bold text-red-600 mb-2">Access Denied</h1>
+          <p className="text-gray-600 mb-4">
+            You don&apos;t have permission to view this page.
+          </p>
+          <Link
+            href="/"
+            className="text-blue-600 hover:text-blue-800 font-medium"
+          >
+            Go back home
+          </Link>
         </div>
-      </Layout>
+      </div>
     );
   }
 
   if (!id) {
-    return <div>No ID provided</div>;
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <p className="text-gray-600">No ID provided</p>
+      </div>
+    );
   }
 
   // Show loading state if userData is not yet loaded
   if (!userData) {
     return (
-      <Layout>
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-slate-900"></div>
-        </div>
-      </Layout>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-slate-900"></div>
+      </div>
     );
   }
 
@@ -384,17 +402,118 @@ export default function EditUser() {
   };
 
   return (
-    <Layout>
+    <>
       <Head>
-        <title>Edit User | Vibez</title>
+        <title>Edit User | Admin</title>
       </Head>
-      <div className="max-w-4xl mx-auto p-6">
-        <div className="bg-white rounded-lg shadow p-6">
-          <h1 className="text-2xl font-bold mb-6">Edit User</h1>
+      <div className="min-h-screen bg-gray-50">
+        {/* Admin Header */}
+        <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
+          <div className="max-w-5xl mx-auto">
+            <div className="flex items-center justify-between px-6 py-4">
+              {/* Back & Logo */}
+              <div className="flex items-center gap-4">
+                <Link
+                  href="/internal"
+                  className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </Link>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl flex items-center justify-center shadow-lg">
+                    <Shield className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <h1 className="text-lg font-bold text-gray-900">
+                      Edit User
+                    </h1>
+                    <p className="text-xs text-gray-500">Admin Panel</p>
+                  </div>
+                </div>
+              </div>
 
-          {/* Email Change Section - Moved outside the main form */}
-          <div className="mb-6 p-4 border rounded-lg">
-            <h2 className="text-lg font-semibold mb-4">Change Email Address</h2>
+              {/* User Being Edited */}
+              <div className="hidden sm:flex items-center gap-3 px-4 py-2 bg-gray-50 rounded-xl">
+                <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                  <User className="w-4 h-4 text-gray-500" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-900">
+                    @{userData?.handle || 'unknown'}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {userData?.email || 'No email'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => signOut({ callbackUrl: '/' })}
+                  className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                  title="Sign out"
+                >
+                  <LogOut className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* User Status Bar */}
+        <div className="bg-white border-b border-gray-200">
+          <div className="max-w-5xl mx-auto px-6 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {userData?.isPro && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-100 text-amber-700 text-xs font-medium rounded-full">
+                  <Crown className="w-3 h-3" />
+                  Pro
+                </span>
+              )}
+              {userData?.isVerified && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-100 text-blue-700 text-xs font-medium rounded-full">
+                  <BadgeCheck className="w-3 h-3" />
+                  Verified
+                </span>
+              )}
+              {userData?.isStaff && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-purple-100 text-purple-700 text-xs font-medium rounded-full">
+                  <Shield className="w-3 h-3" />
+                  Staff
+                </span>
+              )}
+              {userData?.isSuspended && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-100 text-red-700 text-xs font-medium rounded-full">
+                  <Ban className="w-3 h-3" />
+                  Suspended
+                </span>
+              )}
+              {!userData?.isPro &&
+                !userData?.isVerified &&
+                !userData?.isStaff &&
+                !userData?.isSuspended && (
+                  <span className="text-xs text-gray-500">Standard User</span>
+                )}
+              <span className="text-xs text-gray-400 ml-auto">
+                ID: {userData?.id}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="max-w-5xl mx-auto px-6 py-8 pb-16">
+          {/* Email Change Section */}
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6 shadow-sm">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">
+                <Mail className="w-5 h-5 text-emerald-600" />
+              </div>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Change Email Address
+              </h2>
+            </div>
             <form onSubmit={handleEmailChange} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -433,8 +552,15 @@ export default function EditUser() {
           {/* Main form for other user data */}
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Basic Information */}
-            <div className="space-y-4">
-              <h2 className="text-lg font-semibold">Basic Information</h2>
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+                  <User className="w-5 h-5 text-blue-600" />
+                </div>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  Basic Information
+                </h2>
+              </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -473,12 +599,16 @@ export default function EditUser() {
             </div>
 
             {/* User Alerts Section */}
-            <div className="space-y-4">
-              <h2 className="text-lg font-semibold">User Alerts</h2>
-              <div className="border-2 border-purple-200 rounded-xl p-4 bg-purple-50">
-                <h3 className="font-medium text-purple-900 mb-2">
-                  Send Alert Message
-                </h3>
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5 text-purple-600" />
+                </div>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  Send Alert to User
+                </h2>
+              </div>
+              <div className="border border-purple-200 rounded-xl p-4 bg-purple-50">
                 <div className="space-y-3">
                   <div>
                     <label className="block text-sm font-medium text-purple-700 mb-1">
@@ -797,18 +927,19 @@ export default function EditUser() {
             </div>
 
             {/* Submit Button */}
-            <div className="pt-4">
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50"
+                className="w-full px-6 py-3 bg-slate-900 text-white font-medium rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
               >
-                {saving ? 'Saving Changes...' : 'Save Changes'}
+                <Save className="w-5 h-5" />
+                {saving ? 'Saving Changes...' : 'Save All Changes'}
               </button>
             </div>
           </form>
         </div>
       </div>
-    </Layout>
+    </>
   );
 }

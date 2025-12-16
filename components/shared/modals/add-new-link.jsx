@@ -11,6 +11,8 @@ import { toast } from 'react-hot-toast';
 import axios from 'axios';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useCurrentUser from '@/hooks/useCurrentUser';
+import useEditableUser from '@/hooks/useEditableUser';
+import useEditableLinks from '@/hooks/useEditableLinks';
 import useLinks from '@/hooks/useLinks';
 import * as Switch from '@radix-ui/react-switch';
 import ProSubscriptionModal from './pro-subscription-modal';
@@ -25,25 +27,26 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
   const [isProModalOpen, setIsProModalOpen] = useState(false);
 
   const { data: currentUser } = useCurrentUser();
-  const { data: userLinks } = useLinks(currentUser?.id);
+  const { data: editableUser, isEditingOwnPage, targetUserId } = useEditableUser();
+  const { data: userLinks, effectiveUserId } = useEditableLinks();
   const queryClient = useQueryClient();
 
   const addLinkMutation = useMutation(
     async (newLink) => {
-      const { data } = await axios.post('/api/links', newLink);
-      if (data.status === 'LIMIT_REACHED' && !currentUser?.hasPurchasedPro) {
+      const { data } = await axios.post('/api/links', { ...newLink, targetUserId });
+      if (data.status === 'LIMIT_REACHED' && !editableUser?.hasPurchasedPro) {
         return { limitReached: true, message: data.message };
       }
       return data.data;
     },
     {
       onSuccess: (response) => {
-        if (response?.limitReached && !currentUser?.hasPurchasedPro) {
+        if (response?.limitReached && !editableUser?.hasPurchasedPro) {
           setIsProModalOpen(true);
           toast.error(response.message);
           return;
         }
-        queryClient.invalidateQueries(['links', currentUser?.id]);
+        queryClient.invalidateQueries(['editableLinks', effectiveUserId]);
         setTitle('');
         setUrl('');
         setIsSocial(false);
@@ -75,10 +78,16 @@ const AddLinkModal = ({ isOpen, setIsOpen }) => {
     }
 
     if (isInstantRedirect) {
+      // Collaborators can't set redirect URL
+      if (!isEditingOwnPage) {
+        toast.error('Collaborators cannot set redirect URLs');
+        return;
+      }
       try {
-        await axios.patch('/api/edit', { redirectUrl: url });
+        await axios.patch('/api/edit', { redirectUrl: url, targetUserId });
         queryClient.invalidateQueries(['currentUser']);
         queryClient.invalidateQueries(['users']);
+        queryClient.invalidateQueries(['targetUser', targetUserId]);
         toast.success('Redirect set');
         signalIframe();
         setIsOpen(false);

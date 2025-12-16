@@ -1,10 +1,13 @@
 import useCurrentUser from '@/hooks/useCurrentUser';
+import useEditingContext from '@/hooks/useEditingContext';
 import ProUpgradeBanner from '@/components/core/admin-panel/pro-upgrade-banner';
 
 const ProBannerWrapper = () => {
   const { data: currentUser } = useCurrentUser();
+  const { isEditingOwnPage } = useEditingContext();
 
-  if (!currentUser || currentUser.hasPurchasedPro) return null;
+  // Hide if: no user, already PRO, or editing someone else's page (collaborator)
+  if (!currentUser || currentUser.hasPurchasedPro || !isEditingOwnPage) return null;
 
   return (
     <div 

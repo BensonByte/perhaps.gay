@@ -21,6 +21,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import useCurrentUser from '@/hooks/useCurrentUser';
+import useEditableUser from '@/hooks/useEditableUser';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
 import { motion } from 'framer-motion';
 import usePricing from '@/hooks/usePricing';
@@ -116,8 +117,10 @@ export default function Analytics() {
   const [period, setPeriod] = useState('30d');
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   const { data: currentUser } = useCurrentUser();
+  const { data: editableUser, targetUserId, isEditingOwnPage } = useEditableUser();
+  const displayUser = editableUser || currentUser;
   const pricing = usePricing();
-  const isPro = currentUser?.hasPurchasedPro;
+  const isPro = displayUser?.hasPurchasedPro;
 
   useEffect(() => {
     setDomain(window.location.host);
@@ -128,12 +131,15 @@ export default function Analytics() {
     isLoading,
     refetch,
   } = useQuery({
-    queryKey: ['analytics', period],
+    queryKey: ['analytics', period, targetUserId],
     queryFn: async () => {
-      const response = await axios.get(`/api/analytics?period=${period}`);
+      const url = targetUserId 
+        ? `/api/analytics?period=${period}&targetUserId=${targetUserId}`
+        : `/api/analytics?period=${period}`;
+      const response = await axios.get(url);
       return response.data;
     },
-    enabled: !!currentUser && isPro,
+    enabled: !!displayUser && isPro,
     refetchInterval: 60000, // Refetch every minute
   });
 
@@ -164,7 +170,9 @@ export default function Analytics() {
             <div className="mb-6">
               <h1 className="text-lg font-semibold text-gray-900">Analytics</h1>
               <p className="text-sm text-gray-500">
-                Track your profile performance.
+                {!isEditingOwnPage && displayUser?.handle 
+                  ? `Analytics for @${displayUser.handle}'s page.`
+                  : 'Track your profile performance.'}
               </p>
             </div>
 
@@ -355,7 +363,9 @@ export default function Analytics() {
             <div>
               <h1 className="text-lg font-semibold text-gray-900">Analytics</h1>
               <p className="text-sm text-gray-500">
-                Track your profile performance.
+                {!isEditingOwnPage && displayUser?.handle 
+                  ? `Analytics for @${displayUser.handle}'s page.`
+                  : 'Track your profile performance.'}
               </p>
             </div>
             <div className="flex items-center gap-3">

@@ -1,3 +1,9 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C0T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/14/25 04:42:32 C8T
+ */
 // fixed 4/7/2025
 
 import { db } from '@/lib/db';
@@ -9,6 +15,12 @@ import {
   PREMIUM_HANDLES,
 } from '@/utils/constants';
 import { signOut } from 'next-auth/react';
+import {
+  logActivity,
+  ACTIVITY_ACTIONS,
+  ACTIVITY_CATEGORIES,
+} from '@/lib/activity-logger';
+import { sendEmail, handleChangedEmail, welcomeEmail } from '@/lib/email';
 
 export default async function handler(req, res) {
   if (req.method !== 'PATCH' && req.method !== 'DELETE') {
@@ -24,8 +36,7 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { id } = session.user;
-    //  console.log('User ID:', id);
+    const sessionUserId = session.user.id;
 
     const {
       name,
@@ -39,9 +50,64 @@ export default async function handler(req, res) {
       companyName,
       isPro,
       hasPurchasedPro,
+      isVerified,
+      isStaff,
+      isPartner,
+      isEarlySupporter,
+      hideBranding,
+      showDiscordPresence,
+      targetUserId, // Optional: for collaborators editing another user's page
       ...otherFields
     } = req.body;
+
+    // Determine if editing own page or someone else's
+    let id = sessionUserId;
+    let isCollaborator = false;
+    let collaboratorRole = null;
+
+    if (targetUserId && targetUserId !== sessionUserId) {
+      // Check if user is a collaborator on the target user's page
+      const collaboration = await db.collaborator.findUnique({
+        where: {
+          pageOwnerId_collaboratorId: {
+            pageOwnerId: targetUserId,
+            collaboratorId: sessionUserId,
+          },
+        },
+      });
+
+      if (!collaboration) {
+        return res.status(403).json({ error: 'You do not have permission to edit this page' });
+      }
+
+      isCollaborator = true;
+      collaboratorRole = collaboration.role;
+      id = targetUserId;
+    }
     //  console.log('Received fields:', { name, bio, hasImage: !!image, pronouns, handle, redirectUrl, isAdultContent, isCompany, companyName, isPro, hasPurchasedPro });
+
+    // Collaborator restrictions
+    if (isCollaborator) {
+      // Collaborators cannot delete accounts
+      if (req.method === 'DELETE') {
+        return res.status(403).json({ error: 'Collaborators cannot delete accounts' });
+      }
+
+      // Collaborators cannot change handles
+      if (handle !== undefined) {
+        return res.status(403).json({ error: 'Collaborators cannot change handles' });
+      }
+
+      // Collaborators cannot modify PRO status
+      if (isPro !== undefined || hasPurchasedPro !== undefined) {
+        return res.status(403).json({ error: 'Collaborators cannot modify subscription status' });
+      }
+
+      // Collaborators cannot change redirect URL (could be used for phishing)
+      if (redirectUrl !== undefined) {
+        return res.status(403).json({ error: 'Collaborators cannot modify redirect URLs' });
+      }
+    }
 
     // Handle DELETE request for account deletion
     if (req.method === 'DELETE') {
@@ -107,6 +173,27 @@ export default async function handler(req, res) {
       updateData.isAdultContent = isAdultContent;
     if (isCompany !== undefined) updateData.isCompany = isCompany;
     if (companyName !== undefined) updateData.companyName = companyName;
+    if (isVerified !== undefined) updateData.isVerified = isVerified;
+    if (isStaff !== undefined) updateData.isStaff = isStaff;
+    if (isPartner !== undefined) updateData.isPartner = isPartner;
+    if (isEarlySupporter !== undefined) updateData.isEarlySupporter = isEarlySupporter;
+    
+    // hideBranding is a PRO feature - validate PRO status
+    if (hideBranding !== undefined) {
+      const user = await db.user.findUnique({
+        where: { id },
+        select: { hasPurchasedPro: true },
+      });
+      if (!user?.hasPurchasedPro && hideBranding === true) {
+        return res.status(403).json({ error: 'Hide branding is a PRO feature' });
+      }
+      updateData.hideBranding = hideBranding;
+    }
+
+    // Show Discord presence toggle
+    if (showDiscordPresence !== undefined) {
+      updateData.showDiscordPresence = showDiscordPresence;
+    }
 
     // Handle PRO status updates - only allow downgrading, not upgrading
     if (isPro !== undefined || hasPurchasedPro !== undefined) {
@@ -270,6 +357,18 @@ export default async function handler(req, res) {
       updateData.handle = lowerHandle;
     }
 
+    // Get current user data before update (for handle change email)
+    let oldHandle = null;
+    let userEmail = null;
+    if (updateData.handle) {
+      const currentUser = await db.user.findUnique({
+        where: { id },
+        select: { handle: true, email: true },
+      });
+      oldHandle = currentUser?.handle;
+      userEmail = currentUser?.email;
+    }
+
     //  console.log('Updating user with data:', updateData);
 
     // Update user
@@ -290,8 +389,113 @@ export default async function handler(req, res) {
         companyName: true,
         isPro: true,
         hasPurchasedPro: true,
+        showDiscordPresence: true,
       },
     });
+
+    // Log activity based on what was updated
+    try {
+      const changedFields = Object.keys(updateData);
+
+      if (changedFields.includes('handle')) {
+        await logActivity(id, ACTIVITY_ACTIONS.HANDLE_CHANGED, ACTIVITY_CATEGORIES.PROFILE, {
+          description: `Changed username to @${updateData.handle}`,
+          metadata: { oldHandle, newHandle: updateData.handle },
+          req,
+        });
+
+        if (userEmail) {
+          try {
+            if (oldHandle) {
+              // User changed their handle - send handle change notification
+              const html = handleChangedEmail({
+                name: updatedUser.name,
+                oldHandle,
+                newHandle: updateData.handle,
+              });
+              
+              await sendEmail({
+                to: userEmail,
+                subject: `Your Vibez handle has been changed to @${updateData.handle}`,
+                html,
+              });
+            } else {
+              // User set their handle for the first time (completed onboarding) - send welcome email
+              const html = welcomeEmail({
+                name: updatedUser.name,
+                handle: updateData.handle,
+              });
+              
+              await sendEmail({
+                to: userEmail,
+                subject: 'Welcome to Vibez!',
+                html,
+              });
+              console.log(`Welcome email sent to ${userEmail}`);
+            }
+          } catch (emailError) {
+            console.error('Failed to send email:', emailError);
+            // Don't fail the request if email fails
+          }
+        }
+      }
+
+      if (changedFields.includes('name')) {
+        await logActivity(id, ACTIVITY_ACTIONS.PROFILE_UPDATED, ACTIVITY_CATEGORIES.PROFILE, {
+          description: 'Updated display name',
+          req,
+        });
+      }
+
+      if (changedFields.includes('bio')) {
+        await logActivity(id, ACTIVITY_ACTIONS.BIO_UPDATED, ACTIVITY_CATEGORIES.PROFILE, {
+          req,
+        });
+      }
+
+      if (changedFields.includes('pronouns')) {
+        await logActivity(id, ACTIVITY_ACTIONS.PRONOUNS_UPDATED, ACTIVITY_CATEGORIES.PROFILE, {
+          metadata: { pronouns: updateData.pronouns },
+          req,
+        });
+      }
+
+      if (changedFields.includes('image')) {
+        await logActivity(
+          id,
+          updateData.image === '' ? ACTIVITY_ACTIONS.AVATAR_REMOVED : ACTIVITY_ACTIONS.AVATAR_CHANGED,
+          ACTIVITY_CATEGORIES.PROFILE,
+          { req }
+        );
+      }
+
+      if (changedFields.includes('isCompany')) {
+        await logActivity(
+          id,
+          updateData.isCompany ? ACTIVITY_ACTIONS.BUSINESS_MODE_ENABLED : ACTIVITY_ACTIONS.BUSINESS_MODE_DISABLED,
+          ACTIVITY_CATEGORIES.SETTINGS,
+          { req }
+        );
+      }
+
+      if (changedFields.includes('isAdultContent')) {
+        await logActivity(
+          id,
+          updateData.isAdultContent ? ACTIVITY_ACTIONS.ADULT_CONTENT_ENABLED : ACTIVITY_ACTIONS.ADULT_CONTENT_DISABLED,
+          ACTIVITY_CATEGORIES.SETTINGS,
+          { req }
+        );
+      }
+
+      if (changedFields.includes('isPro') && updateData.isPro === false) {
+        await logActivity(id, ACTIVITY_ACTIONS.PRO_DOWNGRADED, ACTIVITY_CATEGORIES.BILLING, {
+          req,
+        });
+      }
+    } catch (logError) {
+      console.error('Failed to log activity:', logError);
+      // Don't fail the request if logging fails
+    }
 
     //  console.log('User updated successfully');
     return res.status(200).json(updatedUser);

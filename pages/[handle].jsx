@@ -1,5 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
 import LinkCard from '@/components/core/user-profile/links-card';
+import LinksLayout from '@/components/core/user-profile/layouts';
+import HeaderLayout from '@/components/core/user-profile/layouts/header-layouts';
+import DiscordLayout from '@/components/core/user-profile/layouts/discord-layouts';
+import ShoutsLayout from '@/components/core/user-profile/layouts/shouts-layouts';
 import * as Avatar from '@radix-ui/react-avatar';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -33,6 +37,7 @@ import CustomAlert from '@/components/shared/alerts/custom-alert';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import ReportAlert from '@/components/shared/alerts/report-alert';
 import Shouts from '@/components/core/user-profile/shouts';
+import DiscordPresence from '@/components/core/user-profile/discord-presence';
 import { useSession } from 'next-auth/react';
 import { HANDLE_REDIRECTS } from '@/utils/constants';
 
@@ -360,11 +365,23 @@ const ProfilePage = () => {
 
   const buttonStyle = user.buttonStyle || 'rounded-md';
 
+  // Helper to check if link is within its scheduled time
+  const isLinkVisible = (link) => {
+    const now = new Date();
+    if (link.scheduledStart && new Date(link.scheduledStart) > now) {
+      return false; // Not started yet
+    }
+    if (link.scheduledEnd && new Date(link.scheduledEnd) < now) {
+      return false; // Already ended
+    }
+    return true;
+  };
+
   const featuredLinks = links?.filter(
-    (link) => link.isFeatured && !link.archived && !link.isSocial
+    (link) => link.isFeatured && !link.archived && !link.isSocial && isLinkVisible(link)
   );
   const regularLinks = links?.filter(
-    (link) => !link.isFeatured && !link.archived && !link.isSocial
+    (link) => !link.isFeatured && !link.archived && !link.isSocial && isLinkVisible(link)
   );
 
   return (
@@ -566,168 +583,21 @@ const ProfilePage = () => {
           />
         </div>
 
+        {/* Floating Discord (renders outside normal flow if layout is 'floating') */}
+        {user.showDiscordPresence && user.discordId && user.discordLayout === 'floating' && (
+          <DiscordLayout
+            layout="floating"
+            discordId={user.discordId}
+            theme={theme}
+            bodyFont={user.bodyFont}
+          />
+        )}
+
         {/* Main content */}
         <div className="relative z-10">
           <div className="max-w-lg mx-auto px-5 py-16">
-            {/* Profile Header */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="text-center mb-10"
-            >
-              {/* Avatar */}
-              <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.4 }}
-                className="relative w-24 h-24 mx-auto mb-5"
-              >
-                <Image
-                  src={user.image || '/default-avatar.png'}
-                  alt={user.name || user.handle}
-                  fill
-                  className={`object-cover ${
-                    user.profilePictureShape === 'circle'
-                      ? 'rounded-full'
-                      : user.profilePictureShape === 'square'
-                      ? 'rounded-lg'
-                      : 'rounded-full'
-                  }`}
-                  style={{
-                    border: `3px solid ${theme.palette[1]}`,
-                  }}
-                />
-              </motion.div>
-
-              {/* Name and badges */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.1 }}
-                className="flex items-center justify-center gap-2 flex-wrap"
-              >
-                <h1
-                  className="text-2xl font-semibold"
-                  style={{
-                    color: theme.palette[2],
-                    fontFamily: user.headingFont || 'Inter',
-                  }}
-                >
-                  {user.name || user.handle}
-                </h1>
-                <BadgeGroup
-                  isStaff={STAFF_HANDLES.includes(handle) && user.isStaff}
-                  isPartner={PARTNER_HANDLES.includes(handle) && user.isPartner}
-                  isEarlySupporter={
-                    EARLY_SUPPORTER_HANDLES.includes(handle) &&
-                    user.isEarlySupporter
-                  }
-                  isVerified={
-                    VERIFIED_HANDLES.includes(handle) && user.isVerified
-                  }
-                  isPro={user.isPro}
-                  variant="icon"
-                  size="md"
-                />
-              </motion.div>
-
-              {/* Pronouns or Company */}
-              {user.pronouns &&
-                user.pronouns !== 'prefer_not_to_say' &&
-                !user.isCompany && (
-                  <motion.p
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.15 }}
-                    className="text-sm mt-1"
-                    style={{
-                      color: `${theme.palette[2]}80`,
-                      fontFamily: user.bodyFont || 'Inter',
-                    }}
-                  >
-                    {Array.isArray(user.pronouns)
-                      ? user.pronouns.join(' · ')
-                      : user.pronouns.split('|').join(' · ')}
-                  </motion.p>
-                )}
-
-              {user.isCompany && user.companyName && (
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.15 }}
-                  className="text-sm mt-1"
-                  style={{
-                    color: `${theme.palette[2]}80`,
-                    fontFamily: user.bodyFont || 'Inter',
-                  }}
-                >
-                  {user.companyName}
-                </motion.p>
-              )}
-
-              {/* Bio */}
-              {user.bio && (
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.2 }}
-                  className="max-w-sm mx-auto mt-3 text-sm leading-relaxed"
-                  style={{
-                    color: `${theme.palette[2]}cc`,
-                    fontFamily: user.bodyFont || 'Inter',
-                  }}
-                >
-                  {user.bio}
-                </motion.p>
-              )}
-
-              {/* Views */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.25 }}
-                className="flex items-center justify-center gap-1.5 mt-4"
-              >
-                <div
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium"
-                  style={{
-                    backgroundColor: `${theme.palette[2]}08`,
-                    color: `${theme.palette[2]}90`,
-                    fontFamily: user.bodyFont || 'Inter',
-                  }}
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>{user.totalViews?.toLocaleString() || '0'} views</span>
-                </div>
-              </motion.div>
-
-              {/* Social Links */}
-              {links?.some((link) => link.isSocial && !link.archived) && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  className="flex flex-wrap justify-center gap-3 mt-5"
-                >
-                  {links
-                    .filter((link) => link.isSocial && !link.archived)
-                    .map((link) => (
-                      <SocialCards
-                        key={link.id}
-                        title={link.title}
-                        url={link.url}
-                        color={theme.palette[2]}
-                        registerClicks={() => handleRegisterClick(link.id)}
-                      />
-                    ))}
-                </motion.div>
-              )}
-            </motion.div>
-
-            {/* Promo banner for non-PRO */}
-            {!user.hasPurchasedPro && (
+            {/* Promo banner for non-PRO (hidden if hideBranding enabled) - always at top */}
+            {!user.hasPurchasedPro && !user.hideBranding && (
               <PromoBanner
                 theme={theme}
                 headingFont={user.headingFont}
@@ -735,72 +605,122 @@ const ProfilePage = () => {
               />
             )}
 
-            {/* Shouts */}
-            {shouts?.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.1 }}
-                className="mb-8"
-              >
-                <Shouts
-                  shouts={shouts}
-                  user={session?.user}
-                  theme={theme}
-                  isOwner={isOwner}
-                  handle={handle}
-                />
-              </motion.div>
-            )}
-
-            {/* Links */}
-            {links?.filter((link) => !link.isSocial && !link.archived).length >
-              0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.15 }}
-                className="space-y-3"
-              >
-                {links
-                  .filter((link) => !link.isSocial && !link.archived)
-                  .map((link, index) => (
-                    <LinkCard
-                      key={link.id}
-                      title={link.title}
-                      url={link.url}
-                      theme={theme}
-                      buttonStyle={buttonStyle}
-                      isFeatured={link.isFeatured}
-                      registerClicks={() => handleRegisterClick(link.id)}
-                      headingFont={user.headingFont}
-                      bodyFont={user.bodyFont}
-                      index={index}
-                    />
-                  ))}
-              </motion.div>
-            )}
-
-            {/* Contact Information */}
-            {user?.contactInfo &&
-              (user.contactInfo.email ||
-                user.contactInfo.phone ||
-                user.contactInfo.location ||
-                user.contactInfo.website) && (
-                <motion.div
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.2 }}
-                  className="mt-8"
-                >
-                  <ContactInfo
-                    contactInfo={user.contactInfo}
-                    theme={theme}
-                    headingFont={user.headingFont}
-                    bodyFont={user.bodyFont}
-                  />
-                </motion.div>
-              )}
+            {/* Dynamic Section Rendering based on sectionOrder */}
+            {(() => {
+              // Normalize sectionOrder to new format with visibility
+              const defaultSections = [
+                { id: 'header', visible: true },
+                { id: 'discord', visible: true },
+                { id: 'shouts', visible: true },
+                { id: 'links', visible: true },
+                { id: 'contact', visible: true },
+              ];
+              const rawOrder = user.sectionOrder || defaultSections;
+              const sections = Array.isArray(rawOrder) 
+                ? (typeof rawOrder[0] === 'string' 
+                    ? rawOrder.map(id => ({ id, visible: true })) 
+                    : rawOrder)
+                : defaultSections;
+              
+              return sections
+                .filter(section => section.visible !== false) // Only render visible sections
+                .map((section) => {
+                  const sectionId = typeof section === 'string' ? section : section.id;
+                  switch (sectionId) {
+                    case 'header':
+                      return (
+                        <HeaderLayout
+                          key="header"
+                          layout={user.headerLayout || 'centered'}
+                          user={user}
+                          handle={handle}
+                          theme={theme}
+                          links={links}
+                          onSocialClick={handleRegisterClick}
+                          isLinkVisible={isLinkVisible}
+                          discordId={user.discordId}
+                          discordLayout={user.discordLayout}
+                        />
+                      );
+                    
+                    case 'discord':
+                      // Skip if floating (already rendered above) or not enabled
+                      if (!user.showDiscordPresence || !user.discordId || user.discordLayout === 'floating') {
+                        return null;
+                      }
+                      return (
+                        <DiscordLayout
+                          key="discord"
+                          layout={user.discordLayout || 'full'}
+                          discordId={user.discordId}
+                          theme={theme}
+                          bodyFont={user.bodyFont}
+                        />
+                      );
+                    
+                    case 'shouts':
+                      if (!shouts?.length) return null;
+                      return (
+                        <ShoutsLayout
+                          key="shouts"
+                          layout={user.shoutsLayout || 'feed'}
+                          shouts={shouts}
+                          user={user}
+                          theme={theme}
+                          isOwner={isOwner}
+                          handle={handle}
+                          session={session}
+                        />
+                      );
+                    
+                    case 'links': {
+                      const visibleLinks = links?.filter((link) => !link.isSocial && !link.archived && isLinkVisible(link)) || [];
+                      if (visibleLinks.length === 0) return null;
+                      return (
+                        <div key="links" className="mb-8">
+                          <LinksLayout
+                            links={visibleLinks}
+                            layout={user.linksLayout || 'list'}
+                            theme={theme}
+                            buttonStyle={buttonStyle}
+                            headingFont={user.headingFont}
+                            bodyFont={user.bodyFont}
+                            onLinkClick={handleRegisterClick}
+                          />
+                        </div>
+                      );
+                    }
+                    
+                    case 'contact':
+                      if (!user?.contactInfo || 
+                          (!user.contactInfo.email && 
+                           !user.contactInfo.phone && 
+                           !user.contactInfo.location && 
+                           !user.contactInfo.website)) {
+                        return null;
+                      }
+                      return (
+                        <motion.div
+                          key="contact"
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.4, delay: 0.2 }}
+                          className="mb-8"
+                        >
+                          <ContactInfo
+                            contactInfo={user.contactInfo}
+                            theme={theme}
+                            headingFont={user.headingFont}
+                            bodyFont={user.bodyFont}
+                          />
+                        </motion.div>
+                      );
+                    
+                    default:
+                      return null;
+                  }
+                });
+            })()}
 
             {/* Footer */}
             <motion.footer

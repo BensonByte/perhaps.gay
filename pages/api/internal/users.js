@@ -33,8 +33,12 @@ export default async function handler(req, res) {
         handle: true,
         email: true,
         createdAt: true,
+        updatedAt: true,
+        lastLoginAt: true,
         isPro: true,
+        hasPurchasedPro: true,
         isSuspended: true,
+        marketingEmails: true,
       },
     });
 

@@ -12,6 +12,7 @@ import EditLinkModal from '../modals/edit-link';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import useCurrentUser from '@/hooks/useCurrentUser';
+import useEditableUser from '@/hooks/useEditableUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { signalIframe } from '@/utils/helpers';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
@@ -30,16 +31,17 @@ const PopoverDesktop = ({ id, title, url, archived, isFeatured = false }) => {
   const [showArchiveAlert, setShowArchiveAlert] = useState(false);
 
   const { data: currentUser } = useCurrentUser();
+  const { targetUserId, effectiveUserId } = useEditableUser();
   const queryClient = useQueryClient();
   const { isMobile } = useMediaQuery();
 
   const archiveMutation = useMutation(
     async () => {
-      await axios.patch(`/api/links/${id}`, { archived: !isArchived });
+      await axios.patch(`/api/links/${id}`, { archived: !isArchived, targetUserId });
     },
     {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['links', currentUser?.id] });
+        queryClient.invalidateQueries({ queryKey: ['editableLinks', effectiveUserId] });
         signalIframe();
       },
       onError: () => {
@@ -50,11 +52,11 @@ const PopoverDesktop = ({ id, title, url, archived, isFeatured = false }) => {
 
   const pinMutation = useMutation(
     async () => {
-      await axios.patch(`/api/links/${id}`, { isFeatured: !isPinned });
+      await axios.patch(`/api/links/${id}`, { isFeatured: !isPinned, targetUserId });
     },
     {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['links', currentUser?.id] });
+        queryClient.invalidateQueries({ queryKey: ['editableLinks', effectiveUserId] });
         signalIframe();
         toast.success(isPinned ? 'Unpinned' : 'Pinned to top');
       },
@@ -80,11 +82,11 @@ const PopoverDesktop = ({ id, title, url, archived, isFeatured = false }) => {
 
   const deleteMutation = useMutation(
     async () => {
-      await axios.delete(`/api/links/${id}`);
+      await axios.delete(`/api/links/${id}`, { data: { targetUserId } });
     },
     {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['links', currentUser?.id] });
+        queryClient.invalidateQueries({ queryKey: ['editableLinks', effectiveUserId] });
         signalIframe();
         toast.success('Deleted');
       },

@@ -30,6 +30,7 @@ model User {
   hashedPassword String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+  lastLoginAt    DateTime?
   isAdultContent Boolean   @default(false)
   isVerified     Boolean   @default(false)
   isCompany      Boolean   @default(false)
@@ -39,7 +40,10 @@ model User {
   isPartner      Boolean   @default(false)
   isEarlySupporter Boolean @default(false)
   isSuspended    Boolean   @default(false)
+  hideBranding   Boolean   @default(false) // PRO feature to hide "Made with Vibez" branding
+  showDiscordPresence Boolean @default(false) // Show Discord activity on profile
   marketingEmails Boolean  @default(false)
+  welcomeEmailSent Boolean @default(false)
   companyName    String?
   redirectUrl    String?
   backgroundImage String?
@@ -52,6 +56,10 @@ model User {
   links          Link[]
   linksLocation  String?   @default("top")
   linksLayout    String    @default("list")
+  headerLayout   String    @default("centered")  // centered, left_aligned, right_aligned, banner, minimal, card
+  discordLayout  String    @default("full")      // compact, full, inline, floating
+  shoutsLayout   String    @default("feed")      // feed, compact_list, single_featured
+  sectionOrder   String    @default("[\"header\",\"discord\",\"shouts\",\"links\",\"contact\"]")
   themePalette   String    @default("{\"name\": \"Light\", \"palette\": [\"#FFFFFF\", \"#F2F2F2\", \"#1F2937\", \"#6170F8\"]}")
   buttonStyle    String    @default("rounded-md")
   totalViews     Int       @default(0)
@@ -63,10 +71,39 @@ model User {
   likedShouts    ShoutLike[]
   comments       ShoutComment[]
   pageViews      PageView[]
+  activityLogs   ActivityLog[]
   createdGiftCodes   GiftCode[]  @relation("CreatedGiftCodes")
   redeemedGiftCodes  GiftCode[]  @relation("RedeemedGiftCodes")
+  
+  // Collaborator relations
+  collaboratorsOnMyPage  Collaborator[] @relation("PageOwner")      // People who can edit my page
+  pagesICanEdit          Collaborator[] @relation("CollaboratorUser") // Pages I can edit
+  sentInvites            CollaboratorInvite[] @relation("InviteSender")
+  receivedInvites        CollaboratorInvite[] @relation("InviteRecipient")
 
   @@unique([handle, email], name: "handle_email_unique")
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  userId      String
+  action      String   // login, logout, profile_update, link_created, link_deleted, theme_changed, etc.
+  category    String   // auth, profile, links, settings, security, billing
+  description String   @db.NVarChar(500)
+  metadata    String?  @db.NVarChar(2000) // JSON string for additional data
+  ipAddress   String?
+  userAgent   String?  @db.NVarChar(500)
+  device      String?  // mobile, tablet, desktop
+  browser     String?
+  country     String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([action])
+  @@index([category])
 }
 
 model ContactInfo {
@@ -117,19 +154,22 @@ model Account {
 }
 
 model Link {
-  id          String   @id @default(cuid())
-  title       String
-  url         String
-  archived    Boolean  @default(false)
-  order       Int
-  isSocial    Boolean @default(false)
-  isFeatured  Boolean @default(false)
-  clicks      Int     @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  clickEvents LinkClick[]
+  id            String    @id @default(cuid())
+  title         String
+  url           String
+  archived      Boolean   @default(false)
+  order         Int
+  isSocial      Boolean   @default(false)
+  isFeatured    Boolean   @default(false)
+  clicks        Int       @default(0)
+  // Scheduling fields (PRO feature)
+  scheduledStart DateTime? // When link becomes visible
+  scheduledEnd   DateTime? // When link becomes hidden
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clickEvents   LinkClick[]
   
   @@index([userId])
 }
@@ -277,4 +317,70 @@ model MaintenanceBanner {
   isFullWidth       Boolean @default(false)
 }
 
+// Page sharing / Collaborators
+model Collaborator {
+  id             String   @id @default(cuid())
+  pageOwnerId    String   // The user who owns the page
+  collaboratorId String   // The user who can edit the page
+  role           String   @default("editor") // editor, admin
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  pageOwner      User     @relation("PageOwner", fields: [pageOwnerId], references: [id], onDelete: Cascade)
+  collaborator   User     @relation("CollaboratorUser", fields: [collaboratorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@unique([pageOwnerId, collaboratorId])
+  @@index([pageOwnerId])
+  @@index([collaboratorId])
+}
+
+model CollaboratorInvite {
+  id           String    @id @default(cuid())
+  senderId     String    // User who sent the invite
+  recipientId  String?   // User who received (null if they don't have account yet)
+  email        String    // Email the invite was sent to
+  role         String    @default("editor") // editor, admin
+  token        String    @unique // Unique token for accepting invite
+  status       String    @default("pending") // pending, accepted, declined, expired
+  expiresAt    DateTime  // When the invite expires
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  
+  sender       User      @relation("InviteSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient    User?     @relation("InviteRecipient", fields: [recipientId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([senderId])
+  @@index([recipientId])
+  @@index([email])
+  @@index([token])
+}
+
+// Changelogs - managed from internal admin
+model Changelog {
+  id          String   @id @default(cuid())
+  version     String   // e.g., "2.1.0"
+  date        DateTime @default(now())
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  changes     ChangelogEntry[]
+
+  @@index([published])
+  @@index([date])
+}
+
+model ChangelogEntry {
+  id           String    @id @default(cuid())
+  changelogId  String
+  type         String    // feature, improvement, security, redesign, bugfix
+  title        String
+  description  String    @db.NVarChar(1000)
+  details      String?   @db.NVarChar(4000) // JSON array of strings
+  image        String?   @db.Text // R2 image URL
+  order        Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  changelog    Changelog @relation(fields: [changelogId], references: [id], onDelete: Cascade)
+
+  @@index([changelogId])
+}

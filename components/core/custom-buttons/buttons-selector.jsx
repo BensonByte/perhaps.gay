@@ -1,5 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import useCurrentUser from '@/hooks/useCurrentUser';
+import useEditableUser from '@/hooks/useEditableUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -10,10 +11,12 @@ import { Check } from 'lucide-react';
 
 const ButtonSelector = () => {
   const { data: currentUser } = useCurrentUser();
+  const { data: editableUser, targetUserId } = useEditableUser();
+  const displayUser = editableUser || currentUser;
   const [buttonStyle, setButtonStyle] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
-  const buttonFromDB = currentUser?.buttonStyle;
+  const buttonFromDB = displayUser?.buttonStyle;
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -25,24 +28,26 @@ const ButtonSelector = () => {
     async (buttonCSS) => {
       await axios.patch('/api/customize', {
         buttonStyle: buttonCSS,
-        themePalette: currentUser?.themePalette,
+        targetUserId,
       });
     },
     {
       onSuccess: () => {
         queryClient.invalidateQueries('users');
+        queryClient.invalidateQueries(['currentUser']);
+        queryClient.invalidateQueries(['targetUser', targetUserId]);
         signalIframe();
         toast.success('Saved');
       },
-      onError: () => {
-        toast.error('Failed');
+      onError: (err) => {
+        toast.error(err?.response?.data?.error || 'Failed to save');
         setButtonStyle(buttonFromDB || localStorage.getItem('button-style'));
       },
     }
   );
 
   const handleChangeBtn = async (buttonCSS, proOnly) => {
-    if (proOnly && !currentUser?.hasPurchasedPro) {
+    if (proOnly && !displayUser?.hasPurchasedPro) {
       setIsProModalOpen(true);
       return;
     }

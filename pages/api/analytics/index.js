@@ -1,3 +1,9 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 02:52:04 C4T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/14/25 20:57:23 C0T
+ */
 import { db } from '@/lib/db';
 import serverAuth from '@/lib/serverAuth';
 
@@ -13,7 +19,28 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { period = '30d' } = req.query;
+    const { period = '30d', targetUserId } = req.query;
+
+    // Determine if viewing own analytics or collaborator's
+    let effectiveUserId = currentUser.id;
+
+    if (targetUserId && targetUserId !== currentUser.id) {
+      // Check if user is a collaborator on the target page
+      const collaboration = await db.collaborator.findUnique({
+        where: {
+          pageOwnerId_collaboratorId: {
+            pageOwnerId: targetUserId,
+            collaboratorId: currentUser.id,
+          },
+        },
+      });
+
+      if (!collaboration) {
+        return res.status(403).json({ error: 'You are not a collaborator on this page' });
+      }
+
+      effectiveUserId = targetUserId;
+    }
 
     // Calculate date range
     const now = new Date();
@@ -44,7 +71,7 @@ export default async function handler(req, res) {
     // Get all page views for the period
     const pageViews = await db.pageView.findMany({
       where: {
-        userId: currentUser.id,
+        userId: effectiveUserId,
         timestamp: {
           gte: startDate,
         },
@@ -57,7 +84,7 @@ export default async function handler(req, res) {
     // Get all link clicks for the period
     const linkClicks = await db.linkClick.findMany({
       where: {
-        userId: currentUser.id,
+        userId: effectiveUserId,
         timestamp: {
           gte: startDate,
         },
@@ -79,7 +106,7 @@ export default async function handler(req, res) {
     // Get user's links with click counts
     const links = await db.link.findMany({
       where: {
-        userId: currentUser.id,
+        userId: effectiveUserId,
         archived: false,
       },
       select: {
@@ -108,7 +135,7 @@ export default async function handler(req, res) {
 
     const previousViews = await db.pageView.count({
       where: {
-        userId: currentUser.id,
+        userId: effectiveUserId,
         timestamp: {
           gte: previousStart,
           lt: startDate,
@@ -118,7 +145,7 @@ export default async function handler(req, res) {
 
     const previousClicks = await db.linkClick.count({
       where: {
-        userId: currentUser.id,
+        userId: effectiveUserId,
         timestamp: {
           gte: previousStart,
           lt: startDate,

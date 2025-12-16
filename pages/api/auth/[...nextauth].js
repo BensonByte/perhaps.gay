@@ -1,13 +1,25 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C0T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/14/25 04:42:20 C9T
+ */
 // fixed 4/7/2025
 
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
 import GoogleProvider from 'next-auth/providers/google';
 import GitHubProvider from 'next-auth/providers/github';
+import DiscordProvider from 'next-auth/providers/discord';
 import EmailProvider from 'next-auth/providers/email';
 import { db } from '@/lib/db';
 import NextAuth from 'next-auth/next';
 import { nanoid } from 'nanoid';
-import { sendEmail, generateEmailTemplate } from '@/lib/email';
+import { sendEmail, generateEmailTemplate, magicLinkEmail, welcomeEmail } from '@/lib/email';
+import {
+  logActivity,
+  ACTIVITY_ACTIONS,
+  ACTIVITY_CATEGORIES,
+} from '@/lib/activity-logger';
 
 // SMTP2GO configuration for NextAuth
 const SMTP_CONFIG = {
@@ -29,21 +41,25 @@ const customAdapter = {
     // Generate a random temporary username to avoid conflicts
     const tempUsername = `user_${nanoid(10)}`;
     
-    // Extract name from email (everything before @)
-    const emailName = data.email.split('@')[0];
-    // Capitalize first letter and replace special characters with spaces
-    const formattedName = emailName
-      .charAt(0).toUpperCase() + 
-      emailName.slice(1)
-      .replace(/[._-]/g, ' ');
+    // Use provider name if available, otherwise extract from email
+    let displayName = data.name;
+    if (!displayName) {
+      // Extract name from email (everything before @)
+      const emailName = data.email.split('@')[0];
+      // Capitalize first letter and replace special characters with spaces
+      displayName = emailName
+        .charAt(0).toUpperCase() + 
+        emailName.slice(1)
+        .replace(/[._-]/g, ' ');
+    }
     
-    // Create user with temporary username and name from email
+    // Create user with temporary username and provider name/image
     const user = await db.user.create({
       data: {
         email: data.email,
         emailVerified: data.emailVerified,
-        image: data.image,
-        name: formattedName,
+        image: data.image, // Discord/Google/GitHub avatar
+        name: displayName,
         username: tempUsername // Use temporary username
       }
     });
@@ -80,41 +96,21 @@ export const authOptions = {
           // Get current hostname from URL
           let domain = 'vibez.lol';
           try {
-            // Parse the URL to get the host
             const urlObj = new URL(url);
             domain = urlObj.hostname;
           } catch (e) {
             console.error('Error parsing URL:', e);
           }
 
-          // Generate email template
-          const emailHtml = generateEmailTemplate({
-            title: `Sign in to ${domain}`, 
-            message: 'We\'ve sent you a magic link to sign in to your account.',
-            buttonText: 'Continue to Sign In',
-            buttonUrl: url,
-            domain,
-            features: [
-              {
-                icon: 'clock',
-                title: 'Limited time access',
-                description: 'This magic link is valid for 24 hours only.'
-              },
-              {
-                icon: 'lock',
-                title: 'Secure one-time use',
-                description: 'For your security, this link will expire after use.'
-              }
-            ],
-            footer: "If you didn't request this email, you can safely ignore it."
-          });
+          // Generate email using the new template
+          const emailHtml = magicLinkEmail({ url, domain });
 
           // Send the email
           await sendEmail({
             to: email,
             subject: `Sign in to ${domain}`,
             html: emailHtml,
-            text: `Welcome to ${domain}!\n\nClick this link to sign in:\n${url}\n\nThis link is valid for 24 hours. If you don't see the email, check your spam folder.\n\nIf you didn't request this email, you can safely ignore it.\n\nIf you believe you received this email by mistake, contact support at ${domain}/support`,
+            text: `Sign in to ${domain}\n\nClick this link to sign in:\n${url}\n\nThis link is valid for 24 hours.\n\nIf you didn't request this email, you can safely ignore it.`,
             sender: from || `${domain} <no-reply@vibez.lol>`
           });
           
@@ -135,9 +131,59 @@ export const authOptions = {
       clientSecret: process.env.GITHUB_CLIENT_SECRET,
       allowDangerousEmailAccountLinking: true,
     }),
+    DiscordProvider({
+      clientId: process.env.DISCORD_CLIENT_ID,
+      clientSecret: process.env.DISCORD_CLIENT_SECRET,
+      allowDangerousEmailAccountLinking: true,
+      profile(profile) {
+        // Build Discord avatar URL
+        let avatarUrl = null;
+        if (profile.avatar) {
+          // Animated avatars start with 'a_'
+          const format = profile.avatar.startsWith('a_') ? 'gif' : 'png';
+          avatarUrl = `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.${format}?size=256`;
+        } else {
+          // Default Discord avatar based on discriminator or user id
+          const defaultIndex = profile.discriminator === '0' 
+            ? (BigInt(profile.id) >> 22n) % 6n 
+            : parseInt(profile.discriminator) % 5;
+          avatarUrl = `https://cdn.discordapp.com/embed/avatars/${defaultIndex}.png`;
+        }
+        
+        return {
+          id: profile.id,
+          name: profile.global_name || profile.username,
+          email: profile.email,
+          image: avatarUrl,
+        };
+      },
+    }),
   ],
 
   callbacks: {
+    async signIn({ user, account, profile }) {
+      // For OAuth providers, check if user exists (for login, not linking)
+      // Account linking is handled by a separate endpoint
+      if (account?.provider !== 'email' && profile?.email) {
+        const existingUser = await db.user.findFirst({
+          where: { 
+            OR: [
+              { email: profile.email.toLowerCase() },
+              { accounts: { some: { providerAccountId: account.providerAccountId } } }
+            ]
+          },
+          select: { id: true },
+        });
+        
+        // If no existing user, redirect to register
+        if (!existingUser) {
+          return '/register?error=NoAccount&message=Please+sign+up+first+to+agree+to+our+terms';
+        }
+      }
+      
+      return true;
+    },
+
     async session({ token, session }) {
       if (!token) return null;
 
@@ -210,6 +256,73 @@ export const authOptions = {
       // Default redirect to admin
       return '/admin';
     }
+  },
+
+  events: {
+    async signIn({ user, account, isNewUser }) {
+      // Log sign-in activity and update last login time
+      if (user?.id) {
+        try {
+          // Update last login timestamp
+          await db.user.update({
+            where: { id: user.id },
+            data: { lastLoginAt: new Date() },
+          });
+
+          await logActivity(
+            user.id,
+            ACTIVITY_ACTIONS.LOGIN,
+            ACTIVITY_CATEGORIES.AUTH,
+            {
+              description: `Signed in via ${account?.provider || 'email'}`,
+              metadata: {
+                provider: account?.provider || 'email',
+                isNewUser: isNewUser || false,
+              },
+            }
+          );
+
+          // Schedule founder welcome email for new users (5 minutes after signup)
+          // Note: The immediate welcome email is sent after onboarding when they set their handle
+          // The founder email is sent 5 min later as a personal follow-up
+          if (isNewUser) {
+            const FIVE_MINUTES = 5 * 60 * 1000;
+            setTimeout(async () => {
+              try {
+                const baseUrl = process.env.NEXTAUTH_URL || 'https://vibez.lol';
+                await fetch(`${baseUrl}/api/send-followup-email`, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'x-internal-key': process.env.INTERNAL_API_KEY || 'vibez-internal-2024',
+                  },
+                  body: JSON.stringify({ userId: user.id }),
+                });
+                console.log(`Scheduled founder welcome email for user ${user.id}`);
+              } catch (error) {
+                console.error('Failed to send founder welcome email:', error);
+              }
+            }, FIVE_MINUTES);
+          }
+        } catch (error) {
+          console.error('Failed to log sign-in activity:', error);
+        }
+      }
+    },
+    async signOut({ token }) {
+      // Log sign-out activity
+      if (token?.id) {
+        try {
+          await logActivity(
+            token.id,
+            ACTIVITY_ACTIONS.LOGOUT,
+            ACTIVITY_CATEGORIES.AUTH
+          );
+        } catch (error) {
+          console.error('Failed to log sign-out activity:', error);
+        }
+      }
+    },
   },
 };
 

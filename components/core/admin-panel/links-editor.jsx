@@ -6,6 +6,8 @@ import {
   Trash2,
   Archive,
   EyeOff,
+  Image as ImageIcon,
+  X,
 } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import AddLinkModal from '../../shared/modals/add-new-link';
@@ -13,6 +15,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import Link from './link';
 import useCurrentUser from '@/hooks/useCurrentUser';
+import useEditableUser from '@/hooks/useEditableUser';
+import useEditableLinks from '@/hooks/useEditableLinks';
 import {
   DndContext,
   closestCenter,
@@ -54,18 +58,27 @@ const SectionHeader = ({ title, description, count, max }) => (
 
 const LinksEditor = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const { data: currentUser } = useCurrentUser();
-  const userId = currentUser?.id ? currentUser.id : null;
   const [newShout, setNewShout] = useState('');
+  const [shoutImages, setShoutImages] = useState([]);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
+  
+  // Hooks - define queryClient first since other hooks use it
+  const queryClient = useQueryClient();
+  const { data: currentUser } = useCurrentUser();
+  const { data: editableUser, isEditingOwnPage, targetUserId } = useEditableUser();
+  const { data: userLinks, isLoading, effectiveUserId } = useEditableLinks();
+  
+  const userId = editableUser?.id ? editableUser.id : null;
 
+  // Shouts - only for own page
   const { data: shouts, isLoading: shoutsLoading } = useQuery(
     ['shouts', currentUser?.id],
     async () => {
       const response = await axios.get('/api/shouts');
       return response.data;
     },
-    { enabled: !!currentUser?.id }
+    { enabled: !!currentUser?.id && isEditingOwnPage }
   );
 
   const createShoutMutation = useMutation(
@@ -77,6 +90,7 @@ const LinksEditor = () => {
       onSuccess: () => {
         queryClient.invalidateQueries(['shouts', currentUser?.id]);
         setNewShout('');
+        setShoutImages([]);
         toast.success('Posted');
       },
       onError: (error) => {
@@ -85,10 +99,66 @@ const LinksEditor = () => {
     }
   );
 
+  const handleShoutImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image');
+      return;
+    }
+    
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Max 5MB');
+      return;
+    }
+    
+    setIsUploadingImage(true);
+    
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const response = await axios.post('/api/upload/shout', {
+            file: reader.result,
+            filename: file.name,
+            contentType: file.type,
+          });
+          
+          if (response.data.url) {
+            setShoutImages(prev => [...prev, response.data.url]);
+          }
+        } catch (error) {
+          toast.error(error.response?.data?.error || 'Failed to upload');
+        } finally {
+          setIsUploadingImage(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      toast.error('Failed to read file');
+      setIsUploadingImage(false);
+    }
+    
+    // Reset input
+    e.target.value = '';
+  };
+
+  const handleRemoveShoutImage = (index) => {
+    setShoutImages(prev => prev.filter((_, i) => i !== index));
+  };
+
   const handleAddShout = async (e) => {
     e.preventDefault();
-    if (!newShout.trim()) return;
-    await createShoutMutation.mutateAsync(newShout);
+    if (!newShout.trim() && shoutImages.length === 0) return;
+    
+    // Append image URLs to content
+    let content = newShout.trim();
+    if (shoutImages.length > 0) {
+      content += '\n' + shoutImages.join('\n');
+    }
+    
+    await createShoutMutation.mutateAsync(content);
   };
 
   const mouseSensor = useSensor(MouseSensor);
@@ -96,20 +166,17 @@ const LinksEditor = () => {
   const keyboardSensor = useSensor(KeyboardSensor);
   const sensors = useSensors(mouseSensor, touchSensor, keyboardSensor);
 
-  const { data: userLinks, isLoading } = useLinks(userId);
-  const queryClient = useQueryClient();
-
   const updateLinksOrderMutation = useMutation(
     async (newLinks) => {
       const orderUpdates = newLinks.map((link, index) => ({
         id: link.id,
         order: index,
       }));
-      await axios.put(`/api/links`, { links: orderUpdates });
+      await axios.put(`/api/links`, { links: orderUpdates, targetUserId });
     },
     {
       onSuccess: () => {
-        queryClient.invalidateQueries(['links', currentUser?.id]);
+        queryClient.invalidateQueries(['editableLinks', effectiveUserId]);
         signalIframe();
       },
     }
@@ -121,7 +188,7 @@ const LinksEditor = () => {
       const activeIndex = userLinks.findIndex((link) => link.id === active.id);
       const overIndex = userLinks.findIndex((link) => link.id === over.id);
       const newLinks = arrayMove(userLinks, activeIndex, overIndex);
-      queryClient.setQueryData(['links', currentUser?.id], () => newLinks);
+      queryClient.setQueryData(['editableLinks', effectiveUserId], () => newLinks);
       await toast.promise(updateLinksOrderMutation.mutateAsync(newLinks), {
         loading: 'Saving...',
         success: 'Saved',
@@ -137,7 +204,7 @@ const LinksEditor = () => {
       ?.filter((link) => !link.isSocial && !link.archived)
       .sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0)) || [];
   const archivedLinks = userLinks?.filter((link) => link.archived) || [];
-  const isPro = currentUser?.hasPurchasedPro;
+  const isPro = editableUser?.hasPurchasedPro;
 
   return (
     <>
@@ -371,66 +438,108 @@ const LinksEditor = () => {
           )}
 
           {/* Shouts */}
-          <div className="border border-gray-200 rounded-lg bg-white p-4">
-            <SectionHeader title="Shouts" description="Share updates" />
-            <form onSubmit={handleAddShout} className="mb-4">
-              <div className="flex gap-2">
-                <div className="flex-1 relative">
-                  <textarea
-                    value={newShout}
-                    onChange={(e) => {
-                      if (e.target.value.length <= 500)
-                        setNewShout(e.target.value);
-                      e.target.style.height = 'auto';
-                      e.target.style.height =
-                        Math.min(e.target.scrollHeight, 200) + 'px';
-                    }}
-                    placeholder="What's on your mind?"
-                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md resize-none min-h-[40px]"
-                  />
-                  {newShout.length > 0 && (
-                    <span
-                      className={`absolute right-2 bottom-2 text-xs ${
-                        newShout.length >= 480
-                          ? 'text-red-500'
-                          : 'text-gray-400'
-                      }`}
+          {/* Shouts - only show when editing own page */}
+          {isEditingOwnPage && (
+            <div className="border border-gray-200 rounded-lg bg-white p-4">
+              <SectionHeader title="Shouts" description="Share updates" />
+              <form onSubmit={handleAddShout} className="mb-4">
+                <div className="flex gap-2">
+                  <div className="flex-1 relative">
+                    <textarea
+                      value={newShout}
+                      onChange={(e) => {
+                        if (e.target.value.length <= 500)
+                          setNewShout(e.target.value);
+                        e.target.style.height = 'auto';
+                        e.target.style.height =
+                          Math.min(e.target.scrollHeight, 200) + 'px';
+                      }}
+                      placeholder="What's on your mind?"
+                      className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md resize-none min-h-[40px]"
+                    />
+                    {newShout.length > 0 && (
+                      <span
+                        className={`absolute right-2 bottom-2 text-xs ${
+                          newShout.length >= 480
+                            ? 'text-red-500'
+                            : 'text-gray-400'
+                        }`}
+                      >
+                        {500 - newShout.length}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-2 self-start">
+                    <button
+                      type="submit"
+                      disabled={createShoutMutation.isLoading || (!newShout.trim() && shoutImages.length === 0)}
+                      className="h-10 px-4 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
                     >
-                      {500 - newShout.length}
-                    </span>
-                  )}
+                      Post
+                    </button>
+                    <label className={`h-10 px-3 flex items-center justify-center bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200 cursor-pointer border border-gray-200 ${isUploadingImage ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/gif,image/webp"
+                        onChange={handleShoutImageUpload}
+                        disabled={isUploadingImage}
+                        className="hidden"
+                      />
+                      {isUploadingImage ? (
+                        <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <ImageIcon className="w-4 h-4" />
+                      )}
+                    </label>
+                  </div>
                 </div>
-                <button
-                  type="submit"
-                  disabled={createShoutMutation.isLoading || !newShout.trim()}
-                  className="h-10 px-4 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50 self-start"
-                >
-                  Post
-                </button>
-              </div>
-              <p className="text-xs text-gray-500 mt-2">
-                Tip: Paste Imgur links for images
-              </p>
-            </form>
+                
+                {/* Image previews */}
+                {shoutImages.length > 0 && (
+                  <div className="flex gap-2 mt-3 flex-wrap">
+                    {shoutImages.map((url, index) => (
+                      <div key={index} className="relative group">
+                        <img
+                          src={url}
+                          alt={`Upload ${index + 1}`}
+                          className="w-16 h-16 object-cover rounded-md border border-gray-200"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveShoutImage(index)}
+                          className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                <p className="text-xs text-gray-500 mt-2">
+                  Click the image icon to upload photos
+                </p>
+              </form>
 
-            {shoutsLoading ? (
-              <p className="text-xs text-gray-500 text-center py-4">
-                Loading...
-              </p>
-            ) : shouts?.length > 0 ? (
-              <AdminShouts
-                shouts={shouts}
-                user={currentUser}
-                theme={{
-                  palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
-                }}
-              />
-            ) : (
-              <p className="text-xs text-gray-500 text-center py-4">
-                No shouts yet
-              </p>
-            )}
-          </div>
+              {shoutsLoading ? (
+                <p className="text-xs text-gray-500 text-center py-4">
+                  Loading...
+                </p>
+              ) : shouts?.length > 0 ? (
+                <AdminShouts
+                  shouts={shouts}
+                  user={currentUser}
+                  theme={{
+                    palette: ['#FFFFFF', '#F2F2F2', '#1F2937', '#6170F8'],
+                  }}
+                />
+              ) : (
+                <p className="text-xs text-gray-500 text-center py-4">
+                  No shouts yet
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="h-20" />
         </div>

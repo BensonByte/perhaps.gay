@@ -21,27 +21,30 @@ import ReportShoutAlert from '@/components/shared/alerts/report-shout-alert';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 
-// Function to extract imgur URLs from text
-const extractImgurUrls = (text) => {
-  const imgurRegex =
-    /(https?:\/\/(?:i\.)?imgur\.com\/(?:a\/)?[a-zA-Z0-9]{5,7}(?:\.[a-zA-Z]{3,4})?)/g;
-  return text.match(imgurRegex) || [];
+// Function to extract image URLs from text (supports imgur and R2 CDN)
+const extractImageUrls = (text) => {
+  // Match imgur URLs and cdn.townhall.gg URLs
+  const imageRegex =
+    /(https?:\/\/(?:i\.)?imgur\.com\/(?:a\/)?[a-zA-Z0-9]{5,7}(?:\.[a-zA-Z]{3,4})?|https?:\/\/cdn\.townhall\.gg\/[^\s]+)/g;
+  return text.match(imageRegex) || [];
 };
 
 // Function to convert imgur URLs to direct image URLs if needed
-const getImgurImageUrl = (url) => {
-  if (url.match(/\.(jpg|jpeg|png|gif)$/i)) {
+const getImageUrl = (url) => {
+  // If it's an R2 URL or already has an extension, return as-is
+  if (url.includes('cdn.townhall.gg') || url.match(/\.(jpg|jpeg|png|gif|webp)$/i)) {
     return url;
   }
+  // Imgur URL without extension
   const id = url.split('/').pop();
   return `https://i.imgur.com/${id}.jpg`;
 };
 
-// Function to remove imgur URLs from text
-const removeImgurUrls = (text) => {
-  const imgurRegex =
-    /(https?:\/\/(?:i\.)?imgur\.com\/(?:a\/)?[a-zA-Z0-9]{5,7}(?:\.[a-zA-Z]{3,4})?)/g;
-  return text.replace(imgurRegex, '').trim();
+// Function to remove image URLs from text
+const removeImageUrls = (text) => {
+  const imageRegex =
+    /(https?:\/\/(?:i\.)?imgur\.com\/(?:a\/)?[a-zA-Z0-9]{5,7}(?:\.[a-zA-Z]{3,4})?|https?:\/\/cdn\.townhall\.gg\/[^\s]+)/g;
+  return text.replace(imageRegex, '').trim();
 };
 
 const Shouts = ({
@@ -516,13 +519,13 @@ const Shouts = ({
                     fontFamily: shout.user?.bodyFont || 'Inter',
                   }}
                 >
-                  {removeImgurUrls(shout.content).length > 200 &&
+                  {removeImageUrls(shout.content).length > 200 &&
                   !expandedShouts.has(shout.id)
-                    ? removeImgurUrls(shout.content).slice(0, 200) + '...'
-                    : removeImgurUrls(shout.content)}
+                    ? removeImageUrls(shout.content).slice(0, 200) + '...'
+                    : removeImageUrls(shout.content)}
                 </p>
 
-                {removeImgurUrls(shout.content).length > 200 && (
+                {removeImageUrls(shout.content).length > 200 && (
                   <button
                     onClick={() => toggleShoutExpansion(shout.id)}
                     className="flex items-center gap-1 mt-2 text-xs font-medium"
@@ -540,15 +543,15 @@ const Shouts = ({
                   </button>
                 )}
 
-                {/* Imgur images */}
-                {extractImgurUrls(shout.content).map((url, index) => (
+                {/* Shout images */}
+                {extractImageUrls(shout.content).map((url, index) => (
                   <div
                     key={index}
                     className="mt-3 rounded-lg overflow-hidden cursor-pointer"
                     onClick={() => setSelectedImage(url)}
                   >
                     <img
-                      src={getImgurImageUrl(url)}
+                      src={getImageUrl(url)}
                       alt=""
                       className="w-full h-auto max-h-64 object-cover"
                     />
@@ -703,7 +706,7 @@ const Shouts = ({
                     whileDrag={{ cursor: 'grabbing' }}
                   >
                     <Image
-                      src={getImgurImageUrl(selectedImage)}
+                      src={getImageUrl(selectedImage)}
                       alt=""
                       width={1000}
                       height={800}

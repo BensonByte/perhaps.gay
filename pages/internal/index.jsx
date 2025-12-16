@@ -1,12 +1,28 @@
 import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
+import { useSession, signOut } from 'next-auth/react';
 import { useRouter } from 'next/router';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import Layout from '@/components/layout/Layout';
 import Head from 'next/head';
+import Link from 'next/link';
 import { ADMIN_EMAILS } from '@/utils/constants';
-import { Gift, Plus, RefreshCw } from 'lucide-react';
+import {
+  Gift,
+  Plus,
+  RefreshCw,
+  Shield,
+  Users,
+  Search,
+  Settings,
+  Bell,
+  LogOut,
+  ChevronDown,
+  BarChart3,
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+} from 'lucide-react';
 
 export default function InternalAdmin() {
   const { data: session, status } = useSession();
@@ -407,35 +423,208 @@ export default function InternalAdmin() {
     }
   };
 
-  return (
-    <>
-      <Head>
-        <title>Internal Admin | {domain}</title>
-      </Head>
-      <Layout>
-        <div className="min-h-screen bg-gray-50 overflow-auto">
-          <div className="max-w-4xl mx-auto px-4 py-8 pb-16">
-            <div className="bg-white rounded-2xl border p-6 mb-8">
-              <h1 className="text-2xl font-bold mb-6">Internal Admin Panel</h1>
+  // Calculate stats for dashboard
+  const activeGiftCodes = giftCodes.filter((c) => !c.isRedeemed).length;
+  const redeemedGiftCodes = giftCodes.filter((c) => c.isRedeemed).length;
 
-              {/* Admin Info */}
-              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-8">
-                <p className="text-blue-800">
-                  Logged in as:{' '}
-                  <span className="font-semibold">
-                    {session.user.handle || 'User'}
+  return (
+    <Layout>
+      <Head>
+        <title>Admin Dashboard | {domain}</title>
+      </Head>
+      <div className="min-h-screen">
+        {/* Page Header */}
+        <header className="bg-white border-b border-gray-200 sticky top-0 z-30">
+          <div className="px-6 py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-purple-700 rounded-xl flex items-center justify-center shadow-lg">
+                  <Shield className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-lg font-bold text-gray-900">Admin Panel</h1>
+                  <p className="text-xs text-gray-500">{domain}</p>
+                </div>
+              </div>
+
+              {/* Section Nav - for jumping to sections on this page */}
+              <nav className="hidden md:flex items-center gap-1">
+                <button
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="px-3 py-1.5 text-sm font-medium text-purple-700 bg-purple-50 rounded-lg"
+                >
+                  Overview
+                </button>
+                <button
+                  onClick={() =>
+                    document.getElementById('users-section')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                  className="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors"
+                >
+                  Users
+                </button>
+                <button
+                  onClick={() =>
+                    document.getElementById('gift-codes-section')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                  className="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors"
+                >
+                  Gift Codes
+                </button>
+                <button
+                  onClick={() =>
+                    document.getElementById('broadcast-section')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                  className="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors"
+                >
+                  Broadcast
+                </button>
+                <button
+                  onClick={() => router.push('/internal/changelogs')}
+                  className="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors"
+                >
+                  Changelogs
+                </button>
+              </nav>
+            </div>
+          </div>
+        </header>
+
+        {/* Stats Overview */}
+        <div className="bg-white border-b border-gray-200">
+          <div className="max-w-7xl mx-auto px-6 py-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {/* Total Users */}
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-2xl p-5 border border-blue-100">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
+                    <Users className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-sm font-medium text-blue-600">
+                    Total Users
                   </span>
-                </p>
-                <p className="text-blue-800 mt-2">
-                  Total Users:{' '}
-                  <span className="font-semibold">{totalUsers}</span>
+                </div>
+                <p className="text-3xl font-bold text-gray-900">{totalUsers}</p>
+              </div>
+
+              {/* Active Gift Codes */}
+              <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl p-5 border border-emerald-100">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center">
+                    <Gift className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-sm font-medium text-emerald-600">
+                    Active Codes
+                  </span>
+                </div>
+                <p className="text-3xl font-bold text-gray-900">
+                  {activeGiftCodes}
                 </p>
               </div>
 
-              {/* Gift Code Generator Section */}
-              <div className="border rounded-xl p-6 mb-8">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-semibold">Gift Codes</h2>
+              {/* Redeemed Codes */}
+              <div className="bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-2xl p-5 border border-purple-100">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 bg-purple-500 rounded-xl flex items-center justify-center">
+                    <CheckCircle className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-sm font-medium text-purple-600">
+                    Redeemed
+                  </span>
+                </div>
+                <p className="text-3xl font-bold text-gray-900">
+                  {redeemedGiftCodes}
+                </p>
+              </div>
+
+              {/* Banner Status */}
+              <div
+                className={`rounded-2xl p-5 border ${
+                  maintenanceBanner.isActive
+                    ? 'bg-gradient-to-br from-amber-50 to-amber-100/50 border-amber-100'
+                    : 'bg-gradient-to-br from-gray-50 to-gray-100/50 border-gray-200'
+                }`}
+              >
+                <div className="flex items-center gap-3 mb-3">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                      maintenanceBanner.isActive ? 'bg-amber-500' : 'bg-gray-400'
+                    }`}
+                  >
+                    <AlertTriangle className="w-5 h-5 text-white" />
+                  </div>
+                  <span
+                    className={`text-sm font-medium ${
+                      maintenanceBanner.isActive
+                        ? 'text-amber-600'
+                        : 'text-gray-500'
+                    }`}
+                  >
+                    Banner
+                  </span>
+                </div>
+                <p className="text-lg font-bold text-gray-900">
+                  {maintenanceBanner.isActive ? 'Active' : 'Inactive'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="max-w-7xl mx-auto px-6 py-8 pb-16">
+          {/* Quick Search */}
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6 shadow-sm">
+            <div className="flex items-center gap-4 mb-4">
+              <Search className="w-5 h-5 text-gray-400" />
+              <h2 className="text-lg font-semibold text-gray-900">
+                Quick Search
+              </h2>
+            </div>
+            <form onSubmit={searchUser} className="flex gap-4">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={searchHandle}
+                  onChange={(e) => setSearchHandle(e.target.value)}
+                  placeholder="Search by handle (e.g. @username)"
+                  className="w-full pl-4 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="px-6 py-3 bg-slate-900 text-white font-medium rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Searching...
+                  </>
+                ) : (
+                  <>
+                    <Search className="w-4 h-4" />
+                    Search
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+
+          {/* Gift Code Generator Section */}
+          <div
+            id="gift-codes-section"
+            className="bg-white rounded-2xl border border-gray-200 p-6 mb-6 shadow-sm"
+          >
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">
+                      <Gift className="w-5 h-5 text-emerald-600" />
+                    </div>
+                    <h2 className="text-lg font-semibold text-gray-900">
+                      Gift Codes
+                    </h2>
+                  </div>
                   <button
                     onClick={generateGiftCode}
                     disabled={isGeneratingGift}
@@ -685,10 +874,18 @@ export default function InternalAdmin() {
               </div>
 
               {/* Maintenance Banner Section */}
-              <div className="border rounded-xl p-6 mb-8">
-                <h2 className="text-xl font-semibold mb-4">
-                  Maintenance Banner
-                </h2>
+              <div
+                id="maintenance-section"
+                className="bg-white rounded-2xl border border-gray-200 p-6 mb-6 shadow-sm"
+              >
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center">
+                    <AlertTriangle className="w-5 h-5 text-amber-600" />
+                  </div>
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    Maintenance Banner
+                  </h2>
+                </div>
                 <form onSubmit={updateMaintenanceBanner} className="space-y-4">
                   <div className="flex items-center mb-4">
                     <input
@@ -956,10 +1153,18 @@ export default function InternalAdmin() {
               </div>
 
               {/* Broadcast Message Section */}
-              <div className="border rounded-xl p-6 mb-8">
-                <h2 className="text-xl font-semibold mb-4">
-                  Send Message to All Users
-                </h2>
+              <div
+                id="broadcast-section"
+                className="bg-white rounded-2xl border border-gray-200 p-6 mb-6 shadow-sm"
+              >
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+                    <Bell className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    Broadcast Message
+                  </h2>
+                </div>
                 <form onSubmit={sendBroadcast} className="space-y-4">
                   <div>
                     <label
@@ -1037,30 +1242,10 @@ export default function InternalAdmin() {
                 </form>
               </div>
 
-              {/* Search Form */}
-              <form onSubmit={searchUser} className="mb-8">
-                <div className="flex gap-4">
-                  <input
-                    type="text"
-                    value={searchHandle}
-                    onChange={(e) => setSearchHandle(e.target.value)}
-                    placeholder="Enter user handle"
-                    className="flex-1 px-4 py-2 rounded-lg border-2 bg-gray-50"
-                  />
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50"
-                  >
-                    {loading ? 'Searching...' : 'Search'}
-                  </button>
-                </div>
-              </form>
-
               {/* Search Results */}
               {userResults && (
-                <div className="space-y-6">
-                  <div className="border rounded-xl p-6">
+                <div className="space-y-6 mb-6">
+                  <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
                     <div className="flex items-center justify-between mb-4">
                       <div>
                         <h2 className="text-xl font-semibold">
@@ -1116,7 +1301,7 @@ export default function InternalAdmin() {
 
                   {/* User's Shouts */}
                   {userShouts.length > 0 && (
-                    <div className="border rounded-xl p-6">
+                    <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
                       <h3 className="text-lg font-semibold mb-4">
                         User's Shouts
                       </h3>
@@ -1155,7 +1340,7 @@ export default function InternalAdmin() {
 
                   {/* User's Links */}
                   {userLinks.length > 0 && (
-                    <div className="border rounded-xl p-6">
+                    <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
                       <h3 className="text-lg font-semibold mb-4">
                         User's Links
                       </h3>
@@ -1217,8 +1402,18 @@ export default function InternalAdmin() {
               )}
 
               {/* All Users List */}
-              <div className="border rounded-xl p-6">
-                <h2 className="text-xl font-semibold mb-4">All Users</h2>
+              <div
+                id="users-section"
+                className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm"
+              >
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center">
+                    <Users className="w-5 h-5 text-slate-600" />
+                  </div>
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    All Users
+                  </h2>
+                </div>
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
@@ -1286,10 +1481,15 @@ export default function InternalAdmin() {
               </div>
 
               {/* Add this new section for email change */}
-              <div className="max-w-4xl mx-auto my-8 p-6 bg-white rounded-lg shadow">
-                <h2 className="text-xl font-semibold mb-4">
-                  Change User Email
-                </h2>
+              <div className="bg-white rounded-2xl border border-gray-200 p-6 mt-6 shadow-sm">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 bg-rose-100 rounded-xl flex items-center justify-center">
+                    <Settings className="w-5 h-5 text-rose-600" />
+                  </div>
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    Change User Email
+                  </h2>
+                </div>
                 <form onSubmit={handleEmailChange} className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1336,10 +1536,8 @@ export default function InternalAdmin() {
                   </button>
                 </form>
               </div>
-            </div>
-          </div>
         </div>
-      </Layout>
-    </>
+      </div>
+    </Layout>
   );
 }

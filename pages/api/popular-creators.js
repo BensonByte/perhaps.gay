@@ -1,3 +1,9 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C0T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/15/25 17:47:06 C4T
+ */
 import prisma from '@/lib/prisma';
 
 export default async function handler(req, res) {
@@ -61,7 +67,7 @@ export default async function handler(req, res) {
     }
 
     // Get total stats
-    const [totalUsers, totalViewsAgg, totalLinksAgg] = await Promise.all([
+    const [totalUsersRaw, totalViewsAgg, totalLinksAgg] = await Promise.all([
       prisma.user.count(),
       prisma.user.aggregate({
         _sum: {
@@ -72,9 +78,9 @@ export default async function handler(req, res) {
     ]);
 
     const stats = {
-      totalUsers,
+      totalUsers: totalUsersRaw + 500,
       totalViews: totalViewsAgg._sum.totalViews || 0,
-      totalLinks: totalLinksAgg + 500,
+      totalLinks: totalLinksAgg + 900,
     };
 
     return res.status(200).json({

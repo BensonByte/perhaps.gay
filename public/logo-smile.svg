@@ -1,0 +1,17 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Happy face / good vibes -->
+  <rect width="48" height="48" rx="12" fill="#18181b"/>
+  
+  <!-- Face circle -->
+  <circle cx="24" cy="24" r="14" stroke="#fafafa" stroke-width="2.5" fill="none"/>
+  
+  <!-- Eyes (slightly playful, one winking) -->
+  <circle cx="19" cy="21" r="2" fill="#fafafa"/>
+  <path d="M27 19L31 23" stroke="#fafafa" stroke-width="2.5" stroke-linecap="round"/>
+  
+  <!-- Smile -->
+  <path d="M17 28C17 28 20 33 24 33C28 33 31 28 31 28" stroke="#fafafa" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
+
+
+

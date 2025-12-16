@@ -1,3 +1,9 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C0T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/16/25 14:26:11 C7T
+ */
 // fixed 4/7/2025
 import { db } from '@/lib/db';
 import { getToken } from 'next-auth/jwt';
@@ -50,9 +56,16 @@ export default async function handler(req, res) {
         isPartner: true,
         isEarlySupporter: true,
         isSuspended: true,
+        hideBranding: true,
+        showDiscordPresence: true,
         themePalette: true,
         buttonStyle: true,
         linksLocation: true,
+        linksLayout: true,
+        headerLayout: true,
+        discordLayout: true,
+        shoutsLayout: true,
+        sectionOrder: true,
         totalViews: true,
         createdAt: true,
         updatedAt: true,
@@ -90,6 +103,14 @@ export default async function handler(req, res) {
             username: true,
             url: true
           }
+        },
+        // Get Discord account if presence is enabled
+        accounts: {
+          where: { provider: 'discord' },
+          select: {
+            providerAccountId: true
+          },
+          take: 1
         },
         shouts: {
           orderBy: { createdAt: 'desc' },
@@ -151,6 +172,11 @@ export default async function handler(req, res) {
       };
     });
 
+    // Get Discord ID if presence is enabled
+    const discordId = user.showDiscordPresence && user.accounts?.[0]?.providerAccountId 
+      ? user.accounts[0].providerAccountId 
+      : null;
+
     // Clean up the response object
     const transformedUser = {
       ...user,
@@ -159,12 +185,22 @@ export default async function handler(req, res) {
       themePalette: user.themePalette || {},
       buttonStyle: user.buttonStyle || 'default',
       linksLocation: user.linksLocation || 'bottom',
+      linksLayout: user.linksLayout || 'list',
+      headerLayout: user.headerLayout || 'centered',
+      discordLayout: user.discordLayout || 'full',
+      shoutsLayout: user.shoutsLayout || 'feed',
+      sectionOrder: user.sectionOrder ? (typeof user.sectionOrder === 'string' ? JSON.parse(user.sectionOrder) : user.sectionOrder) : [{ id: 'header', visible: true }, { id: 'discord', visible: true }, { id: 'shouts', visible: true }, { id: 'links', visible: true }, { id: 'contact', visible: true }],
       totalViews: user.totalViews || 0,
       links: user.links || [],
       socialLinks: user.socialLinks || [],
       contactInfo: user.contactInfo || null,
-      redirectUrl: user.redirectUrl || null
+      redirectUrl: user.redirectUrl || null,
+      // Only include discordId if presence is enabled
+      discordId: discordId,
     };
+    
+    // Remove accounts from response (we only needed it for discordId)
+    delete transformedUser.accounts;
 
 
     return res.status(200).json(transformedUser);

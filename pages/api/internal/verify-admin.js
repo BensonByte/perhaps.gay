@@ -1,3 +1,9 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C0T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/16/25 04:49:29 C8T
+ */
 import { verifyAdminAuth } from '@/utils/admin-auth';
 
 /**
@@ -12,7 +18,9 @@ export default async function handler(req, res) {
     // Use the verifyAdminAuth utility
     const auth = await verifyAdminAuth(req, res);
 
-    return res.status(auth.success ? 200 : 403).json({
+    // Always return 200 - let isAdmin field indicate admin status
+    // This prevents axios from throwing errors for non-admin users
+    return res.status(200).json({
       isAdmin: auth.isAdmin,
       success: auth.success,
       message: auth.message,

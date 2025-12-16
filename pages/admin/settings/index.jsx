@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useEffect, useState, useCallback } from 'react';
 import useCurrentUser from '@/hooks/useCurrentUser';
+import useEditingContext from '@/hooks/useEditingContext';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import UploadModal from '@/components/shared/modals/upload-modal';
@@ -10,15 +11,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Layout from '@/components/layout/Layout';
 import { UserAvatarSetting } from '@/components/utils/avatar';
 import { signalIframe } from '@/utils/helpers';
-import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import useMediaQuery from '@/hooks/use-media-query';
-import { signOut } from 'next-auth/react';
 import Head from 'next/head';
-import { AlertTriangle, Crown, Download, Camera, Trash2 } from 'lucide-react';
+import { Crown, Camera, Trash2, ChevronRight, Users, MessageCircle, ExternalLink } from 'lucide-react';
 import ProSubscriptionModal from '@/components/shared/modals/pro-subscription-modal';
 import HandleChangeModal from '@/components/shared/modals/handle-change-modal';
 import ProDowngradeModal from '@/components/shared/modals/pro-downgrade-modal';
-import DataExportModal from '@/components/shared/modals/data-export-modal';
 
 const PRONOUNS = [
   { value: 'he/him', label: 'He/Him' },
@@ -57,6 +55,7 @@ const Settings = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: currentUser } = useCurrentUser();
+  const { isEditingOwnPage, editingUser } = useEditingContext();
   const { success, session_id } = router.query;
   const { isMobile } = useMediaQuery();
   const [isLoading, setIsLoading] = useState(false);
@@ -79,8 +78,8 @@ const Settings = () => {
     image: '',
     pronouns: '',
   });
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [isDataExportModalOpen, setIsDataExportModalOpen] = useState(false);
+  const [showDiscordPresence, setShowDiscordPresence] = useState(false);
+  const [hasDiscordLinked, setHasDiscordLinked] = useState(false);
 
   const editMutation = useMutation({
     mutationFn: async (data) => axios.patch('/api/edit', data),
@@ -106,9 +105,6 @@ const Settings = () => {
     }
   );
 
-  const deleteMutation = useMutation(async () => axios.delete('/api/edit'), {
-    onSuccess: () => router.push('/register'),
-  });
 
   useEffect(() => {
     if (currentUser) {
@@ -119,6 +115,18 @@ const Settings = () => {
         image: currentUser.image || '',
         pronouns: currentUser.pronouns || '',
       });
+      setShowDiscordPresence(currentUser.showDiscordPresence || false);
+      // Check if Discord is linked
+      const checkDiscordLinked = async () => {
+        try {
+          const response = await axios.get('/api/account');
+          const accounts = response.data?.connectedAccounts || [];
+          setHasDiscordLinked(accounts.some(acc => acc.provider === 'discord'));
+        } catch (error) {
+          console.error('Error checking Discord link:', error);
+        }
+      };
+      checkDiscordLinked();
     }
   }, [currentUser]);
 
@@ -190,15 +198,6 @@ const Settings = () => {
     }
   };
 
-  const handleDeleteUser = async () => {
-    await toast.promise(deleteMutation.mutateAsync(), {
-      loading: 'Deleting...',
-      success: 'Deleted',
-      error: 'Failed',
-    });
-    await signOut();
-  };
-
   const handleUpdateContactInfo = async () => {
     try {
       await axios.patch('/api/contact-info', contactInfo);
@@ -246,7 +245,14 @@ const Settings = () => {
         <div className="max-w-2xl mx-auto px-4 py-8">
           <div className="mb-6">
             <h1 className="text-lg font-semibold text-gray-900">Settings</h1>
-            <p className="text-sm text-gray-500">Manage your account.</p>
+            <p className="text-sm text-gray-500">
+              Manage your account.
+              {!isEditingOwnPage && editingUser && (
+                <span className="text-blue-600 ml-1">
+                  (Your settings, not @{editingUser.handle}'s)
+                </span>
+              )}
+            </p>
           </div>
 
           {/* Profile */}
@@ -529,50 +535,90 @@ const Settings = () => {
             )}
           </Section>
 
-          {/* Data */}
-          <Section title="Data">
+          {/* Collaborators */}
+          <Section title="Collaborators">
             <Card>
-              <div className="flex items-center justify-between">
+              <Link href="/admin/settings/collaborators" className="flex items-center justify-between group">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-gray-100 rounded-md flex items-center justify-center">
-                    <Download className="w-4 h-4 text-gray-600" />
+                  <div className="w-9 h-9 bg-gray-100 rounded-md flex items-center justify-center group-hover:bg-gray-200 transition-colors">
+                    <Users className="w-4 h-4 text-gray-600" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-gray-900">Export</p>
-                    <p className="text-xs text-gray-500">Download your data</p>
+                    <p className="text-sm font-medium text-gray-900">Collaborators</p>
+                    <p className="text-xs text-gray-500">Invite others to edit your page</p>
                   </div>
                 </div>
-                <button
-                  onClick={() => setIsDataExportModalOpen(true)}
-                  className="h-8 px-3 text-xs font-medium text-gray-700 border border-gray-200 rounded-md hover:bg-gray-50"
-                >
-                  Export
-                </button>
-              </div>
+                <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+              </Link>
             </Card>
           </Section>
 
-          {/* Danger */}
-          <Section title="Danger Zone" danger>
-            <Card danger>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-red-100 rounded-md flex items-center justify-center">
-                    <AlertTriangle className="w-4 h-4 text-red-600" />
+          {/* Discord Presence */}
+          <Section title="Discord Presence">
+            <Card>
+              <div className="space-y-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-[#5865F2] rounded-md flex items-center justify-center">
+                      <MessageCircle className="w-4 h-4 text-white" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">Show Discord Activity</p>
+                      <p className="text-xs text-gray-500">Display your Discord status on your profile</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-red-900">
-                      Delete Account
-                    </p>
-                    <p className="text-xs text-red-600">Cannot be undone</p>
-                  </div>
+                  <button
+                    onClick={async () => {
+                      if (!hasDiscordLinked) {
+                        toast.error('Please link your Discord account first');
+                        return;
+                      }
+                      const newValue = !showDiscordPresence;
+                      setShowDiscordPresence(newValue);
+                      try {
+                        await editMutation.mutateAsync({ showDiscordPresence: newValue });
+                      } catch {
+                        setShowDiscordPresence(!newValue);
+                      }
+                    }}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      showDiscordPresence ? 'bg-[#5865F2]' : 'bg-gray-200'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        showDiscordPresence ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
                 </div>
-                <button
-                  onClick={() => setIsDeleteDialogOpen(true)}
-                  className="h-8 px-3 bg-red-600 text-white text-xs font-medium rounded-md hover:bg-red-700"
-                >
-                  Delete
-                </button>
+
+                {!hasDiscordLinked ? (
+                  <div className="p-3 bg-amber-50 border border-amber-100 rounded-md">
+                    <p className="text-xs text-amber-700">
+                      You need to link your Discord account first.{' '}
+                      <Link href="/admin/account" className="underline font-medium">
+                        Link Discord
+                      </Link>
+                    </p>
+                  </div>
+                ) : (
+                  <div className="p-3 bg-blue-50 border border-blue-100 rounded-md">
+                    <p className="text-xs text-blue-700 mb-2">
+                      To show your Discord activity, you need to join the Lanyard Discord server. 
+                      This is a free service that shares your presence.
+                    </p>
+                    <a
+                      href="https://discord.gg/lanyard"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-900"
+                    >
+                      Join Lanyard Discord
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                )}
               </div>
             </Card>
           </Section>
@@ -584,9 +630,13 @@ const Settings = () => {
         <UploadModal
           isOpen={isUploadModalOpen}
           setIsOpen={setIsUploadModalOpen}
-          onChange={(img) => setFormData((prev) => ({ ...prev, image: img }))}
+          onChange={(img) => {
+            setFormData((prev) => ({ ...prev, image: img }));
+            // Refresh user data after R2 upload completes
+            queryClient.invalidateQueries(['currentUser']);
+          }}
           value={formData.image || ''}
-          submit={async () => imageUpdateMutation.mutateAsync(formData.image)}
+          uploadType="avatar"
         />
 
         <HandleChangeModal
@@ -605,43 +655,6 @@ const Settings = () => {
           onClose={() => setIsDowngradeModalOpen(false)}
           onConfirm={handleDowngradeConfirm}
         />
-        <DataExportModal
-          isOpen={isDataExportModalOpen}
-          onClose={() => setIsDataExportModalOpen(false)}
-        />
-
-        {/* Delete Dialog */}
-        <AlertDialog.Root
-          open={isDeleteDialogOpen}
-          onOpenChange={setIsDeleteDialogOpen}
-        >
-          <AlertDialog.Portal>
-            <AlertDialog.Overlay className="fixed inset-0 bg-black/50 z-50" />
-            <AlertDialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg p-5 w-[90vw] max-w-sm z-50 shadow-lg">
-              <AlertDialog.Title className="text-base font-semibold text-gray-900">
-                Delete Account
-              </AlertDialog.Title>
-              <AlertDialog.Description className="mt-2 text-sm text-gray-600">
-                This cannot be undone. All data will be permanently deleted.
-              </AlertDialog.Description>
-              <div className="mt-4 flex gap-2 justify-end">
-                <AlertDialog.Cancel asChild>
-                  <button className="h-8 px-3 text-sm text-gray-700 hover:bg-gray-100 rounded-md">
-                    Cancel
-                  </button>
-                </AlertDialog.Cancel>
-                <AlertDialog.Action asChild>
-                  <button
-                    onClick={handleDeleteUser}
-                    className="h-8 px-3 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700"
-                  >
-                    Delete
-                  </button>
-                </AlertDialog.Action>
-              </div>
-            </AlertDialog.Content>
-          </AlertDialog.Portal>
-        </AlertDialog.Root>
       </Layout>
     </>
   );

@@ -21,24 +21,26 @@ import dynamic from 'next/dynamic';
 
 const ReactPlayer = dynamic(() => import('react-player/lazy'), { ssr: false });
 
-const extractImgurUrls = (text) => {
-  const imgurRegex =
-    /(https?:\/\/(?:i\.)?imgur\.com\/(?:a\/)?[a-zA-Z0-9]{5,7}(?:\.[a-zA-Z]{3,4})?)/g;
-  return text.match(imgurRegex) || [];
+// Function to extract image URLs from text (supports imgur and R2 CDN)
+const extractImageUrls = (text) => {
+  const imageRegex =
+    /(https?:\/\/(?:i\.)?imgur\.com\/(?:a\/)?[a-zA-Z0-9]{5,7}(?:\.[a-zA-Z]{3,4})?|https?:\/\/cdn\.townhall\.gg\/[^\s]+)/g;
+  return text.match(imageRegex) || [];
 };
 
-const getImgurImageUrl = (url) => {
-  if (url.match(/\.(jpg|jpeg|png|gif)$/i)) {
+const getImageUrl = (url) => {
+  // If it's an R2 URL or already has an extension, return as-is
+  if (url.includes('cdn.townhall.gg') || url.match(/\.(jpg|jpeg|png|gif|webp)$/i)) {
     return url;
   }
   const id = url.split('/').pop();
   return `https://i.imgur.com/${id}.jpg`;
 };
 
-const removeImgurUrls = (text) => {
-  const imgurRegex =
-    /(https?:\/\/(?:i\.)?imgur\.com\/(?:a\/)?[a-zA-Z0-9]{5,7}(?:\.[a-zA-Z]{3,4})?)/g;
-  return text.replace(imgurRegex, '').trim();
+const removeImageUrls = (text) => {
+  const imageRegex =
+    /(https?:\/\/(?:i\.)?imgur\.com\/(?:a\/)?[a-zA-Z0-9]{5,7}(?:\.[a-zA-Z]{3,4})?|https?:\/\/cdn\.townhall\.gg\/[^\s]+)/g;
+  return text.replace(imageRegex, '').trim();
 };
 
 export async function getServerSideProps({ params, req }) {
@@ -114,9 +116,9 @@ const ShoutPage = ({ shout, baseUrl, host }) => {
   }, [shout]);
 
   // Extract first image if present in the content
-  const contentImages = extractImgurUrls(shout.content);
+  const contentImages = extractImageUrls(shout.content);
   const firstContentImage =
-    contentImages.length > 0 ? getImgurImageUrl(contentImages[0]) : null;
+    contentImages.length > 0 ? getImageUrl(contentImages[0]) : null;
 
   // Use content image if available, otherwise fallback to user's profile picture
   const ogImage =
@@ -567,14 +569,14 @@ const ShoutPage = ({ shout, baseUrl, host }) => {
                   fontFamily: shout.user.bodyFont || 'Inter',
                 }}
               >
-                {removeImgurUrls(shout.content)}
+                {removeImageUrls(shout.content)}
               </p>
 
-              {/* Display imgur images if present */}
+              {/* Display images if present */}
               {contentImages.map((url, index) => (
                 <div key={index} className="mt-3 rounded-lg overflow-hidden">
                   <Image
-                    src={getImgurImageUrl(url)}
+                    src={getImageUrl(url)}
                     alt="Shared image"
                     width={500}
                     height={300}

@@ -12,12 +12,15 @@ import {
 import { QRCodeCanvas } from 'qrcode.react';
 import toast from 'react-hot-toast';
 import useCurrentUser from '@/hooks/useCurrentUser';
+import useEditingContext from '@/hooks/useEditingContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const ShareModal = ({ isOpen, setIsOpen }) => {
   const { data: currentUser } = useCurrentUser();
+  const { editingUser, isEditingOwnPage } = useEditingContext();
+  const displayUser = isEditingOwnPage ? currentUser : editingUser;
   const [selectedDomain, setSelectedDomain] = useState('vibez.lol');
-  const userProfileLink = `https://${selectedDomain}/${currentUser?.handle}`;
+  const userProfileLink = `https://${selectedDomain}/${displayUser?.handle}`;
   const [isCopied, setIsCopied] = useState(false);
   const [showQR, setShowQR] = useState(false);
 
@@ -37,7 +40,7 @@ const ShareModal = ({ isOpen, setIsOpen }) => {
       .replace('image/png', 'image/octet-stream');
     const link = document.createElement('a');
     link.href = pngUrl;
-    link.download = `${currentUser?.handle || 'profile'}-qr.png`;
+    link.download = `${displayUser?.handle || 'profile'}-qr.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -66,7 +69,8 @@ const ShareModal = ({ isOpen, setIsOpen }) => {
                     Share Profile
                   </Dialog.Title>
                   <p className="text-xs text-gray-500">
-                    @{currentUser?.handle}
+                    @{displayUser?.handle}
+                    {!isEditingOwnPage && <span className="text-blue-500 ml-1">(team page)</span>}
                   </p>
                 </div>
               </div>
@@ -88,7 +92,7 @@ const ShareModal = ({ isOpen, setIsOpen }) => {
                     className="flex-1 flex items-center gap-2 h-11 px-4 bg-gray-50 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-100 transition-colors group"
                   >
                     <span className="flex-1 text-sm text-gray-900 font-medium truncate">
-                      {selectedDomain}/{currentUser?.handle}
+                      {selectedDomain}/{displayUser?.handle}
                     </span>
                     <div
                       className={`p-1.5 rounded-lg transition-colors ${

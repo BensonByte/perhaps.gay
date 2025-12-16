@@ -17,6 +17,8 @@ import {
   Music,
   ShoppingBag,
   Camera,
+  UserPlus,
+  Building2,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -82,6 +84,26 @@ const useCases = [
     title: 'Small Businesses',
     description:
       'Help customers find your store, menu, or bookings in seconds.',
+  },
+];
+
+// Team features data
+const teamFeatures = [
+  {
+    title: 'Invite your team',
+    description: 'Add managers, assistants, or agency partners to help manage your page.',
+  },
+  {
+    title: 'Role-based access',
+    description: 'Editors can update content. Admins can manage the whole team.',
+  },
+  {
+    title: 'Secure by design',
+    description: "Only owners can access billing. Team members can't change sensitive settings.",
+  },
+  {
+    title: 'Seamless switching',
+    description: 'Manage multiple pages from one account. Switch between them in seconds.',
   },
 ];
 
@@ -511,8 +533,102 @@ const Home = () => {
           </div>
         </section>
 
-        {/* Comparison Section */}
+        {/* Teams & Brands Section */}
         <section className="py-24 md:py-32">
+          <div className="max-w-6xl mx-auto px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+              className="text-center mb-16"
+            >
+              <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-full mb-6">
+                <Building2 className="w-3.5 h-3.5 text-blue-500" />
+                <span className="text-xs text-blue-600 font-medium">
+                  New: Team Collaboration
+                </span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-semibold mb-4">
+                Built for brands & teams
+              </h2>
+              <p className="text-gray-500 max-w-lg mx-auto">
+                Let your team manage your page without sharing passwords. Perfect for agencies, brands, and creators with managers.
+              </p>
+            </motion.div>
+
+            <div className="grid md:grid-cols-2 gap-8 items-center">
+              {/* Features list */}
+              <div className="space-y-5">
+                {teamFeatures.map((feature, index) => (
+                  <motion.div
+                    key={feature.title}
+                    initial={{ opacity: 0, x: -16 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.4, delay: index * 0.1 }}
+                    className="flex gap-4"
+                  >
+                    <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0">
+                      <Check className="w-5 h-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-gray-900 mb-1">{feature.title}</h3>
+                      <p className="text-sm text-gray-500">{feature.description}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+
+              {/* Visual card */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-8 text-white"
+              >
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center">
+                    <Users className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <p className="font-semibold">Team Access</p>
+                    <p className="text-sm text-gray-400">Collaborate securely</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 mb-6">
+                  {[
+                    { name: 'Sarah (Owner)', role: 'Full access', isOwner: true },
+                    { name: 'Mike', role: 'Admin', isOwner: false },
+                    { name: 'Agency Team', role: 'Editor', isOwner: false },
+                  ].map((member) => (
+                    <div key={member.name} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-white/10 rounded-full flex items-center justify-center">
+                          <span className="text-xs font-medium">{member.name[0]}</span>
+                        </div>
+                        <span className="text-sm">{member.name}</span>
+                      </div>
+                      <span className={`text-xs px-2 py-1 rounded-full ${member.isOwner ? 'bg-blue-500/20 text-blue-300' : 'bg-white/10 text-gray-400'}`}>
+                        {member.role}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <button className="w-full h-10 bg-white text-gray-900 text-sm font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-gray-100 transition-colors">
+                  <UserPlus className="w-4 h-4" />
+                  Invite team member
+                </button>
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
+        {/* Comparison Section */}
+        <section className="py-24 md:py-32 bg-gray-50">
           <div className="max-w-4xl mx-auto px-6">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -566,6 +682,7 @@ const Home = () => {
                 },
                 { feature: 'Analytics', us: 'Included', others: 'Pro only' },
                 { feature: 'Custom themes', us: '✓', others: '✓' },
+                { feature: 'Team collaboration', us: '✓', others: 'Enterprise only', highlight: true },
                 { feature: 'No branding', us: 'Pro', others: 'Pro' },
                 {
                   feature: 'Lifetime access',
@@ -685,6 +802,7 @@ const Home = () => {
                 <ul className="space-y-3 mb-8">
                   {[
                     'Unlimited links',
+                    'Team collaboration',
                     'Advanced analytics',
                     'Premium themes',
                     'No branding',
@@ -886,7 +1004,7 @@ const Home = () => {
                   links: [
                     { name: 'Support', href: '/support' },
                     { name: 'Appeals', href: '/appeals' },
-                    { name: 'Data Sharing', href: '/data-sharing' },
+                    { name: 'Changelogs', href: '/changelogs' },
                   ],
                 },
                 {

@@ -7,6 +7,11 @@
 import { db } from '@/lib/db';
 import { isAdultContentUrl } from '@/utils/helpers';
 import serverAuth from '@/lib/serverAuth';
+import {
+  logActivity,
+  ACTIVITY_ACTIONS,
+  ACTIVITY_CATEGORIES,
+} from '@/lib/activity-logger';
 
 // Input validation helpers
 const validateString = (value, fieldName, minLength = 1, maxLength = 500) => {
@@ -51,6 +56,7 @@ export default async function handler(req, res) {
     const { currentUser } = await serverAuth(req, res);
 
     const { linkId } = req.query;
+    const { targetUserId } = req.body || {};
 
     // Validate linkId format (should be a CUID)
     if (
@@ -72,8 +78,31 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'Link not found' });
     }
 
-    // CRITICAL: Verify the user owns this link
-    if (existingLink.userId !== currentUser.id) {
+    // Determine if acting as collaborator
+    let effectiveUserId = currentUser.id;
+    let isCollaborator = false;
+
+    if (targetUserId && targetUserId !== currentUser.id) {
+      // Check if user is a collaborator on the target page
+      const collaboration = await db.collaborator.findUnique({
+        where: {
+          pageOwnerId_collaboratorId: {
+            pageOwnerId: targetUserId,
+            collaboratorId: currentUser.id,
+          },
+        },
+      });
+
+      if (!collaboration) {
+        return res.status(403).json({ error: 'You are not a collaborator on this page' });
+      }
+
+      effectiveUserId = targetUserId;
+      isCollaborator = true;
+    }
+
+    // CRITICAL: Verify the user owns this link OR is a collaborator
+    if (existingLink.userId !== effectiveUserId) {
       // Log potential attack attempt
       console.warn(
         `[SECURITY] User ${currentUser.id} attempted to modify link ${linkId} owned by ${existingLink.userId}`
@@ -84,7 +113,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PATCH') {
-      const { newTitle, newUrl, archived, isFeatured } = req.body;
+      const { newTitle, newUrl, archived, isFeatured, scheduledStart, scheduledEnd } = req.body;
 
       // Build update data object with validation
       const updateData = {};
@@ -98,9 +127,13 @@ export default async function handler(req, res) {
 
         // Check if URL is from an adult content domain
         if (isAdultContentUrl(newUrl)) {
-          if (!currentUser.isAdultContent) {
+          const targetUser = await db.user.findUnique({
+            where: { id: effectiveUserId },
+            select: { isAdultContent: true },
+          });
+          if (!targetUser?.isAdultContent) {
             await db.user.update({
-              where: { id: currentUser.id },
+              where: { id: effectiveUserId },
               data: { isAdultContent: true },
             });
           }
@@ -113,6 +146,33 @@ export default async function handler(req, res) {
 
       if (isFeatured !== undefined) {
         updateData.isFeatured = validateBoolean(isFeatured, 'isFeatured');
+      }
+
+      // Handle scheduling (PRO feature)
+      if (scheduledStart !== undefined || scheduledEnd !== undefined) {
+        // Check if user is PRO
+        const targetUser = await db.user.findUnique({
+          where: { id: effectiveUserId },
+          select: { hasPurchasedPro: true },
+        });
+        
+        if (!targetUser?.hasPurchasedPro) {
+          return res.status(403).json({ error: 'Link scheduling is a PRO feature' });
+        }
+
+        if (scheduledStart !== undefined) {
+          updateData.scheduledStart = scheduledStart ? new Date(scheduledStart) : null;
+        }
+        if (scheduledEnd !== undefined) {
+          updateData.scheduledEnd = scheduledEnd ? new Date(scheduledEnd) : null;
+        }
+
+        // Validate date range
+        if (updateData.scheduledStart && updateData.scheduledEnd) {
+          if (updateData.scheduledStart >= updateData.scheduledEnd) {
+            return res.status(400).json({ error: 'End date must be after start date' });
+          }
+        }
       }
 
       // Only update if there's something to update
@@ -132,10 +192,33 @@ export default async function handler(req, res) {
           clicks: true,
           order: true,
           isSocial: true,
+          scheduledStart: true,
+          scheduledEnd: true,
           createdAt: true,
           updatedAt: true,
         },
       });
+
+      // Log activity based on what was updated
+      const collaboratorNote = isCollaborator ? ' (by collaborator)' : '';
+      if (archived !== undefined) {
+        await logActivity(
+          effectiveUserId,
+          archived ? ACTIVITY_ACTIONS.LINK_ARCHIVED : ACTIVITY_ACTIONS.LINK_UNARCHIVED,
+          ACTIVITY_CATEGORIES.LINKS,
+          {
+            description: `${archived ? 'Archived' : 'Unarchived'} link "${updatedLink.title || updatedLink.url}"${collaboratorNote}`,
+            metadata: { linkId, title: updatedLink.title, collaboratorId: isCollaborator ? currentUser.id : null },
+            req,
+          }
+        );
+      } else {
+        await logActivity(effectiveUserId, ACTIVITY_ACTIONS.LINK_UPDATED, ACTIVITY_CATEGORIES.LINKS, {
+          description: `Updated link "${updatedLink.title || updatedLink.url}"${collaboratorNote}`,
+          metadata: { linkId, title: updatedLink.title, collaboratorId: isCollaborator ? currentUser.id : null },
+          req,
+        });
+      }
 
       return res.status(200).json({
         ...updatedLink,
@@ -144,8 +227,22 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
+      // Get link info before deleting for logging
+      const linkToDelete = await db.link.findUnique({
+        where: { id: linkId },
+        select: { title: true, url: true },
+      });
+
       await db.link.delete({
         where: { id: linkId },
+      });
+
+      // Log activity
+      const collaboratorNote = isCollaborator ? ' (by collaborator)' : '';
+      await logActivity(effectiveUserId, ACTIVITY_ACTIONS.LINK_DELETED, ACTIVITY_CATEGORIES.LINKS, {
+        description: `Deleted link "${linkToDelete?.title || linkToDelete?.url}"${collaboratorNote}`,
+        metadata: { linkId, title: linkToDelete?.title, collaboratorId: isCollaborator ? currentUser.id : null },
+        req,
       });
 
       return res.status(200).json({ success: true, message: 'Link deleted' });
