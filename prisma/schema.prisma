@@ -80,6 +80,9 @@ model User {
   pagesICanEdit          Collaborator[] @relation("CollaboratorUser") // Pages I can edit
   sentInvites            CollaboratorInvite[] @relation("InviteSender")
   receivedInvites        CollaboratorInvite[] @relation("InviteRecipient")
+  
+  // Blog posts authored by this user
+  blogPosts              BlogPost[]
 
   @@unique([handle, email], name: "handle_email_unique")
 }
@@ -383,4 +386,28 @@ model ChangelogEntry {
   changelog    Changelog @relation(fields: [changelogId], references: [id], onDelete: Cascade)
 
   @@index([changelogId])
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  excerpt     String    @db.NVarChar(500)  // Short description for cards
+  content     String    @db.NVarChar(Max)  // Full markdown content
+  coverImage  String?   @db.Text           // R2 image URL
+  category    String    @default("general") // general, tutorial, announcement, company
+  tags        String?   @db.NVarChar(500)  // JSON array of tags
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  published   Boolean   @default(false)
+  featured    Boolean   @default(false)
+  views       Int       @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([authorId])
+  @@index([slug])
+  @@index([published])
+  @@index([category])
 }

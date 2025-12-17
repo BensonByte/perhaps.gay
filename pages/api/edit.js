@@ -50,10 +50,9 @@ export default async function handler(req, res) {
       companyName,
       isPro,
       hasPurchasedPro,
-      isVerified,
-      isStaff,
-      isPartner,
-      isEarlySupporter,
+      // SECURITY: isVerified, isStaff, isPartner, isEarlySupporter are intentionally NOT
+      // destructured here to prevent privilege escalation attacks. These fields should
+      // only be modified via /api/internal/edit/[id].js by admins.
       hideBranding,
       showDiscordPresence,
       targetUserId, // Optional: for collaborators editing another user's page
@@ -173,10 +172,11 @@ export default async function handler(req, res) {
       updateData.isAdultContent = isAdultContent;
     if (isCompany !== undefined) updateData.isCompany = isCompany;
     if (companyName !== undefined) updateData.companyName = companyName;
-    if (isVerified !== undefined) updateData.isVerified = isVerified;
-    if (isStaff !== undefined) updateData.isStaff = isStaff;
-    if (isPartner !== undefined) updateData.isPartner = isPartner;
-    if (isEarlySupporter !== undefined) updateData.isEarlySupporter = isEarlySupporter;
+    
+    // SECURITY: isVerified, isStaff, isPartner, isEarlySupporter are admin-only fields
+    // These should only be set via the internal admin panel, not via user requests
+    // Silently ignore these fields if sent by regular users to prevent privilege escalation
+    // Note: If admin functionality is needed here, use verifyAdminAuth() first
     
     // hideBranding is a PRO feature - validate PRO status
     if (hideBranding !== undefined) {
@@ -195,7 +195,7 @@ export default async function handler(req, res) {
       updateData.showDiscordPresence = showDiscordPresence;
     }
 
-    // Handle PRO status updates - only allow downgrading, not upgrading
+    // Handle PRO status updates
     if (isPro !== undefined || hasPurchasedPro !== undefined) {
       // Get current user's PRO status
       const currentUser = await db.user.findUnique({
@@ -203,15 +203,19 @@ export default async function handler(req, res) {
         select: { isPro: true, hasPurchasedPro: true },
       });
 
-      // Only allow changing from true to false (downgrading), not false to true (upgrading)
-      if (
-        isPro !== undefined &&
-        currentUser.isPro === true &&
-        isPro === false
-      ) {
-        updateData.isPro = false;
+      // Allow toggling isPro if user has purchased PRO
+      if (isPro !== undefined) {
+        if (currentUser.hasPurchasedPro) {
+          // User has purchased PRO - allow toggling on/off
+          updateData.isPro = isPro;
+        } else if (currentUser.isPro === true && isPro === false) {
+          // User hasn't purchased but has PRO (gifted?) - only allow downgrading
+          updateData.isPro = false;
+        }
+        // Otherwise, don't allow upgrading without purchase
       }
 
+      // Only allow downgrading hasPurchasedPro (can't self-upgrade)
       if (
         hasPurchasedPro !== undefined &&
         currentUser.hasPurchasedPro === true &&

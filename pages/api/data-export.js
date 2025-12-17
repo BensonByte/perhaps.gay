@@ -13,6 +13,7 @@ import {
   ACTIVITY_ACTIONS,
   ACTIVITY_CATEGORIES,
 } from '@/lib/activity-logger';
+import { checkRateLimit } from '@/lib/validation';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -26,6 +27,15 @@ export default async function handler(req, res) {
     // Check if user is authenticated
     if (!session?.user) {
       return res.status(401).json({ error: 'Unauthorized - Please sign in' });
+    }
+
+    // Rate limit: 3 data exports per user per hour to prevent abuse
+    const rateCheck = checkRateLimit(`data-export:${session.user.id}`, 3, 3600000);
+    if (!rateCheck.allowed) {
+      return res.status(429).json({
+        error: 'Too many data export requests. Please try again later.',
+        retryAfter: Math.ceil(rateCheck.retryAfter / 1000),
+      });
     }
 
     // Get a support agent for this export

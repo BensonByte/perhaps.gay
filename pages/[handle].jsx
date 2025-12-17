@@ -664,11 +664,11 @@ const ProfilePage = () => {
                         <ShoutsLayout
                           key="shouts"
                           layout={user.shoutsLayout || 'feed'}
-                          shouts={shouts}
+                  shouts={shouts}
                           user={user}
-                          theme={theme}
-                          isOwner={isOwner}
-                          handle={handle}
+                  theme={theme}
+                  isOwner={isOwner}
+                  handle={handle}
                           session={session}
                         />
                       );
@@ -681,16 +681,16 @@ const ProfilePage = () => {
                           <LinksLayout
                             links={visibleLinks}
                             layout={user.linksLayout || 'list'}
-                            theme={theme}
-                            buttonStyle={buttonStyle}
-                            headingFont={user.headingFont}
-                            bodyFont={user.bodyFont}
+                      theme={theme}
+                      buttonStyle={buttonStyle}
+                      headingFont={user.headingFont}
+                      bodyFont={user.bodyFont}
                             onLinkClick={handleRegisterClick}
-                          />
+                    />
                         </div>
                       );
                     }
-                    
+
                     case 'contact':
                       if (!user?.contactInfo || 
                           (!user.contactInfo.email && 
@@ -700,20 +700,20 @@ const ProfilePage = () => {
                         return null;
                       }
                       return (
-                        <motion.div
+                <motion.div
                           key="contact"
-                          initial={{ opacity: 0, y: 12 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.4, delay: 0.2 }}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: 0.2 }}
                           className="mb-8"
-                        >
-                          <ContactInfo
-                            contactInfo={user.contactInfo}
-                            theme={theme}
-                            headingFont={user.headingFont}
-                            bodyFont={user.bodyFont}
-                          />
-                        </motion.div>
+                >
+                  <ContactInfo
+                    contactInfo={user.contactInfo}
+                    theme={theme}
+                    headingFont={user.headingFont}
+                    bodyFont={user.bodyFont}
+                  />
+                </motion.div>
                       );
                     
                     default:
@@ -746,7 +746,7 @@ const ProfilePage = () => {
               </AlertDialog.Root>
 
               {/* Powered by - only for free users */}
-              {!user.isPro && (
+              {!user.hasPurchasedPro && (
                 <Link
                   href="/"
                   className="inline-flex items-center gap-1.5 text-[11px] opacity-50 hover:opacity-70 transition-opacity"

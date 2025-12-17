@@ -20,6 +20,7 @@ import {
   ArrowDown01Icon,
   CheckmarkCircle02Icon,
   Layout01Icon,
+  KeyboardIcon,
 } from '@hugeicons/core-free-icons';
 
 import { useSession, signOut } from 'next-auth/react';
@@ -29,6 +30,7 @@ import useEditingContext from '@/hooks/useEditingContext';
 import { getCurrentBaseURL } from '@/utils/helpers';
 import { UserAvatar } from '@/components/utils/avatar';
 import ShareModal from '@/components/shared/modals/share-modal';
+import ShortcutsModal from '@/components/shared/modals/shortcuts-modal';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
 
@@ -56,6 +58,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
   console.log('Sidebar rendering, currentUser:', currentUser?.id, 'status:', status);
   const { editingUser, isEditingOwnPage, pagesICanEdit, switchToPage } = useEditingContext();
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isPageSwitcherOpen, setIsPageSwitcherOpen] = useState(false);
   const pageSwitcherRef = useRef(null);
@@ -408,6 +411,23 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
                   <span className="text-[13px] font-medium">Help</span>
                 )}
               </Link>
+              <button
+                onClick={() => setIsShortcutsOpen(true)}
+                className={`flex items-center gap-3 text-gray-600 hover:bg-gray-50 rounded-xl transition-all duration-200 group ${
+                  isCollapsed ? 'p-2.5 justify-center' : 'px-3 py-2.5 w-full'
+                }`}
+                title={isCollapsed ? 'Shortcuts' : undefined}
+              >
+                <HugeiconsIcon
+                  icon={KeyboardIcon}
+                  size={20}
+                  strokeWidth={1.5}
+                  className="text-gray-400 group-hover:text-gray-600"
+                />
+                {!isCollapsed && (
+                  <span className="text-[13px] font-medium">Shortcuts</span>
+                )}
+              </button>
             </div>
           </div>
         </div>
@@ -435,6 +455,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
       </aside>
 
       <ShareModal isOpen={isShareOpen} setIsOpen={setIsShareOpen} />
+      <ShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
     </>
   );
 }

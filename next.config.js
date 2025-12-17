@@ -19,6 +19,7 @@ const nextConfig = {
       // Image hosts
       { protocol: 'https', hostname: 'i.imgur.com' },
       { protocol: 'https', hostname: 'imgur.com' },
+      { protocol: 'https', hostname: 'images.unsplash.com' }, // Unsplash
       // Discord
       { protocol: 'https', hostname: 'cdn.discordapp.com' }, // Avatars & app assets
       { protocol: 'https', hostname: 'media.discordapp.net' }, // External/proxied images

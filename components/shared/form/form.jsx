@@ -242,22 +242,22 @@ export default function Form({ type }) {
 
         <div className="relative group">
           <LastUsedBadge show={isLastUsed('email')} />
-          <button
-            type="submit"
-            disabled={isLoading}
+        <button
+          type="submit"
+          disabled={isLoading}
             className={`w-full h-11 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50 flex items-center justify-center gap-2 transition-all duration-200 ${
               isLastUsed('email') ? 'ring-2 ring-gray-900 ring-offset-2 hover:ring-offset-4' : ''
             }`}
-          >
-            {isLoading && provider === 'email' ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <>
-                <Mail className="w-4 h-4" />
-                Continue with Email
-              </>
-            )}
-          </button>
+        >
+          {isLoading && provider === 'email' ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <>
+              <Mail className="w-4 h-4" />
+              Continue with Email
+            </>
+          )}
+        </button>
         </div>
       </form>
 
@@ -274,22 +274,22 @@ export default function Form({ type }) {
 
       <div className="relative group">
         <LastUsedBadge show={isLastUsed('google')} />
-        <button
-          onClick={() => handleSignIn('google')}
-          disabled={isLoading}
+      <button
+        onClick={() => handleSignIn('google')}
+        disabled={isLoading}
           className={`w-full h-11 bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 hover:border-gray-300 disabled:opacity-50 flex items-center justify-center gap-2 transition-all duration-200 ${
             isLastUsed('google') ? 'ring-2 ring-gray-900 ring-offset-2 hover:ring-offset-4' : ''
           }`}
-        >
-          {isLoading && provider === 'google' ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <>
-              <GoogleIcon />
-              Continue with Google
-            </>
-          )}
-        </button>
+      >
+        {isLoading && provider === 'google' ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          <>
+            <GoogleIcon />
+            Continue with Google
+          </>
+        )}
+      </button>
       </div>
 
       <div className="relative group">

@@ -8,6 +8,8 @@ import Footer from './footer';
 import { useSession } from 'next-auth/react';
 import UserAlert from '../alerts/UserAlert';
 import useEditingContext from '@/hooks/useEditingContext';
+import useKeyboardShortcuts from '@/hooks/useKeyboardShortcuts';
+import ShortcutsModal from '../shared/modals/shortcuts-modal';
 import { Users, X } from 'lucide-react';
 
 // Collaborator Banner Component (like MaintenanceBanner - in normal flow)
@@ -35,11 +37,24 @@ function CollaboratorBanner({ editingUser, onExit }) {
   );
 }
 
-export default function Layout({ children }) {
+export default function Layout({ children, hidePreview }) {
   const router = useRouter();
   const { data: session } = useSession();
-  const showPreview = router.pathname !== '/admin/analytics';
+  const showPreview = !hidePreview && router.pathname !== '/admin/analytics';
   const { editingUser, isEditingOwnPage, switchToPage } = useEditingContext();
+  
+  // Keyboard shortcuts modal
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+  
+  // Initialize keyboard shortcuts
+  useKeyboardShortcuts({
+    onToggleHelp: () => setShowShortcutsModal(prev => !prev),
+    onNewLink: () => {
+      // Dispatch custom event for links-editor to listen to
+      window.dispatchEvent(new CustomEvent('shortcut:newLink'));
+    },
+    enabled: true,
+  });
   
   // Pages that support collaborator editing - show banner on these
   const collaboratorEnabledPaths = [
@@ -119,6 +134,12 @@ export default function Layout({ children }) {
 
         <PreviewBtn />
       </div>
+
+      {/* Keyboard Shortcuts Modal */}
+      <ShortcutsModal 
+        isOpen={showShortcutsModal} 
+        onClose={() => setShowShortcutsModal(false)} 
+      />
     </div>
   );
 }

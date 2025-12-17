@@ -485,6 +485,12 @@ export default function InternalAdmin() {
                 >
                   Changelogs
                 </button>
+                <button
+                  onClick={() => router.push('/internal/blog')}
+                  className="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors"
+                >
+                  Blog
+                </button>
               </nav>
             </div>
           </div>
@@ -1283,7 +1289,7 @@ export default function InternalAdmin() {
                       <div>
                         <p className="text-sm text-gray-600">Pro Status</p>
                         <p className="font-medium">
-                          {userResults.isPro ? 'Pro User' : 'Free User'}
+                          {userResults.hasPurchasedPro ? 'Pro User' : 'Free User'}
                         </p>
                       </div>
                       <div>
@@ -1540,4 +1546,44 @@ export default function InternalAdmin() {
       </div>
     </Layout>
   );
+}
+
+// Server-side protection for admin page
+export async function getServerSideProps(context) {
+  const { getServerSession } = await import('next-auth');
+  const { authOptions } = await import('@/pages/api/auth/[...nextauth]');
+  
+  const session = await getServerSession(context.req, context.res, authOptions);
+  
+  // Redirect if not authenticated
+  if (!session?.user?.id) {
+    return {
+      redirect: {
+        destination: '/login',
+        permanent: false,
+      },
+    };
+  }
+  
+  // Check if user's email is in the admin list
+  // Import dynamically to avoid exposing admin emails client-side
+  const { db } = await import('@/lib/db');
+  
+  const user = await db.user.findUnique({
+    where: { id: session.user.id },
+    select: { email: true },
+  });
+  
+  if (!user?.email || !ADMIN_EMAILS.includes(user.email)) {
+    return {
+      redirect: {
+        destination: '/admin',
+        permanent: false,
+      },
+    };
+  }
+  
+  return {
+    props: {},
+  };
 }

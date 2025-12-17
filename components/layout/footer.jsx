@@ -1,49 +1,64 @@
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  HelpCircleIcon,
+  File01Icon,
+  ShieldKeyIcon,
+  FavouriteIcon,
+} from '@hugeicons/core-free-icons';
 
 const footerLinks = [
-  { label: 'Support', href: '/support' },
-  { label: 'Terms', href: '/terms' },
-  { label: 'Privacy', href: '/privacy' },
+  { label: 'Support', href: '/support', icon: HelpCircleIcon },
+  { label: 'Terms', href: '/terms', icon: File01Icon },
+  { label: 'Privacy', href: '/privacy', icon: ShieldKeyIcon },
 ];
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-gray-200/50 bg-white/30 mt-auto">
-      <div className="max-w-2xl mx-auto px-4 py-4">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          {/* Links */}
-          <nav className="flex items-center gap-4 order-2 sm:order-1">
-            {footerLinks.map((link, idx) => (
-              <span key={link.href} className="flex items-center gap-4">
+    <footer className="mt-auto">
+      <div className="border-t border-gray-100 bg-white/60 backdrop-blur-sm">
+        <div className="max-w-3xl mx-auto px-6 py-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            {/* Links */}
+            <nav className="flex items-center gap-1 order-2 sm:order-1">
+              {footerLinks.map((link) => (
                 <Link
+                  key={link.href}
                   href={link.href}
-                  className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-lg transition-all duration-200 group"
                 >
+                  <HugeiconsIcon
+                    icon={link.icon}
+                    size={14}
+                    strokeWidth={1.5}
+                    className="text-gray-300 group-hover:text-gray-500 transition-colors"
+                  />
                   {link.label}
                 </Link>
-                {idx < footerLinks.length - 1 && (
-                  <span className="text-gray-200 hidden sm:inline">·</span>
-                )}
-              </span>
-            ))}
-          </nav>
+              ))}
+            </nav>
 
-          {/* Copyright */}
-          <div className="flex items-center gap-1.5 text-xs text-gray-400 order-1 sm:order-2">
-            <span>© {currentYear}</span>
-            <span className="text-gray-200">·</span>
-            <span className="flex items-center gap-1">
-              Made with <Heart className="w-3 h-3 text-red-400 fill-red-400" />
-            </span>
+            {/* Branding */}
+            <div className="flex items-center gap-2 order-1 sm:order-2">
+              <span className="text-[11px] text-gray-300">
+                © {currentYear} Vibez
+              </span>
+              <span className="w-1 h-1 rounded-full bg-gray-200" />
+              <span className="flex items-center gap-1 text-[11px] text-gray-400">
+                Made with
+                <HugeiconsIcon
+                  icon={FavouriteIcon}
+                  size={13}
+                  strokeWidth={1.5}
+                  className="text-rose-400"
+                />
+              </span>
+            </div>
           </div>
         </div>
       </div>
     </footer>
   );
 }
-
-
-

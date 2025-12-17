@@ -288,7 +288,7 @@ const MinimalHeader = ({ user, handle, theme, avatarShape, socialLinks, onSocial
             isEarlySupporter={EARLY_SUPPORTER_HANDLES.includes(handle) && user.isEarlySupporter}
             isVerified={VERIFIED_HANDLES.includes(handle) && user.isVerified}
             isPro={user.isPro}
-            variant="icon"
+            variant="minimal"
             size="sm"
           />
           {discordId && (
@@ -407,7 +407,7 @@ const NameBadges = ({ user, handle, theme, justify = 'center' }) => (
       isEarlySupporter={EARLY_SUPPORTER_HANDLES.includes(handle) && user.isEarlySupporter}
       isVerified={VERIFIED_HANDLES.includes(handle) && user.isVerified}
       isPro={user.isPro}
-      variant="icon"
+      variant="minimal"
       size="md"
     />
   </motion.div>

@@ -44,13 +44,13 @@ const customAdapter = {
     // Use provider name if available, otherwise extract from email
     let displayName = data.name;
     if (!displayName) {
-      // Extract name from email (everything before @)
-      const emailName = data.email.split('@')[0];
-      // Capitalize first letter and replace special characters with spaces
+    // Extract name from email (everything before @)
+    const emailName = data.email.split('@')[0];
+    // Capitalize first letter and replace special characters with spaces
       displayName = emailName
-        .charAt(0).toUpperCase() + 
-        emailName.slice(1)
-        .replace(/[._-]/g, ' ');
+      .charAt(0).toUpperCase() + 
+      emailName.slice(1)
+      .replace(/[._-]/g, ' ');
     }
     
     // Create user with temporary username and provider name/image
@@ -290,14 +290,16 @@ export const authOptions = {
             setTimeout(async () => {
               try {
                 const baseUrl = process.env.NEXTAUTH_URL || 'https://vibez.lol';
-                await fetch(`${baseUrl}/api/send-followup-email`, {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'x-internal-key': process.env.INTERNAL_API_KEY || 'vibez-internal-2024',
-                  },
-                  body: JSON.stringify({ userId: user.id }),
-                });
+                if (process.env.INTERNAL_API_KEY) {
+                  await fetch(`${baseUrl}/api/send-followup-email`, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'x-internal-key': process.env.INTERNAL_API_KEY,
+                    },
+                    body: JSON.stringify({ userId: user.id }),
+                  });
+                }
                 console.log(`Scheduled founder welcome email for user ${user.id}`);
               } catch (error) {
                 console.error('Failed to send founder welcome email:', error);

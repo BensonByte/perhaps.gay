@@ -60,6 +60,13 @@ const LinksEditor = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newShout, setNewShout] = useState('');
   const [shoutImages, setShoutImages] = useState([]);
+
+  // Listen for keyboard shortcut to open add link modal
+  useEffect(() => {
+    const handleNewLinkShortcut = () => setIsAddModalOpen(true);
+    window.addEventListener('shortcut:newLink', handleNewLinkShortcut);
+    return () => window.removeEventListener('shortcut:newLink', handleNewLinkShortcut);
+  }, []);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   

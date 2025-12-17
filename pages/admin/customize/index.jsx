@@ -24,6 +24,7 @@ import {
 import useLinks from '@/hooks/useLinks';
 import Image from 'next/image';
 import { HugeiconsIcon } from '@hugeicons/react';
+import { BadgeGroup } from '@/components/ui/badge';
 import {
   Building01Icon,
   ViewOffIcon,
@@ -179,17 +180,16 @@ export default function Customize() {
       setIsProUpgradeModalOpen(true);
       return;
     }
-    queryClient.setQueryData(['users', 'current'], (old) => ({
-      ...old,
-      isPro: checked,
-    }));
+    // Update both query keys for consistency
+    const updateData = (old) => ({ ...old, isPro: checked });
+    queryClient.setQueryData(['users'], updateData);
+    queryClient.setQueryData(['currentUser'], updateData);
     try {
       await editMutation.mutateAsync({ isPro: checked });
     } catch {
-      queryClient.setQueryData(['users', 'current'], (old) => ({
-        ...old,
-        isPro: !checked,
-      }));
+      const revertData = (old) => ({ ...old, isPro: !checked });
+      queryClient.setQueryData(['users'], revertData);
+      queryClient.setQueryData(['currentUser'], revertData);
     }
   };
 
@@ -701,33 +701,15 @@ export default function Customize() {
             {(isVerified || displayUser?.isPro || isStaffVisible || isPartnerVisible || isEarlySupporterVisible) && (
               <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
                 <p className="text-[10px] uppercase tracking-wide text-gray-400 font-medium mb-2">Preview</p>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {isVerified && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 text-[11px] font-medium rounded-full">
-                      <HugeiconsIcon icon={CheckmarkBadge01Icon} size={12} strokeWidth={1.5} /> Verified
-                    </span>
-                  )}
-                  {displayUser?.isPro && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[11px] font-medium rounded-full">
-                      <HugeiconsIcon icon={CrownIcon} size={12} strokeWidth={1.5} /> PRO
-                    </span>
-                  )}
-                  {isStaffVisible && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-100 text-purple-700 text-[11px] font-medium rounded-full">
-                      <HugeiconsIcon icon={SecurityCheckIcon} size={12} strokeWidth={1.5} /> Staff
-                    </span>
-                  )}
-                  {isPartnerVisible && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[11px] font-medium rounded-full">
-                      <HugeiconsIcon icon={Agreement01Icon} size={12} strokeWidth={1.5} /> Partner
-                    </span>
-                  )}
-                  {isEarlySupporterVisible && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-pink-100 text-pink-700 text-[11px] font-medium rounded-full">
-                      <HugeiconsIcon icon={HeartCheckIcon} size={12} strokeWidth={1.5} /> Early Supporter
-                    </span>
-                  )}
-                </div>
+                <BadgeGroup
+                  isStaff={STAFF_HANDLES.includes(displayUser?.handle) && isStaffVisible}
+                  isPartner={PARTNER_HANDLES.includes(displayUser?.handle) && isPartnerVisible}
+                  isEarlySupporter={EARLY_SUPPORTER_HANDLES.includes(displayUser?.handle) && isEarlySupporterVisible}
+                  isVerified={VERIFIED_HANDLES.includes(displayUser?.handle) && isVerified}
+                  isPro={displayUser?.isPro}
+                  variant="minimal"
+                  size="md"
+                />
               </div>
             )}
           </Section>

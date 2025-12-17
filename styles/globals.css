@@ -15,15 +15,16 @@
   --foreground-rgb: 0, 0, 0;
   --background-start-rgb: 214, 219, 220;
   --background-end-rgb: 255, 255, 255;
+  
+  /* Admin theme colors */
+  --admin-bg: 249 250 251;
+  --admin-bg-secondary: 255 255 255;
+  --admin-border: 229 231 235;
+  --admin-text: 17 24 39;
+  --admin-text-secondary: 107 114 128;
+  --admin-accent: 17 24 39;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
-  }
-}
 
 * {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;

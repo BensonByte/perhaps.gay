@@ -1,3 +1,9 @@
+/**
+ * @Author: BensonByte
+ * @Date:   12/14/25 01:08:12 C0T
+ * @Last Modified by:   BensonByte
+ * @Last Modified time: 12/16/25 17:32:33 C2T
+ */
 import { db } from '@/lib/db';
 import { sendEmail } from '@/lib/email';
 import { founderWelcomeEmail, founderWelcomeEmailText } from '@/lib/email-templates';
@@ -13,7 +19,7 @@ export default async function handler(req, res) {
 
   // Verify internal API key (simple security measure)
   const apiKey = req.headers['x-internal-key'];
-  if (apiKey !== process.env.INTERNAL_API_KEY && apiKey !== 'vibez-internal-2024') {
+  if (!process.env.INTERNAL_API_KEY || apiKey !== process.env.INTERNAL_API_KEY) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 

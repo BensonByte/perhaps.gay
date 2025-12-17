@@ -17,6 +17,7 @@ import {
   GiftIcon,
   Mail01Icon,
   UserCircleIcon,
+  Layout01Icon,
 } from '@hugeicons/core-free-icons';
 import { useSession, signOut } from 'next-auth/react';
 import { useState, useEffect } from 'react';
@@ -277,6 +278,19 @@ export default function MobileNav() {
                       className="text-gray-400 group-hover:text-gray-600"
                     />
                     <span className="text-[13px] font-medium">Help & Support</span>
+                  </Link>
+                  <Link
+                    href="/admin/layout"
+                    className="flex items-center gap-3 px-3 py-2.5 text-gray-600 hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200 group"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    <HugeiconsIcon
+                      icon={Layout01Icon}
+                      size={20}
+                      strokeWidth={1.5}
+                      className="text-gray-400 group-hover:text-gray-600"
+                    />
+                    <span className="text-[13px] font-medium">Layout</span>
                   </Link>
                   <Link
                     href="/admin/account"

@@ -25,7 +25,7 @@ export default function GiftRedeem() {
   }, []);
 
   useEffect(() => {
-    if (!userLoading && currentUser?.isPro) {
+    if (!userLoading && currentUser?.hasPurchasedPro) {
       setError('You already have PRO');
       setStatus('error');
     }
@@ -36,7 +36,7 @@ export default function GiftRedeem() {
       router.query.code &&
       !isRedeeming &&
       status === 'loading' &&
-      !currentUser?.isPro
+      !currentUser?.hasPurchasedPro
     ) {
       redeem(router.query.code);
     } else if (!router.query.code && status !== 'loading') {
