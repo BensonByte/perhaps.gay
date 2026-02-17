@@ -1,99 +1,129 @@
-# Librelinks
+# Vibez — One link for everything you do
 
-Librelinks is an open-source link in bio tool for everyone.
+**Vibez** ([vibez.lol](https://vibez.lol)) is a link-in-bio tool that lets creators connect their audience to their content, socials, store, and more from a single, beautiful page. No subscriptions: start free, then pay once for Pro. That’s it.
 
-The goal of Librelinks is to provide users with a platform that helps them to connect to their audience through a single link.
+---
 
-Official site: [https://librelinks.vercel.app](https://librelinks.vercel.app)
+## Features
 
-An example Librelinks page: [https://librelinks.vercel.app/maayez](https://librelinks.vercel.app/maayez)
+- **One link for everything** — Add all your links in one place. Free plan includes 5 links; Pro unlocks unlimited.
+- **Custom themes** — Beautiful themes and custom colors so your page looks like you.
+- **Real-time analytics** — See who visits, what they click, and where they’re from. Advanced analytics for Pro.
+- **Team collaboration** — Invite managers, assistants, or agencies with role-based access (Editor, Admin). No password sharing.
+- **Shouts & announcements** — Share updates, posts, and media on your page.
+- **Mobile-first** — Optimized for phones, tablets, and desktops.
+- **Privacy-first** — Your data stays yours; we don’t sell it.
 
-## ⚒️ Demo
+### Free vs Pro
 
-Create and customize your link in bio in minutes✨
+| Feature           | Free        | Pro ($6.99 one-time)   |
+|------------------|-------------|-------------------------|
+| Links            | Up to 5     | Unlimited               |
+| Themes           | Basic       | Premium + custom       |
+| Analytics        | Basic       | Advanced                |
+| Team collaboration | —         | ✓                       |
+| Remove branding  | —           | ✓                       |
+| Support          | Standard    | Priority                |
 
-<div style="width: 600px;">
+---
 
-![Librelinks Demo](.github/demo.gif)
+## Tech stack
 
-</div>
+| Category      | Choice |
+|---------------|--------|
+| Framework     | [Next.js 16](https://nextjs.org/) (App Router–compatible structure with `pages/`) |
+| UI            | [React 18](https://react.dev/), [Tailwind CSS](https://tailwindcss.com/), [Framer Motion](https://www.framer.com/motion/), [Radix UI](https://www.radix-ui.com/) |
+| Database      | [Prisma](https://www.prisma.io/) with **SQL Server** (Azure) |
+| Auth          | [NextAuth.js](https://next-auth.js.org/) (Google, GitHub, email magic link) |
+| Payments      | [Stripe](https://stripe.com/) (one-time Pro purchase) |
+| Email         | SendGrid / SMTP (e.g. SMTP2GO), Nodemailer |
+| Storage       | AWS S3 or Cloudflare R2 (S3-compatible) for images & uploads |
+| Analytics     | PostHog, Vercel Analytics; optional Tinybird for custom analytics |
+| Notifications | [Sileo](https://sileo.aaryan.design/docs) toasts |
 
-## ⭐ Features
+---
 
-It has 4 Core Features:
-| <div style="width:285px">**Feature**</div> | **Description** |
-|---|---|
-| **1. Customize your page** | You can easily customize your page with beautiful themes and color palettes |
-| **2. Keep track of everything** | Get useful insights on your profile like the number of views, clicks, countries, devices etc.|
-| **3. Shareable links** | Share your profile everywhere with just one unique link tailor made for you |
-**4. Privacy centered** | All your links belong to you, we do not sell your data.
+## Project structure
 
-## 📚 Tech Stack
+| Route / area        | Path / location      | Description |
+|---------------------|----------------------|-------------|
+| `/`                 | `pages/index.jsx`     | Landing page |
+| `/[handle]`         | `pages/[handle].jsx`  | Public user page (e.g. vibez.lol/username) |
+| `/admin`            | `pages/admin/`        | User dashboard (links, theme, layout, settings) |
+| `/login`, `/register` | `pages/login/`, `pages/register/` | Auth |
+| `/onboarding`       | `pages/onboarding/`   | Post-signup flow, Pro upgrade, gift codes |
+| `/terms`, `/privacy`| `pages/terms.jsx`, `pages/privacy.jsx` | Legal |
+| `/support`          | `pages/support.jsx`   | Support / contact |
+| `/internal`         | `pages/internal/`    | Internal admin tools (users, marketing, blog, etc.) |
+| API                 | `pages/api/`          | Next.js API routes (auth, links, collaborators, webhooks, etc.) |
+| Components         | `components/`         | Layout, shared UI, modals, admin panel, user profile |
+| Data & config       | `prisma/schema.prisma`, `lib/`, `utils/constants.js` | DB schema, DB client, email, validation, constants |
 
-| <div style="width:140px">**Category**</div> | <div style="width:100px">**Choice**</div>                                         | **Descriptions**                                                                                                                                                                 |
-| ------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Language**                                | [JavaScript](https://github.com/microsoft/TypeScript)                             | JavaScript (JS) is a cross-platform, object-oriented programming language used by developers to make web pages interactive.                                                      |
-| **UI Library**                              | [React](https://github.com/facebook/react)                                        | React’s declarative syntax and component-based architecture make it simple to develop reactive reusable components.                                                              |
-| **CSS Framework**                           | [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss)                       | Tailwind speeds up development by providing helpful css utilities and removing the need to context switch between jsx and css files.                                             |
-| **Web Framework**                           | [NextJS 13](https://github.com/vercel/next.js)                                    | Next.js supports static site generation and helps build efficient React webpages that support SEO.                                                                               |
-| **Database**                                | [MongoDB & Prisma](https://www.mongodb.com/docs/manual/reference/program/mongod/) | MongoDB is a source-available cross-platform document-oriented database program. Classified as a NoSQL database program, MongoDB uses JSON-like documents with optional schemas. |
-| **Analytics**                               | [Tinybird](https://www.tinybird.co/)                                              | A realtime analytics platform for data and engineering teams.                                                                                                                    |
+---
 
-## 📁 Project Structure
+## Environment variables
 
-Librelinks is created with the NextJS web framework and follows its project structure.
+Copy `.env.example` to `.env` and fill in your values. **Never commit `.env` or real secrets.**
 
-| <div style="width:115px">**Page Route**</div> | **Code Path**               | **Description**                                 |
-| --------------------------------------------- | --------------------------- | ----------------------------------------------- |
-| /                                             | /index.jsx                  | Home page/ landing page                         |
-| /components                                   | /components                 | Contains all the components used in the project |
-| /admin                                        | /admin/index.jsx/           | The user's playground                           |
-| /login and /register                          | /login.jsx or /register.jsx | The pages for authenticating the user           |
-| admin/[page]                                  | admin/[page]/index.jsx/     | Individual page for customizing your profile    |
+| Group | Variables |
+|-------|-----------|
+| **Database** | `AZURE_DATABASE_URL`, `DATABASE_URL`, `AZURE_DATABASE_USERNAME`, `AZURE_DATABASE_PASSWORD` |
+| **NextAuth** | `NEXTAUTH_URL`, `NEXTAUTH_URL_INTERNAL`, `NEXTAUTH_SECRET`, `NEXTAUTH_JWT_SECRET`, `NEXT_PUBLIC_TRUSTED_HOSTS` |
+| **OAuth** | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`, `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` |
+| **Email** | `EMAIL_FROM`, `SMTP2GO_API_KEY` |
+| **Stripe** | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_PRICE_ID`, `STRIPE_ONBOARDING_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` |
+| **Storage** | AWS: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` — or R2: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, `S3_API`, `R2_TOKEN_VALUE` |
+| **Analytics** | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` |
+| **Support** | `FORMSPREE_ENDPOINT` (contact form) |
+| **Internal** | `INTERNAL_API_KEY` (admin / internal API) |
 
-## Environment variables 🔑
+See [`.env.example`](.env.example) for the full list with comments and placeholder values. Use [NextAuth.js](https://next-auth.js.org/) and your providers’ dashboards for OAuth and SMTP setup.
 
-You need to have the following env variables in your `.env` file to make the application work properly
+---
 
-`DATABASE_URL` = XXXXXXX
+## Local development
 
-`GOOGLE_CLIENT_ID` = XXXXXX
+1. **Clone and install**
+   ```bash
+   git clone <your-repo-url>
+   cd librelinks
+   npm install
+   ```
 
-`GOOGLE_CLIENT_SECRET` = XXXXXXXX
+2. **Environment**
+   - Copy `.env.example` to `.env`.
+   - Fill in required vars: `AZURE_DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_JWT_SECRET`. Add OAuth, email, Stripe, and storage keys as needed (see table above).
 
-`NODE_ENV` = development
+3. **Database**
+   ```bash
+   npx prisma generate
+   # Optional: run migrations if you have a DB
+   # npx prisma migrate dev
+   ```
 
-`NEXTAUTH_JWT_SECRET` = XXXXX
+4. **Run**
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000).
 
-`NEXTAUTH_SECRET` = XXXXX
+5. **Scripts**
+   - `npm run dev` — development server  
+   - `npm run build` — production build  
+   - `npm run start` — run production build  
+   - `npm run lint` — ESLint  
 
-Checkout the `.env.example` file to learn how to get started.
+---
 
-## 💻 Local Development
+## Links
 
-1. Download the repo `git clone https://github.com/urdadx/librelinks.git`
-2. Change the directory `cd librelinks`
-3. Install the dependency `npm install`
-4. Start a development server `npm run dev`
-5. Open your browser and visit [http://localhost:3000](http://localhost:3000) to see Librelinks live
+- **Product:** [vibez.lol](https://vibez.lol)  
+- **Features, pricing, FAQ:** [vibez.lol](https://vibez.lol)  
+- **Support:** [vibez.lol/support](https://vibez.lol/support)  
+- **Legal:** [Privacy](https://vibez.lol/privacy), [Terms](https://vibez.lol/terms)  
 
-## Contributing 🤝
+---
 
-We love our contributors! Here's how you can contribute:
-
-- [Open an issue](https://github.com/urdadx/librelinks/issues) if you believe you've encountered a bug.
-- Make a [pull request](https://github.com/urdadx/librelinks/pull) to add new features/make quality-of-life improvements/fix bugs.
-
-<a href="https://github.com/urdadx/librelinks/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=urdadx/librelinks" />
-</a>
-
-## Repo Activity
-
-![Alt](https://repobeats.axiom.co/api/embed/90acd1b69cd45e69fdfe25c16187ea937c3e27c0.svg 'Repobeats analytics image')
-
-## Liscence 📝
+## License
 
 MIT
-
-## Give this repo a star ⭐.
