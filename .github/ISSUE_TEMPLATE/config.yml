@@ -1,0 +1,6 @@
+# Issue template chooser (shown when opening a new issue)
+blank_issues_enabled: true
+contact_links:
+  - name: Questions / ideas
+    url: https://github.com/YOUR_ORG/librelinks/discussions
+    about: Ask questions or share ideas in Discussions

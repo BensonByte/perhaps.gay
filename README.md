@@ -1,6 +1,10 @@
 # Vibez — One link for everything you do
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Vibez** ([vibez.lol](https://vibez.lol)) is a link-in-bio tool that lets creators connect their audience to their content, socials, store, and more from a single, beautiful page. No subscriptions: start free, then pay once for Pro. That’s it.
+
+**This project is open source.** You can run your own instance, contribute, or use it as a reference. See [Contributing](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), and [Security](SECURITY.md).
 
 ---
 
@@ -115,6 +119,12 @@ See [`.env.example`](.env.example) for the full list with comments and placehold
 
 ---
 
+## Contributing
+
+We welcome contributions. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines, then open an issue or pull request. By participating, you agree to our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+---
+
 ## Links
 
 - **Product:** [vibez.lol](https://vibez.lol)  
@@ -126,4 +136,4 @@ See [`.env.example`](.env.example) for the full list with comments and placehold
 
 ## License
 
-MIT
+This project is licensed under the [MIT License](LICENSE).

@@ -1,9 +1,14 @@
 const { PrismaClient } = require('@prisma/client');
+
+const databaseUrl = process.env.AZURE_DATABASE_URL || process.env.DATABASE_URL;
+if (!databaseUrl) {
+  console.error('Missing AZURE_DATABASE_URL or DATABASE_URL. Set it in .env or the environment.');
+  process.exit(1);
+}
+
 const prisma = new PrismaClient({
   datasources: {
-    db: {
-      url: 'sqlserver://vibez.database.windows.net:1433;database=Vibez;user=vibezServer;password=vaMmfC0zF98ciMb;encrypt=true;trustServerCertificate=false;loginTimeout=30',
-    },
+    db: { url: databaseUrl },
   },
 });
 

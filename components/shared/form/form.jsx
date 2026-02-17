@@ -5,7 +5,7 @@ import GoogleIcon from '@/components/utils/google-icon';
 import DiscordIcon from '@/components/utils/discord-icon';
 import { useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Mail, ArrowLeft, Check, Loader2, Clock } from 'lucide-react';
+import { Mail, Loader2, Clock } from 'lucide-react';
 import { trackEvent } from '@/lib/posthog';
 
 const LAST_PROVIDER_KEY = 'lastUsedProvider';
@@ -28,11 +28,8 @@ const getRelativeTime = (timestamp) => {
 
 export default function Form({ type }) {
   const [isLoading, setIsLoading] = useState(false);
-  const [step, setStep] = useState(type === 'register' ? 'agreement' : 'auth');
   const [provider, setProvider] = useState('');
   const [email, setEmail] = useState('');
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [agreedToPrivacy, setAgreedToPrivacy] = useState(false);
   const [lastUsed, setLastUsed] = useState(null);
   const searchParams = useSearchParams();
   const next = searchParams?.get('next');
@@ -62,7 +59,7 @@ export default function Form({ type }) {
         toast.error('Something went wrong. Try signing in with Google.');
         trackEvent('signin_error', { provider: 'email', error });
       } else if (error === 'NoAccount') {
-        toast.error(message?.replace(/\+/g, ' ') || 'No account found. Please sign up first.');
+        toast.error(message?.replace(/\+/g, ' ') || 'No account found. Create one using the options below.');
         trackEvent('signin_error', { error: 'no_account' });
       } else {
         toast.error(error);
@@ -86,14 +83,6 @@ export default function Form({ type }) {
   const handleSignIn = async (providerName, e) => {
     e?.preventDefault();
 
-    if (
-      type === 'register' &&
-      (!agreedToTerms || !agreedToPrivacy)
-    ) {
-      toast.error('Please agree to all policies');
-      return;
-    }
-
     setIsLoading(true);
     setProvider(providerName);
     saveLastUsedProvider(providerName);
@@ -116,7 +105,7 @@ export default function Form({ type }) {
         const data = await res.json();
 
         if (!data.exists) {
-          toast.error('No account found. Please sign up first.');
+          toast.error('No account found. Create an account on the sign up page.');
           setIsLoading(false);
           return;
         }
@@ -138,7 +127,6 @@ export default function Form({ type }) {
     }
   };
 
-  const canProceed = agreedToTerms && agreedToPrivacy;
   const isLastUsed = (providerName) => lastUsed?.provider === providerName;
   const relativeTime = lastUsed ? getRelativeTime(lastUsed.timestamp) : null;
 
@@ -153,78 +141,8 @@ export default function Form({ type }) {
     );
   };
 
-  const Checkbox = ({ checked, onChange, children }) => (
-    <div
-      onClick={() => onChange(!checked)}
-      className="flex items-start gap-3 cursor-pointer group select-none"
-    >
-      <div
-        className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-all ${
-          checked
-            ? 'bg-gray-900 border-gray-900'
-            : 'border-gray-300 group-hover:border-gray-400'
-        }`}
-      >
-        {checked && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
-      </div>
-      <span className="text-sm text-gray-600 leading-relaxed group-hover:text-gray-900 transition-colors">
-        {children}
-      </span>
-    </div>
-  );
-
-  // Agreement step for registration
-  if (type === 'register' && step === 'agreement') {
-    return (
-      <div className="space-y-6">
-        <div className="space-y-4">
-          <Checkbox checked={agreedToTerms} onChange={setAgreedToTerms}>
-            I agree to the{' '}
-            <Link
-              href="/terms"
-              target="_blank"
-              className="text-gray-900 underline underline-offset-2 hover:no-underline"
-            >
-              Terms of Service
-            </Link>
-          </Checkbox>
-          <Checkbox checked={agreedToPrivacy} onChange={setAgreedToPrivacy}>
-            I agree to the{' '}
-            <Link
-              href="/privacy"
-              target="_blank"
-              className="text-gray-900 underline underline-offset-2 hover:no-underline"
-            >
-              Privacy Policy
-            </Link>{' '}
-          </Checkbox>
-        </div>
-
-        <button
-          onClick={() => canProceed && setStep('auth')}
-          disabled={!canProceed}
-          className="w-full h-11 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
-        >
-          Continue
-        </button>
-      </div>
-    );
-  }
-
-  // Auth step
   return (
     <div className="space-y-4">
-      {type === 'register' && (
-        <button
-          type="button"
-          onClick={() => setStep('agreement')}
-          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 mb-2"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to policies
-        </button>
-      )}
-
       <form onSubmit={(e) => handleSignIn('email', e)} className="space-y-3">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">

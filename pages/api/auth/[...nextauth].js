@@ -27,7 +27,7 @@ const SMTP_CONFIG = {
   port: 2525, // or 587 for TLS
   auth: {
     user: 'vibez.lol', // Your SMTP2GO username
-    pass: process.env.SMTP2GO_API_KEY || 'api-9016A2B99B684B6197E33CE045AECCD0',
+    pass: process.env.SMTP2GO_API_KEY,
   },
   secure: false, // Use TLS, don't use SSL
 };
@@ -175,9 +175,9 @@ export const authOptions = {
           select: { id: true },
         });
         
-        // If no existing user, redirect to register
+        // If no existing user, redirect to register (they tried to sign in but have no account yet)
         if (!existingUser) {
-          return '/register?error=NoAccount&message=Please+sign+up+first+to+agree+to+our+terms';
+          return '/register?error=NoAccount&message=No+account+found.+Create+one+below.';
         }
       }
       
