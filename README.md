@@ -8,7 +8,7 @@
 
 ---
 
-## Features
+## Features 
 
 - **One link for everything** — Add all your links in one place. Free plan includes 5 links; Pro unlocks unlimited.
 - **Custom themes** — Beautiful themes and custom colors so your page looks like you.
