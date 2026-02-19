@@ -42,7 +42,7 @@ model User {
   isSuspended    Boolean   @default(false)
   hideBranding   Boolean   @default(false) // PRO feature to hide "Made with Vibez" branding
   showDiscordPresence Boolean @default(false) // Show Discord activity on profile
-  marketingEmails Boolean  @default(false)
+  marketingEmails Boolean  @default(true)
   welcomeEmailSent Boolean @default(false)
   termsAccepted    Boolean  @default(false)
   refundPolicyAccepted Boolean @default(false)
