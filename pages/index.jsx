@@ -27,6 +27,7 @@ import { motion, AnimatePresence, useInView } from 'framer-motion';
 import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { BadgeMinimal } from '@/components/ui/badge';
+import VersionBadge from '@/components/shared/VersionBadge';
 
 const DemoModal = dynamic(() => import('@/components/shared/demo-modal'), {
   ssr: false,
@@ -889,7 +890,10 @@ const Home = () => {
               </div>
             </div>
             <div className="py-6 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4">
-              <p className="text-sm text-gray-400">© {new Date().getFullYear()} {domain}. All rights reserved.</p>
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-gray-400">© {new Date().getFullYear()} {domain}. All rights reserved.</p>
+                <VersionBadge />
+              </div>
               <div className="flex items-center gap-6">
                 <Link href="/privacy" className="text-sm text-gray-400 hover:text-gray-600 transition-colors">Privacy</Link>
                 <Link href="/terms" className="text-sm text-gray-400 hover:text-gray-600 transition-colors">Terms</Link>

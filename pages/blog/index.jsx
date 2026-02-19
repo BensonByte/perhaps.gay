@@ -8,6 +8,7 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { Calendar, ArrowRight, Clock, Search, Sparkles } from 'lucide-react';
 import { db } from '@/lib/db';
+import VersionBadge from '@/components/shared/VersionBadge';
 
 const CATEGORIES = [
   { value: 'all', label: 'All Posts', emoji: '📚' },
@@ -408,9 +409,12 @@ export default function BlogPage({ posts }) {
                   Privacy
                 </Link>
               </div>
-              <p className="text-sm text-gray-400">
-                © {new Date().getFullYear()} Vibez. All rights reserved.
-              </p>
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-gray-400">
+                  © {new Date().getFullYear()} Vibez. All rights reserved.
+                </p>
+                <VersionBadge />
+              </div>
             </div>
           </div>
         </footer>

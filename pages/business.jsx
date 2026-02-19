@@ -22,6 +22,7 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import Head from 'next/head';
+import VersionBadge from '@/components/shared/VersionBadge';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect } from 'react';
 
@@ -806,9 +807,12 @@ const BusinessPage = () => {
 
             {/* Bottom bar */}
             <div className="py-6 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4">
-              <p className="text-sm text-gray-400">
-                © {new Date().getFullYear()} {domain}. All rights reserved.
-              </p>
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-gray-400">
+                  © {new Date().getFullYear()} {domain}. All rights reserved.
+                </p>
+                <VersionBadge />
+              </div>
               <div className="flex items-center gap-6">
                 <Link
                   href="/privacy"

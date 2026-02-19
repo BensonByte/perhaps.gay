@@ -7,6 +7,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: {
+    // Git (Vercel injects at build)
+    NEXT_PUBLIC_GIT_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA || '',
+    NEXT_PUBLIC_GIT_COMMIT_REF: process.env.VERCEL_GIT_COMMIT_REF || process.env.VERCEL_GIT_REF || '',
+    NEXT_PUBLIC_GIT_COMMIT_MESSAGE: process.env.VERCEL_GIT_COMMIT_MESSAGE || '',
+    NEXT_PUBLIC_BUILD_TIME: process.env.VERCEL_BUILD_COMPLETED_AT || new Date().toISOString(),
+    // Vercel deployment
+    NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV || '',
+    NEXT_PUBLIC_VERCEL_URL: process.env.VERCEL_URL || '',
+    NEXT_PUBLIC_VERCEL_DEPLOYMENT_ID: process.env.VERCEL_DEPLOYMENT_ID || '',
+  },
   images: {
     remotePatterns: [
       // Profile pictures

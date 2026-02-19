@@ -6,6 +6,7 @@ import {
   ShieldKeyIcon,
   FavouriteIcon,
 } from '@hugeicons/core-free-icons';
+import VersionBadge from '@/components/shared/VersionBadge';
 
 const footerLinks = [
   { label: 'Support', href: '/support', icon: HelpCircleIcon },
@@ -55,6 +56,7 @@ export default function Footer() {
                   className="text-rose-400"
                 />
               </span>
+              <VersionBadge />
             </div>
           </div>
         </div>

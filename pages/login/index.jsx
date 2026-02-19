@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Form from '@/components/shared/form/form';
+import VersionBadge from '@/components/shared/VersionBadge';
 import { Link2, ArrowUpRight } from 'lucide-react';
 import Head from 'next/head';
 import { useState, useEffect } from 'react';
@@ -62,6 +63,9 @@ export default function Login() {
                   >
                     Privacy Policy
                   </Link>
+                </p>
+                <p className="mt-4 text-center">
+                  <VersionBadge />
                 </p>
               </div>
             </div>

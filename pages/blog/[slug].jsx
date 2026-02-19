@@ -25,6 +25,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { db } from '@/lib/db';
+import VersionBadge from '@/components/shared/VersionBadge';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -606,9 +607,12 @@ export default function BlogPostPage({ post, relatedPosts }) {
                   Support
                 </Link>
               </div>
-              <p className="text-sm text-gray-400">
-                © {new Date().getFullYear()} Vibez
-              </p>
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-gray-400">
+                  © {new Date().getFullYear()} Vibez
+                </p>
+                <VersionBadge />
+              </div>
             </div>
           </div>
         </footer>

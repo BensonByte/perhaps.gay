@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import Head from 'next/head';
 import Link from 'next/link';
+import VersionBadge from '@/components/shared/VersionBadge';
 import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
 import useCurrentUser from '@/hooks/useCurrentUser';
@@ -654,9 +655,10 @@ export default function SupportPage() {
         <footer className="border-t border-gray-200 bg-white mt-12">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-sm text-gray-500">
+              <div className="flex items-center gap-3 text-sm text-gray-500">
                 <Link2 className="w-4 h-4" />
                 <span>© {new Date().getFullYear()} {domain}</span>
+                <VersionBadge />
               </div>
               <div className="flex items-center gap-6 text-sm text-gray-500">
                 <Link href="/terms" className="hover:text-gray-900">

@@ -24,6 +24,7 @@ import Image from 'next/image';
 import Announcements from '@/components/core/user-profile/announcements';
 import ContactInfo from '@/components/core/user-profile/contact-info';
 import { BadgeGroup, ProBadge, BadgeIcon } from '@/components/ui/badge';
+import VersionBadge from '@/components/shared/VersionBadge';
 import ShareButton from '@/components/ui/share-button';
 import AdultContentModal from '@/components/core/user-profile/adult-content-modal';
 import PromoBanner from '@/components/core/user-profile/promo-banner';
@@ -771,6 +772,9 @@ const ProfilePage = () => {
                   </svg>
                 </Link>
               )}
+              <div className="pt-2">
+                <VersionBadge className="!bg-transparent !text-current opacity-40" />
+              </div>
             </motion.footer>
           </div>
         </div>

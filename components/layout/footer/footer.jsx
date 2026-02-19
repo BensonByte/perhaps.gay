@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Link2, Twitter, Github, Globe } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import VersionBadge from '@/components/shared/VersionBadge';
 
 const Footer = ({ variant = 'minimal' }) => {
   const [domain, setDomain] = useState('');
@@ -15,9 +16,10 @@ const Footer = ({ variant = 'minimal' }) => {
       <footer className="mt-auto py-6 px-4 sm:px-6">
         <div className="max-w-[1400px] mx-auto">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-neutral-400">
-            <p>
-              © {new Date().getFullYear()} {domain}
-            </p>
+            <div className="flex items-center gap-3">
+              <p>© {new Date().getFullYear()} {domain}</p>
+              <VersionBadge className="text-neutral-400 bg-neutral-100/80" />
+            </div>
             <div className="flex items-center gap-6">
               <Link
                 href="/support"
@@ -138,9 +140,12 @@ const Footer = ({ variant = 'minimal' }) => {
 
         {/* Bottom Bar */}
         <div className="py-6 border-t border-neutral-200 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <p className="text-sm text-neutral-400">
-            © {new Date().getFullYear()} {domain}
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-neutral-400">
+              © {new Date().getFullYear()} {domain}
+            </p>
+            <VersionBadge className="text-neutral-400 bg-neutral-100/80" />
+          </div>
           <div className="flex items-center gap-4">
             <a
               href="https://x.com/InactiveBen"
