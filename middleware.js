@@ -2,10 +2,8 @@ import { getToken } from 'next-auth/jwt';
 import { NextResponse } from 'next/server';
 
 export default async function middleware(req) {
-  // Get the pathname of the request
   const path = req.nextUrl.pathname;
 
-  // A list of all protected pages
   const protectedPaths = [
     '/admin',
     '/admin/customize',
@@ -14,24 +12,21 @@ export default async function middleware(req) {
     '/onboarding',
   ];
 
-  // Auth pages
   const authPages = ['/login', '/register'];
-  
-  // Public paths that don't need authentication
   const publicPaths = ['/', '/changelogs'];
 
-  // If it's a public path, just render it
   if (publicPaths.includes(path)) {
     return NextResponse.next();
   }
 
-  // Only check authentication for protected or auth pages
-  if (protectedPaths.includes(path) || authPages.includes(path)) {
-    // Get hostname for determining correct cookies
+  const isProtected = protectedPaths.includes(path);
+  const isAuthPage = authPages.includes(path);
+  const isAcceptTerms = path === '/accept-terms';
+
+  if (isProtected || isAuthPage || isAcceptTerms) {
     const hostname = req.headers.get('host') || 'localhost';
     const isDevelopment = process.env.NODE_ENV !== 'production' || hostname.includes('localhost');
     
-    // Get token with minimal validation
     try {
       const token = await getToken({
         req,
@@ -40,20 +35,39 @@ export default async function middleware(req) {
         secureCookie: !isDevelopment,
       });
 
-      // Handle protected routes
-      if (!token && protectedPaths.includes(path)) {
-        const redirectUrl = new URL('/login', req.url);
-        return NextResponse.redirect(redirectUrl);
+      // Not logged in — redirect to login for protected pages
+      if (!token && (isProtected || isAcceptTerms)) {
+        return NextResponse.redirect(new URL('/login', req.url));
       } 
-      
-      // Handle auth pages when already logged in
-      if (token && authPages.includes(path)) {
-        const redirectUrl = new URL('/admin', req.url);
-        return NextResponse.redirect(redirectUrl);
+
+      if (token) {
+        // Already logged in on auth pages — redirect away
+        if (isAuthPage) {
+          return NextResponse.redirect(new URL('/admin', req.url));
+        }
+
+        // Hasn't accepted terms yet — force to accept-terms page
+        if (!token.termsAccepted && !isAcceptTerms) {
+          return NextResponse.redirect(new URL('/accept-terms', req.url));
+        }
+
+        // Terms have been updated (TERMS_EFFECTIVE_DATE) — require re-acceptance
+        const currentTermsVersion = process.env.TERMS_EFFECTIVE_DATE;
+        if (currentTermsVersion && token.termsAcceptedVersion !== currentTermsVersion && !isAcceptTerms) {
+          return NextResponse.redirect(new URL('/accept-terms', req.url));
+        }
+
+        // Already accepted terms (and current version) but on accept-terms page — move forward
+        const hasAcceptedCurrentTerms = token.termsAccepted && (!currentTermsVersion || token.termsAcceptedVersion === currentTermsVersion);
+        if (hasAcceptedCurrentTerms && isAcceptTerms) {
+          if (!token.handle) {
+            return NextResponse.redirect(new URL('/onboarding', req.url));
+          }
+          return NextResponse.redirect(new URL('/admin', req.url));
+        }
       }
     } catch (error) {
       console.error('Middleware error:', error);
-      // Continue on error - let the page handle auth issues
       return NextResponse.next();
     }
   }
@@ -62,5 +76,5 @@ export default async function middleware(req) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/login', '/register', '/onboarding'],
+  matcher: ['/admin/:path*', '/login', '/register', '/onboarding', '/accept-terms'],
 };

@@ -40,7 +40,7 @@
 | Database      | [Prisma](https://www.prisma.io/) with **SQL Server** (Azure) |
 | Auth          | [NextAuth.js](https://next-auth.js.org/) (Google, GitHub, email magic link) |
 | Payments      | [Stripe](https://stripe.com/) (one-time Pro purchase) |
-| Email         | SendGrid / SMTP (e.g. SMTP2GO), Nodemailer |
+| Email         | [Unosend](https://unosend.co/) (REST API + SMTP) |
 | Storage       | AWS S3 or Cloudflare R2 (S3-compatible) for images & uploads |
 | Analytics     | PostHog, Vercel Analytics; optional Tinybird for custom analytics |
 | Notifications | [Sileo](https://sileo.aaryan.design/docs) toasts |
@@ -74,7 +74,7 @@ Copy `.env.example` to `.env` and fill in your values. **Never commit `.env` or 
 | **Database** | `AZURE_DATABASE_URL`, `DATABASE_URL`, `AZURE_DATABASE_USERNAME`, `AZURE_DATABASE_PASSWORD` |
 | **NextAuth** | `NEXTAUTH_URL`, `NEXTAUTH_URL_INTERNAL`, `NEXTAUTH_SECRET`, `NEXTAUTH_JWT_SECRET`, `NEXT_PUBLIC_TRUSTED_HOSTS` |
 | **OAuth** | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`, `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` |
-| **Email** | `EMAIL_FROM`, `SMTP2GO_API_KEY` |
+| **Email** | `EMAIL_FROM`, `UNOSEND_API_KEY` |
 | **Stripe** | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_PRICE_ID`, `STRIPE_ONBOARDING_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` |
 | **Storage** | AWS: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` — or R2: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, `S3_API`, `R2_TOKEN_VALUE` |
 | **Analytics** | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` |

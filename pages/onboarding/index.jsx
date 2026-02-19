@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
@@ -16,14 +17,22 @@ import {
   Loader2,
   Check,
   User,
-  Camera,
   Link2,
+  AtSign,
+  UserCircle,
+  Palette,
+  LinkIcon,
 } from 'lucide-react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import Head from 'next/head';
 import { themes, getFreeThemes } from '@/utils/themes';
 
-const STEPS = ['Username', 'Profile', 'Theme', 'Link'];
+const STEPS = [
+  { key: 'username', label: 'Username', icon: AtSign },
+  { key: 'profile', label: 'Profile', icon: UserCircle },
+  { key: 'theme', label: 'Theme', icon: Palette },
+  { key: 'link', label: 'Add Link', icon: LinkIcon },
+];
 
 export default function Onboarding() {
   const [step, setStep] = useState(0);
@@ -31,7 +40,6 @@ export default function Onboarding() {
   const [showSkip, setShowSkip] = useState(false);
   const [domain, setDomain] = useState('');
 
-  // Form state
   const [handle, setHandle] = useState('');
   const [handleError, setHandleError] = useState('');
   const [suggestions, setSuggestions] = useState([]);
@@ -58,7 +66,17 @@ export default function Onboarding() {
     if (currentUser?.image && !image) setImage(currentUser.image);
   }, [currentUser]);
 
-  // Validation
+  // If they already completed all onboarding steps (handle, profile, theme; link is optional), skip to welcome
+  useEffect(() => {
+    if (userLoading || !currentUser) return;
+    const hasHandle = currentUser.handle && !String(currentUser.handle).startsWith('user_');
+    const hasProfile = !!(currentUser.name || currentUser.image);
+    const hasTheme = !!(currentUser.themePalette && typeof currentUser.themePalette === 'string');
+    if (hasHandle && hasProfile && hasTheme) {
+      router.replace('/onboarding/welcome');
+    }
+  }, [currentUser, userLoading, router]);
+
   const validateHandle = async (h) => {
     setSuggestions([]);
     if (!h) return setHandleError('Required'), false;
@@ -151,7 +169,7 @@ export default function Onboarding() {
 
   if (userLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f5f5f7]">
+      <div className="min-h-screen flex items-center justify-center bg-white">
         <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
       </div>
     );
@@ -163,47 +181,62 @@ export default function Onboarding() {
         <title>Get Started – {domain}</title>
       </Head>
 
-      <div className="min-h-screen bg-[#f5f5f7]">
-        {/* Header */}
-        <header className="bg-white border-b border-gray-200">
-          <div className="max-w-2xl mx-auto px-6 h-14 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center">
-                <Link2 className="w-3.5 h-3.5 text-white" />
+      <div className="min-h-screen bg-gray-50/50">
+        <header className="bg-white border-b border-gray-200/80">
+          <div className="max-w-screen-xl mx-auto px-6 h-14 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                <Link2 className="w-4 h-4 text-white" />
               </div>
               <span className="text-sm font-semibold text-gray-900">{domain}</span>
             </div>
             <button
               onClick={() => setShowSkip(true)}
-              className="text-sm text-gray-500 hover:text-gray-900"
+              className="text-sm text-gray-400 hover:text-gray-600 transition-colors"
             >
-              Skip
+              Skip for now
             </button>
           </div>
         </header>
 
-        {/* Progress */}
-        <div className="bg-white border-b border-gray-200">
-          <div className="max-w-2xl mx-auto px-6 py-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-900">
-                Step {step + 1} of {STEPS.length}
-              </span>
-              <span className="text-sm text-gray-500">{STEPS[step]}</span>
-            </div>
-            <div className="h-1 bg-gray-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-blue-600 transition-all duration-300"
-                style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-              />
-            </div>
+        <main className="max-w-lg mx-auto px-6 py-10 sm:py-16">
+          {/* Step indicator */}
+          <div className="flex items-center justify-between mb-10">
+            {STEPS.map((s, i) => {
+              const StepIcon = s.icon;
+              const isActive = i === step;
+              const isCompleted = i < step;
+              return (
+                <div key={s.key} className="flex items-center flex-1 last:flex-none">
+                  <div className="flex flex-col items-center">
+                    <div
+                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 ${
+                        isCompleted
+                          ? 'bg-blue-600 text-white'
+                          : isActive
+                          ? 'bg-blue-600 text-white ring-4 ring-blue-100'
+                          : 'bg-gray-100 text-gray-400'
+                      }`}
+                    >
+                      {isCompleted ? (
+                        <Check className="w-4 h-4" />
+                      ) : (
+                        <StepIcon className="w-4 h-4" />
+                      )}
+                    </div>
+                    <span className={`text-[11px] mt-1.5 font-medium ${isActive || isCompleted ? 'text-gray-900' : 'text-gray-400'}`}>
+                      {s.label}
+                    </span>
+                  </div>
+                  {i < STEPS.length - 1 && (
+                    <div className={`flex-1 h-px mx-3 mt-[-16px] transition-colors duration-200 ${i < step ? 'bg-blue-600' : 'bg-gray-200'}`} />
+                  )}
+                </div>
+              );
+            })}
           </div>
-        </div>
 
-        {/* Content */}
-        <main className="max-w-2xl mx-auto px-6 py-8">
           <AnimatePresence mode="wait">
-            {/* Step 0: Username */}
             {step === 0 && (
               <motion.div
                 key="username"
@@ -213,14 +246,14 @@ export default function Onboarding() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="mb-6">
-                  <h1 className="text-lg font-semibold text-gray-900">Choose your username</h1>
-                  <p className="text-sm text-gray-500 mt-1">This will be your profile URL.</p>
+                  <h1 className="text-xl font-semibold text-gray-900 tracking-tight">Choose your username</h1>
+                  <p className="text-sm text-gray-500 mt-1">This will be your unique profile URL.</p>
                 </div>
 
-                <div className="bg-white border border-gray-200 rounded-lg p-4">
+                <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-5">
                   <label className="block text-sm font-medium text-gray-700 mb-2">Username</label>
                   <div className="flex">
-                    <span className="inline-flex items-center px-3 text-sm text-gray-500 bg-gray-50 border border-r-0 border-gray-200 rounded-l-lg">
+                    <span className="inline-flex items-center px-3.5 text-sm text-gray-400 bg-gray-50 border border-r-0 border-gray-200 rounded-l-lg font-mono">
                       {domain}/
                     </span>
                     <input
@@ -232,19 +265,19 @@ export default function Onboarding() {
                         setSuggestions([]);
                       }}
                       placeholder="yourname"
-                      className="flex-1 min-w-0 px-3 h-10 text-sm border border-gray-200 rounded-r-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                      className="flex-1 min-w-0 px-3 h-10 text-sm border border-gray-200 rounded-r-lg outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition-shadow"
                       autoFocus
                     />
                   </div>
-                  {handleError && <p className="mt-2 text-sm text-red-600">{handleError}</p>}
+                  {handleError && <p className="mt-2.5 text-sm text-red-600">{handleError}</p>}
                   {suggestions.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <span className="text-sm text-gray-500">Try:</span>
+                      <span className="text-sm text-gray-400">Try:</span>
                       {suggestions.map((s) => (
                         <button
                           key={s}
                           onClick={() => { setHandle(s); setHandleError(''); setSuggestions([]); }}
-                          className="px-2 py-1 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                          className="px-2.5 py-1 text-sm bg-gray-50 text-gray-600 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors"
                         >
                           {s}
                         </button>
@@ -255,7 +288,6 @@ export default function Onboarding() {
               </motion.div>
             )}
 
-            {/* Step 1: Profile */}
             {step === 1 && (
               <motion.div
                 key="profile"
@@ -265,59 +297,56 @@ export default function Onboarding() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="mb-6">
-                  <h1 className="text-lg font-semibold text-gray-900">Set up your profile</h1>
+                  <h1 className="text-xl font-semibold text-gray-900 tracking-tight">Set up your profile</h1>
                   <p className="text-sm text-gray-500 mt-1">Tell visitors who you are.</p>
                 </div>
 
-                <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
-                  {/* Avatar */}
+                <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-5 space-y-5">
                   <div className="flex items-center gap-4">
                     <button
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden border-2 border-gray-200 hover:border-blue-500 transition-colors"
+                      className="w-16 h-16 rounded-full bg-gray-50 flex items-center justify-center overflow-hidden border-2 border-dashed border-gray-200 hover:border-blue-400 transition-colors flex-shrink-0"
                     >
                       {image ? (
                         <img src={image} alt="" className="w-full h-full object-cover" />
                       ) : (
-                        <User className="w-6 h-6 text-gray-400" />
+                        <User className="w-6 h-6 text-gray-300" />
                       )}
                     </button>
                     <div>
                       <button
                         onClick={() => fileInputRef.current?.click()}
-                        className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                        className="text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
                       >
                         Upload photo
                       </button>
-                      <p className="text-xs text-gray-500 mt-0.5">JPG, PNG. Max 5MB.</p>
+                      <p className="text-xs text-gray-400 mt-0.5">JPG, PNG. Max 5MB.</p>
                     </div>
                     <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
                   </div>
 
-                  {/* Name */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Display name</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Display name</label>
                     <input
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Your name"
-                      className="w-full h-10 px-3 text-sm border border-gray-200 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                      className="w-full h-10 px-3 text-sm border border-gray-200 rounded-lg outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition-shadow"
                       maxLength={50}
                     />
                   </div>
 
-                  {/* Bio */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
                       Bio <span className="text-gray-400 font-normal">(optional)</span>
                     </label>
                     <textarea
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
-                      placeholder="A short bio..."
+                      placeholder="A short bio about you..."
                       rows={2}
-                      className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none"
+                      className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 resize-none transition-shadow"
                       maxLength={160}
                     />
                     <p className="text-xs text-gray-400 text-right mt-1">{bio.length}/160</p>
@@ -326,7 +355,6 @@ export default function Onboarding() {
               </motion.div>
             )}
 
-            {/* Step 2: Theme */}
             {step === 2 && (
               <motion.div
                 key="theme"
@@ -336,11 +364,11 @@ export default function Onboarding() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="mb-6">
-                  <h1 className="text-lg font-semibold text-gray-900">Pick a theme</h1>
-                  <p className="text-sm text-gray-500 mt-1">Set the look of your page.</p>
+                  <h1 className="text-xl font-semibold text-gray-900 tracking-tight">Pick a theme</h1>
+                  <p className="text-sm text-gray-500 mt-1">Set the visual style of your page.</p>
                 </div>
 
-                <div className="bg-white border border-gray-200 rounded-lg p-4">
+                <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-5">
                   <div className="grid grid-cols-3 gap-3">
                     {freeThemes.map((theme) => {
                       const isSelected = selectedTheme?.name === theme.name;
@@ -364,23 +392,22 @@ export default function Onboarding() {
                             </div>
                           </div>
                           {isSelected && (
-                            <div className="absolute top-1.5 right-1.5 w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center">
-                              <Check className="w-2.5 h-2.5 text-white" />
+                            <div className="absolute top-1.5 right-1.5 w-5 h-5 bg-blue-600 rounded-full flex items-center justify-center shadow-sm">
+                              <Check className="w-3 h-3 text-white" />
                             </div>
                           )}
                         </button>
                       );
                     })}
                   </div>
-                  <p className="text-sm text-gray-600 text-center mt-3">{selectedTheme?.name}</p>
+                  <p className="text-sm text-gray-600 text-center mt-4 font-medium">{selectedTheme?.name}</p>
                   {!currentUser?.hasPurchasedPro && (
-                    <p className="text-xs text-gray-400 text-center mt-1">50+ more with PRO</p>
+                    <p className="text-xs text-gray-400 text-center mt-0.5">50+ more available with PRO</p>
                   )}
                 </div>
               </motion.div>
             )}
 
-            {/* Step 3: Link */}
             {step === 3 && (
               <motion.div
                 key="link"
@@ -390,44 +417,51 @@ export default function Onboarding() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="mb-6">
-                  <h1 className="text-lg font-semibold text-gray-900">Add your first link</h1>
-                  <p className="text-sm text-gray-500 mt-1">Share something important.</p>
+                  <h1 className="text-xl font-semibold text-gray-900 tracking-tight">Add your first link</h1>
+                  <p className="text-sm text-gray-500 mt-1">Share something important with your audience.</p>
                 </div>
 
-                <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
+                <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-5 space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Title</label>
                     <input
                       type="text"
                       value={linkTitle}
                       onChange={(e) => setLinkTitle(e.target.value)}
                       placeholder="e.g., My Instagram"
-                      className="w-full h-10 px-3 text-sm border border-gray-200 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                      className="w-full h-10 px-3 text-sm border border-gray-200 rounded-lg outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition-shadow"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">URL</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">URL</label>
                     <input
                       type="text"
                       value={linkUrl}
                       onChange={(e) => { setLinkUrl(e.target.value); setUrlError(''); }}
                       placeholder="https://..."
-                      className={`w-full h-10 px-3 text-sm border rounded-lg outline-none ${
-                        urlError ? 'border-red-300 focus:border-red-500' : 'border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500'
+                      className={`w-full h-10 px-3 text-sm border rounded-lg outline-none transition-shadow ${
+                        urlError ? 'border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/10' : 'border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10'
                       }`}
                     />
-                    {urlError && <p className="mt-1 text-sm text-red-600">{urlError}</p>}
+                    {urlError && <p className="mt-1.5 text-sm text-red-600">{urlError}</p>}
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {['Instagram', 'Twitter', 'YouTube', 'TikTok', 'LinkedIn'].map((l) => (
-                      <button
-                        key={l}
-                        onClick={() => setLinkTitle(l)}
-                        className="px-2.5 py-1 text-xs bg-gray-100 text-gray-600 rounded-md hover:bg-gray-200"
-                      >
-                        {l}
-                      </button>
-                    ))}
+                  <div>
+                    <p className="text-xs text-gray-400 mb-2">Quick pick:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {['Instagram', 'Twitter', 'YouTube', 'TikTok', 'LinkedIn'].map((l) => (
+                        <button
+                          key={l}
+                          onClick={() => setLinkTitle(l)}
+                          className={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${
+                            linkTitle === l
+                              ? 'bg-blue-50 text-blue-600 border-blue-200'
+                              : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+                          }`}
+                        >
+                          {l}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </motion.div>
@@ -435,11 +469,11 @@ export default function Onboarding() {
           </AnimatePresence>
 
           {/* Actions */}
-          <div className="flex items-center justify-between mt-6">
+          <div className="flex items-center justify-between mt-8">
             {step > 0 ? (
               <button
                 onClick={back}
-                className="h-9 px-4 text-sm text-gray-600 hover:text-gray-900 flex items-center gap-1"
+                className="h-10 px-4 text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1.5 transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back
@@ -450,13 +484,13 @@ export default function Onboarding() {
             <button
               onClick={next}
               disabled={isLoading || (step === 0 && (!handle || handleError))}
-              className="h-9 px-5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="h-11 px-6 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 transition-colors shadow-sm"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <>
-                  {step === 3 ? (linkUrl ? 'Finish' : 'Skip & Finish') : 'Continue'}
+                  {step === 3 ? (linkUrl ? 'Finish setup' : 'Skip & finish') : 'Continue'}
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -467,19 +501,19 @@ export default function Onboarding() {
         {/* Skip Dialog */}
         <AlertDialog.Root open={showSkip} onOpenChange={setShowSkip}>
           <AlertDialog.Portal>
-            <AlertDialog.Overlay className="fixed inset-0 bg-black/50 z-50" />
-            <AlertDialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-sm bg-white rounded-lg p-5 shadow-lg">
+            <AlertDialog.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50" />
+            <AlertDialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-sm bg-white rounded-xl p-6 shadow-xl">
               <AlertDialog.Title className="text-base font-semibold text-gray-900">Skip setup?</AlertDialog.Title>
               <AlertDialog.Description className="mt-1.5 text-sm text-gray-500">
-                You can finish this later from settings.
+                You can always finish setting up your profile later from settings.
               </AlertDialog.Description>
-              <div className="mt-4 flex gap-2 justify-end">
-                <AlertDialog.Cancel className="h-9 px-4 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">
+              <div className="mt-5 flex gap-2.5 justify-end">
+                <AlertDialog.Cancel className="h-9 px-4 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
                   Cancel
                 </AlertDialog.Cancel>
                 <AlertDialog.Action
                   onClick={() => router.push('/admin')}
-                  className="h-9 px-4 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
+                  className="h-9 px-4 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
                 >
                   Skip
                 </AlertDialog.Action>

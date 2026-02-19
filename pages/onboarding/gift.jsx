@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
-import { Check, ArrowRight, Loader2 } from 'lucide-react';
+import { Check, ArrowRight, Loader2, Link2, Gift, AlertCircle } from 'lucide-react';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -91,56 +91,60 @@ export default function GiftRedeem() {
         <title>Redeem Gift – {domain}</title>
       </Head>
 
-      <div className="min-h-screen bg-white flex flex-col">
-        <header className="border-b border-gray-100">
-          <div className="max-w-screen-xl mx-auto px-4 h-14 flex items-center">
-            <div className="flex items-center gap-2">
-              <div className="h-6 w-6 rounded bg-black" />
-              <span className="text-sm font-medium text-gray-900">
-                {domain}
-              </span>
+      <div className="min-h-screen bg-gray-50/50">
+        <header className="bg-white border-b border-gray-200/80">
+          <div className="max-w-screen-xl mx-auto px-6 h-14 flex items-center">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                <Link2 className="w-4 h-4 text-white" />
+              </div>
+              <span className="text-sm font-semibold text-gray-900">{domain}</span>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 flex items-center justify-center p-4">
+        <main className="max-w-lg mx-auto px-6 py-16 sm:py-24">
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="w-full max-w-sm"
+            transition={{ duration: 0.35 }}
           >
             {status === 'loading' ? (
-              <div className="text-center py-8">
+              <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-12 text-center">
                 <Loader2 className="w-6 h-6 animate-spin text-gray-400 mx-auto mb-3" />
-                <p className="text-sm text-gray-500">Redeeming gift...</p>
+                <p className="text-sm text-gray-500">Redeeming your gift...</p>
               </div>
             ) : status === 'success' ? (
               <>
-                <div className="mb-6">
-                  <h1 className="text-xl font-semibold text-gray-900">
-                    You're PRO
+                <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-8 text-center">
+                  <div className="w-14 h-14 bg-emerald-50 border border-emerald-100 rounded-xl flex items-center justify-center mx-auto mb-5">
+                    <Gift className="w-7 h-7 text-emerald-600" />
+                  </div>
+                  <h1 className="text-xl font-semibold text-gray-900 tracking-tight">
+                    You&apos;re PRO!
                   </h1>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Gift redeemed successfully.
+                  <p className="text-sm text-gray-500 mt-1.5">
+                    Gift redeemed successfully. Enjoy all premium features.
                   </p>
                 </div>
 
-                <div className="border border-gray-200 rounded-lg p-4 mb-4">
-                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">
+                <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-5 mt-4">
+                  <h2 className="text-xs text-gray-400 uppercase tracking-wider font-medium mb-3.5">
                     Unlocked
-                  </p>
-                  <div className="space-y-2">
+                  </h2>
+                  <div className="space-y-3">
                     {features.map((f, i) => (
                       <motion.div
                         key={f}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: i * 0.05 }}
-                        className="flex items-center gap-2.5"
+                        initial={{ opacity: 0, y: 5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.1 + i * 0.07 }}
+                        className="flex items-center gap-3"
                       >
-                        <Check className="w-4 h-4 text-gray-900" />
-                        <span className="text-sm text-gray-600">{f}</span>
+                        <div className="w-5 h-5 bg-emerald-50 rounded-md flex items-center justify-center flex-shrink-0 border border-emerald-100">
+                          <Check className="w-3 h-3 text-emerald-600" />
+                        </div>
+                        <span className="text-sm text-gray-700">{f}</span>
                       </motion.div>
                     ))}
                   </div>
@@ -148,45 +152,48 @@ export default function GiftRedeem() {
 
                 <button
                   onClick={() => router.push('/admin')}
-                  className="w-full h-9 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 flex items-center justify-center gap-2"
+                  className="w-full h-11 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 mt-5 flex items-center justify-center gap-2 transition-colors shadow-sm"
                 >
                   Go to dashboard
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </>
             ) : (
               <>
-                <div className="mb-6">
-                  <h1 className="text-xl font-semibold text-gray-900">
+                <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-8 text-center">
+                  <div className="w-14 h-14 bg-amber-50 border border-amber-100 rounded-xl flex items-center justify-center mx-auto mb-5">
+                    <AlertCircle className="w-7 h-7 text-amber-600" />
+                  </div>
+                  <h1 className="text-xl font-semibold text-gray-900 tracking-tight">
                     {alreadyPro ? 'Already PRO' : 'Something went wrong'}
                   </h1>
-                  <p className="mt-1 text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 mt-1.5 max-w-sm mx-auto">
                     {alreadyPro
-                      ? 'You can share this gift with someone else.'
+                      ? 'Your account already has PRO. You can share this gift with someone else.'
                       : error}
                   </p>
                 </div>
 
-                <div className="space-y-2">
+                <div className="mt-5 space-y-2.5">
                   {alreadyPro ? (
                     <button
                       onClick={() => router.push('/admin')}
-                      className="w-full h-9 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 flex items-center justify-center gap-2"
+                      className="w-full h-11 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 flex items-center justify-center gap-2 transition-colors shadow-sm"
                     >
                       Go to dashboard
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-4 h-4" />
                     </button>
                   ) : (
                     <>
                       <button
                         onClick={() => window.location.reload()}
-                        className="w-full h-9 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800"
+                        className="w-full h-11 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition-colors shadow-sm"
                       >
                         Try again
                       </button>
                       <button
                         onClick={() => router.push('/support')}
-                        className="w-full h-9 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200"
+                        className="w-full h-10 text-gray-500 text-sm hover:text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors"
                       >
                         Contact support
                       </button>

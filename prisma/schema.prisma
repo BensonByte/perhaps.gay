@@ -44,6 +44,10 @@ model User {
   showDiscordPresence Boolean @default(false) // Show Discord activity on profile
   marketingEmails Boolean  @default(false)
   welcomeEmailSent Boolean @default(false)
+  termsAccepted    Boolean  @default(false)
+  refundPolicyAccepted Boolean @default(false)
+  termsAcceptedAt  DateTime?
+  termsEffectiveDateAccepted String?  // e.g. "2025-02-19" — when you update terms, bump TERMS_EFFECTIVE_DATE to force re-acceptance
   companyName    String?
   redirectUrl    String?
   backgroundImage String?

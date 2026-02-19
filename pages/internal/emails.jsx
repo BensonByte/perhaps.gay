@@ -14,102 +14,16 @@ import {
 } from '@hugeicons/core-free-icons';
 import toast from 'react-hot-toast';
 import Layout from '@/components/layout/Layout';
+import { EMAIL_TEMPLATES_LIST, TEMPLATE_CATEGORIES } from '@/lib/email-templates';
 
-const EMAIL_TEMPLATES = [
-  {
-    id: 'founderWelcome',
-    name: '⭐ Founder Welcome',
-    description: 'Personal welcome from Ben (sent 5 min after signup)',
-    category: 'Onboarding',
-  },
-  {
-    id: 'marketing',
-    name: '📧 Marketing Email',
-    description: 'Template for bulk marketing campaigns',
-    category: 'Marketing',
-  },
-  {
-    id: 'magicLink',
-    name: 'Magic Link / Sign In',
-    description: 'Sent when users request to sign in via email',
-    category: 'Authentication',
-  },
-  {
-    id: 'verificationCode',
-    name: 'Verification Code',
-    description: 'Sent when users need to verify an action with a code',
-    category: 'Authentication',
-  },
-  {
-    id: 'emailChanged',
-    name: 'Email Changed',
-    description: 'Notification sent to old email when email is changed',
-    category: 'Security',
-  },
-  {
-    id: 'welcome',
-    name: 'Welcome',
-    description: 'Sent to new users after registration',
-    category: 'Onboarding',
-  },
-  {
-    id: 'collaboratorInvite',
-    name: 'Collaborator Invite',
-    description: 'Sent when inviting someone to edit your page',
-    category: 'Collaboration',
-  },
-  {
-    id: 'collaboratorAdded',
-    name: 'Collaborator Added',
-    description: 'Sent to page owner when invitation is accepted',
-    category: 'Collaboration',
-  },
-  {
-    id: 'collaboratorRemoved',
-    name: 'Collaborator Removed',
-    description: 'Sent when removed as a collaborator',
-    category: 'Collaboration',
-  },
-  {
-    id: 'dataExport',
-    name: 'Data Export Ready',
-    description: 'Sent when data export is ready to download',
-    category: 'Account',
-  },
-  {
-    id: 'accountDeletion',
-    name: 'Account Deleted',
-    description: 'Confirmation after account deletion',
-    category: 'Account',
-  },
-  {
-    id: 'passwordReset',
-    name: 'Password Reset',
-    description: 'Sent when users request password reset',
-    category: 'Authentication',
-  },
-  {
-    id: 'securityAlert',
-    name: 'Security Alert',
-    description: 'Sent for suspicious account activity',
-    category: 'Security',
-  },
-  {
-    id: 'proUpgrade',
-    name: 'PRO Upgrade',
-    description: 'Welcome email for new PRO members',
-    category: 'Billing',
-  },
-];
-
-const CATEGORIES = ['All', 'Marketing', 'Onboarding', 'Collaboration', 'Authentication', 'Security', 'Account', 'Billing'];
+const CATEGORIES = ['All', ...TEMPLATE_CATEGORIES];
 
 export default function EmailPreview() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminVerified, setAdminVerified] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState(EMAIL_TEMPLATES[0]);
+  const [selectedTemplate, setSelectedTemplate] = useState(EMAIL_TEMPLATES_LIST[0]);
   const [previewHtml, setPreviewHtml] = useState('');
   const [viewMode, setViewMode] = useState('desktop'); // desktop, mobile
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -165,8 +79,8 @@ export default function EmailPreview() {
   };
 
   const filteredTemplates = selectedCategory === 'All'
-    ? EMAIL_TEMPLATES
-    : EMAIL_TEMPLATES.filter((t) => t.category === selectedCategory);
+    ? EMAIL_TEMPLATES_LIST
+    : EMAIL_TEMPLATES_LIST.filter((t) => t.category === selectedCategory);
 
   if (status === 'loading' || !adminVerified) {
     return (
@@ -326,8 +240,8 @@ export default function EmailPreview() {
           {/* Main Content - Preview */}
           <main className="flex-1 p-6 overflow-auto">
             <div
-              className={`mx-auto bg-gray-200 rounded-xl overflow-hidden transition-all duration-300 ${
-                viewMode === 'mobile' ? 'max-w-[375px]' : 'max-w-[800px]'
+              className={`mx-auto bg-gray-300 rounded-xl overflow-hidden transition-all duration-300 ${
+                viewMode === 'mobile' ? 'max-w-[375px]' : 'max-w-[640px]'
               }`}
               style={{
                 boxShadow: viewMode === 'mobile'
@@ -341,7 +255,7 @@ export default function EmailPreview() {
                   <div className="w-20 h-5 bg-gray-800 rounded-full" />
                 </div>
               )}
-              <div className="bg-white">
+              <div className="bg-[#f8fafc] min-h-[600px]">
                 {loading ? (
                   <div className="h-[600px] flex items-center justify-center">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-400" />
@@ -349,9 +263,10 @@ export default function EmailPreview() {
                 ) : (
                   <iframe
                     srcDoc={previewHtml}
-                    className="w-full border-0"
-                    style={{ height: viewMode === 'mobile' ? '600px' : '700px' }}
+                    className="w-full border-0 bg-[#f8fafc]"
+                    style={{ minHeight: viewMode === 'mobile' ? '640px' : '720px', height: '100%' }}
                     title="Email Preview"
+                    sandbox="allow-same-origin"
                   />
                 )}
               </div>

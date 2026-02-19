@@ -21,15 +21,15 @@ import {
   ACTIVITY_CATEGORIES,
 } from '@/lib/activity-logger';
 
-// SMTP2GO configuration for NextAuth
+// Unosend SMTP configuration for NextAuth magic links
 const SMTP_CONFIG = {
-  host: 'mail.smtp2go.com',
-  port: 2525, // or 587 for TLS
+  host: 'smtp.unosend.co',
+  port: 587,
   auth: {
-    user: 'vibez.lol', // Your SMTP2GO username
-    pass: process.env.SMTP2GO_API_KEY,
+    user: 'unosend',
+    pass: process.env.UNOSEND_API_KEY,
   },
-  secure: false, // Use TLS, don't use SSL
+  secure: false,
 };
 
 const prismaAdapter = PrismaAdapter(db);
@@ -76,7 +76,7 @@ export const authOptions = {
     updateAge: 24 * 60 * 60, // 24 hours
   },
   pages: {
-    newUser: '/onboarding',
+    newUser: '/accept-terms',
     signIn: '/login',
     error: '/login',
     verifyRequest: '/verify-request',
@@ -85,7 +85,7 @@ export const authOptions = {
   providers: [
     EmailProvider({
       server: SMTP_CONFIG,
-      from: process.env.EMAIL_FROM || 'no-reply@vibez.lol',
+      from: process.env.EMAIL_FROM || 'no-reply@hall.town',
       maxAge: 24 * 60 * 60, // 24 hours
       async sendVerificationRequest({
         identifier: email,
@@ -111,7 +111,7 @@ export const authOptions = {
             subject: `Sign in to ${domain}`,
             html: emailHtml,
             text: `Sign in to ${domain}\n\nClick this link to sign in:\n${url}\n\nThis link is valid for 24 hours.\n\nIf you didn't request this email, you can safely ignore it.`,
-            sender: from || `${domain} <no-reply@vibez.lol>`
+            sender: from || `${domain} <no-reply@hall.town>`
           });
           
           return url;
@@ -162,65 +162,51 @@ export const authOptions = {
 
   callbacks: {
     async signIn({ user, account, profile }) {
-      // For OAuth providers, check if user exists (for login, not linking)
-      // Account linking is handled by a separate endpoint
-      if (account?.provider !== 'email' && profile?.email) {
-        const existingUser = await db.user.findFirst({
-          where: { 
-            OR: [
-              { email: profile.email.toLowerCase() },
-              { accounts: { some: { providerAccountId: account.providerAccountId } } }
-            ]
-          },
-          select: { id: true },
-        });
-        
-        // If no existing user, redirect to register (they tried to sign in but have no account yet)
-        if (!existingUser) {
-          return '/register?error=NoAccount&message=No+account+found.+Create+one+below.';
-        }
-      }
-      
+      // Allow all sign-ins — new OAuth users are auto-created by the adapter.
+      // The terms acceptance gate handles onboarding requirements.
       return true;
     },
 
     async session({ token, session }) {
       if (!token) return null;
 
-      // Include only essential user data while keeping original property names
       session.user = {
         id: token.id,
         handle: token.handle,
-        name: token.name,  // Keep name for compatibility
-        isNewUser: token.isNewUser === 1
+        name: token.name,
+        isNewUser: token.isNewUser === 1,
+        termsAccepted: token.termsAccepted === 1,
       };
 
       return session;
     },
 
-    async jwt({ token, user, isNewUser }) {
+    async jwt({ token, user, isNewUser, trigger }) {
       // Initial sign-in
       if (user) {
-        // Store minimal data with original property names
         token = { 
           id: user.id,
           handle: user.handle,
           name: user.name,
-          isNewUser: isNewUser ? 1 : 0  // Use numeric for storage efficiency
+          isNewUser: isNewUser ? 1 : 0,
+          termsAccepted: user.termsAccepted ? 1 : 0,
+          termsAcceptedVersion: user.termsEffectiveDateAccepted ?? null,
         };
         return token;
       }
 
-      // Only fetch handle if it's missing
-      if (!token.handle) {
+      // Refetch user data when session is updated or terms/handle are missing
+      if (trigger === 'update' || !token.handle || !token.termsAccepted) {
         const userData = await db.user.findUnique({
           where: { id: token.id },
-          select: { handle: true, name: true }
+          select: { handle: true, name: true, termsAccepted: true, termsEffectiveDateAccepted: true }
         });
         
         if (userData) {
           token.handle = userData.handle;
           token.name = userData.name;
+          token.termsAccepted = userData.termsAccepted ? 1 : 0;
+          token.termsAcceptedVersion = userData.termsEffectiveDateAccepted ?? null;
         }
       }
 
@@ -228,32 +214,36 @@ export const authOptions = {
     },
 
     async redirect({ url, baseUrl }) {
-      // Check if this is a callback URL
+      // Check if this is a callback URL (email magic link)
       if (url.startsWith('/api/auth/callback')) {
-        // Get the token from the URL
         const token = url.split('token=')[1]?.split('&')[0];
         
         if (token) {
-          // Find the verification token
           const verificationToken = await db.verificationToken.findFirst({
             where: { token }
           });
           
           if (verificationToken) {
-            // Check if this is a new user
             const user = await db.user.findFirst({
               where: { email: verificationToken.identifier },
-              select: { handle: true }
+              select: { handle: true, termsAccepted: true }
             });
             
-            if (!user || !user.handle) {
-              return `/onboarding`;
+            if (!user || !user.termsAccepted) {
+              return '/accept-terms';
+            }
+            if (!user.handle) {
+              return '/onboarding';
             }
           }
         }
       }
+
+      // If redirecting to accept-terms or onboarding, respect it
+      if (url === '/accept-terms' || url === '/onboarding') {
+        return url;
+      }
       
-      // Default redirect to admin
       return '/admin';
     }
   },
@@ -281,6 +271,23 @@ export const authOptions = {
               },
             }
           );
+
+          // Send login notification email (non-blocking)
+          if (!isNewUser && process.env.INTERNAL_API_KEY) {
+            const baseUrl = process.env.NEXTAUTH_URL || 'https://vibez.lol';
+            fetch(`${baseUrl}/api/send-login-notification`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-internal-key': process.env.INTERNAL_API_KEY,
+              },
+              body: JSON.stringify({
+                userId: user.id,
+                provider: account?.provider || 'email',
+                ip: null, // IP is extracted server-side from the request
+              }),
+            }).catch(err => console.error('Login notification dispatch failed:', err));
+          }
 
           // Schedule founder welcome email for new users (5 minutes after signup)
           // Note: The immediate welcome email is sent after onboarding when they set their handle
