@@ -11,7 +11,6 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
-      // Get user with accounts
       const user = await db.user.findUnique({
         where: { id: session.user.id },
         select: {
@@ -19,6 +18,7 @@ export default async function handler(req, res) {
           email: true,
           emailVerified: true,
           createdAt: true,
+          marketingEmails: true,
           accounts: {
             select: {
               id: true,
@@ -37,6 +37,7 @@ export default async function handler(req, res) {
         email: user.email,
         emailVerified: user.emailVerified,
         createdAt: user.createdAt,
+        marketingEmails: user.marketingEmails ?? false,
         connectedAccounts: user.accounts.map((acc) => ({
           id: acc.id,
           provider: acc.provider,
@@ -46,6 +47,23 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error('Error fetching account:', error);
       return res.status(500).json({ error: 'Failed to fetch account' });
+    }
+  }
+
+  if (req.method === 'PATCH') {
+    try {
+      const { marketingEmails } = req.body;
+      if (typeof marketingEmails !== 'boolean') {
+        return res.status(400).json({ error: 'marketingEmails must be a boolean' });
+      }
+      await db.user.update({
+        where: { id: session.user.id },
+        data: { marketingEmails },
+      });
+      return res.status(200).json({ marketingEmails });
+    } catch (error) {
+      console.error('Error updating marketing preference:', error);
+      return res.status(500).json({ error: 'Failed to update preference' });
     }
   }
 

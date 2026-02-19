@@ -184,7 +184,7 @@ export default function MarketingEmail() {
     const fetchUsers = async () => {
       setLoadingUsers(true);
       try {
-        const response = await axios.get('/api/internal/users?limit=1000');
+        const response = await axios.get('/api/internal/users?limit=1000&marketingOnly=true');
         setUsers(response.data.users || []);
       } catch (error) {
         toast.error('Failed to fetch users');
@@ -406,6 +406,9 @@ export default function MarketingEmail() {
                   </option>
                 ))}
               </select>
+              <p className="mt-2 text-[11px] text-gray-500">
+                Only users who opted in to marketing emails are listed.
+              </p>
             </div>
 
             {/* Search */}

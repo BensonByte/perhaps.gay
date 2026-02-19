@@ -16,12 +16,18 @@ export default async function handler(req, res) {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
+    const marketingOnly = req.query.marketingOnly === 'true';
 
-    // Get total users count
-    const totalUsers = await db.user.count();
+    const where = {};
+    if (marketingOnly) {
+      where.marketingEmails = true;
+      where.email = { not: null };
+    }
 
-    // Get paginated users list
+    const totalUsers = await db.user.count({ where });
+
     const users = await db.user.findMany({
+      where,
       skip,
       take: limit,
       orderBy: {

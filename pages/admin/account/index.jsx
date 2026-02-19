@@ -203,6 +203,23 @@ const Account = () => {
     }
   );
 
+  // Marketing preference mutation
+  const marketingMutation = useMutation(
+    async (value) => {
+      const response = await axios.patch('/api/account', { marketingEmails: value });
+      return response.data;
+    },
+    {
+      onSuccess: (_, value) => {
+        queryClient.setQueryData(['account'], (prev) => ({ ...prev, marketingEmails: value }));
+        toast.success(value ? 'You’re opted in to marketing emails.' : 'Unsubscribed from marketing emails.');
+      },
+      onError: (error) => {
+        toast.error(error.response?.data?.error || 'Failed to update');
+      },
+    }
+  );
+
   // Delete account mutation
   const deleteMutation = useMutation(async () => axios.delete('/api/edit'), {
     onSuccess: () => router.push('/register'),
@@ -360,6 +377,36 @@ const Account = () => {
                   )}
                 </form>
               )}
+            </Card>
+          </Section>
+
+          {/* Email preferences */}
+          <Section title="Email preferences" description="Marketing and notifications" icon={Mail01Icon}>
+            <Card>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-gray-900">Marketing emails</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Product updates and promotions. <Link href="/preferences" className="text-gray-600 hover:underline">Manage in preferences</Link>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={accountData?.marketingEmails ?? false}
+                  disabled={marketingMutation.isLoading}
+                  onClick={() => marketingMutation.mutate(!(accountData?.marketingEmails ?? false))}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:opacity-50 ${
+                    accountData?.marketingEmails ? 'bg-gray-900' : 'bg-gray-200'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition ${
+                      accountData?.marketingEmails ? 'translate-x-5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
             </Card>
           </Section>
 

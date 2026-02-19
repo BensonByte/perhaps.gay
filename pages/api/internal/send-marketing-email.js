@@ -25,12 +25,12 @@ export default async function handler(req, res) {
     let recipients;
     
     if (recipientIds && recipientIds.length > 0) {
-      // Send to specific users
       recipients = await db.user.findMany({
         where: {
           id: { in: recipientIds },
           email: { not: null },
           isSuspended: false,
+          marketingEmails: true,
         },
         select: {
           id: true,
@@ -44,6 +44,7 @@ export default async function handler(req, res) {
       const whereClause = {
         email: { not: null },
         isSuspended: false,
+        marketingEmails: true,
       };
 
       switch (filter) {

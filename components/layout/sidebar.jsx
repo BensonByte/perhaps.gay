@@ -25,12 +25,14 @@ import {
 
 import { useSession, signOut } from 'next-auth/react';
 import { useState, useEffect, useRef } from 'react';
+import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import useCurrentUser from '@/hooks/useCurrentUser';
 import useEditingContext from '@/hooks/useEditingContext';
 import { getCurrentBaseURL } from '@/utils/helpers';
 import { UserAvatar } from '@/components/utils/avatar';
 import ShareModal from '@/components/shared/modals/share-modal';
 import ShortcutsModal from '@/components/shared/modals/shortcuts-modal';
+import VersionBadge from '@/components/shared/VersionBadge';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
 
@@ -55,10 +57,10 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
   const router = useRouter();
   const { data: currentUser } = useCurrentUser();
   
-  console.log('Sidebar rendering, currentUser:', currentUser?.id, 'status:', status);
   const { editingUser, isEditingOwnPage, pagesICanEdit, switchToPage } = useEditingContext();
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isPageSwitcherOpen, setIsPageSwitcherOpen] = useState(false);
   const pageSwitcherRef = useRef(null);
@@ -73,7 +75,6 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
       if (currentUser?.id) {
         try {
           const response = await axios.get('/api/internal/verify-admin');
-          console.log('Admin check response:', response.data);
           setIsAdmin(response.data.isAdmin === true);
         } catch (err) {
           console.error('Admin check error:', err);
@@ -300,7 +301,6 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
           </div>
 
           {/* Admin Section */}
-          {console.log('isAdmin state:', isAdmin)}
           {isAdmin && (
             <div className="mb-6">
               {!isCollapsed && (
@@ -432,11 +432,16 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
           </div>
         </div>
 
-        {/* Sign Out */}
+        {/* Version & Sign Out */}
         <div className={`p-3 border-t border-gray-100 ${isCollapsed ? 'px-2' : ''}`}>
+          {!isCollapsed && (
+            <div className="flex justify-center mb-2">
+              <VersionBadge className="text-[10px] px-1.5 py-0.5 bg-gray-100/80 text-gray-400" />
+            </div>
+          )}
           {isCollapsed ? (
             <button
-              onClick={handleLogout}
+              onClick={() => setIsLogoutConfirmOpen(true)}
               className="flex items-center justify-center p-2.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all duration-200 w-full"
               title="Sign out"
             >
@@ -444,7 +449,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
             </button>
           ) : (
             <button
-              onClick={handleLogout}
+              onClick={() => setIsLogoutConfirmOpen(true)}
               className="flex items-center justify-center gap-2 w-full h-10 text-[13px] font-medium text-gray-500 rounded-xl hover:bg-red-50 hover:text-red-500 transition-all duration-200"
             >
               <HugeiconsIcon icon={Logout01Icon} size={18} strokeWidth={1.5} />
@@ -456,6 +461,33 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
 
       <ShareModal isOpen={isShareOpen} setIsOpen={setIsShareOpen} />
       <ShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
+
+      <AlertDialog.Root open={isLogoutConfirmOpen} onOpenChange={setIsLogoutConfirmOpen}>
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]" />
+          <AlertDialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[60] w-full max-w-sm bg-white rounded-xl p-5 shadow-xl border border-gray-200">
+            <AlertDialog.Title className="text-base font-semibold text-gray-900">
+              Sign out?
+            </AlertDialog.Title>
+            <AlertDialog.Description className="mt-1.5 text-sm text-gray-500">
+              You can sign back in anytime with the same account.
+            </AlertDialog.Description>
+            <div className="mt-4 flex gap-2 justify-end">
+              <AlertDialog.Cancel className="h-9 px-4 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+                Cancel
+              </AlertDialog.Cancel>
+              <AlertDialog.Action asChild>
+                <button
+                  onClick={handleLogout}
+                  className="h-9 px-4 text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors"
+                >
+                  Sign out
+                </button>
+              </AlertDialog.Action>
+            </div>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
     </>
   );
 }

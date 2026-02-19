@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import { CheckCircle, AlertTriangle, Info, XCircle, X } from 'lucide-react';
 import { trackEvent } from '@/lib/posthog';
 import Link from 'next/link';
 import axios from 'axios';
 
+/** Routes where we do not show the maintenance banner (e.g. public profiles). */
+const HIDE_BANNER_PATHS = ['/[handle]'];
+
 export default function MaintenanceBanner() {
+  const router = useRouter();
   const [bannerData, setBannerData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [dismissed, setDismissed] = useState(false);
+
+  const hideOnThisPage = HIDE_BANNER_PATHS.includes(router.pathname);
 
   useEffect(() => {
     const fetchBannerData = async () => {
@@ -35,7 +42,7 @@ export default function MaintenanceBanner() {
     return () => clearInterval(interval);
   }, []);
 
-  if (loading || !bannerData || !bannerData.isActive || dismissed) return null;
+  if (loading || !bannerData || !bannerData.isActive || dismissed || hideOnThisPage) return null;
 
   const typeConfig = {
     success: {
