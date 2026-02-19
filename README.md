@@ -1,4 +1,4 @@
-# Vibez — One link for everything you do 
+# Vibez — One link for everything you do!
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
