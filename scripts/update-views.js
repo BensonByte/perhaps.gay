@@ -1,8 +1,8 @@
 const { PrismaClient } = require('@prisma/client');
 
-const databaseUrl = process.env.AZURE_DATABASE_URL || process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
-  console.error('Missing AZURE_DATABASE_URL or DATABASE_URL. Set it in .env or the environment.');
+  console.error('Missing DATABASE_URL. Set it in .env or the environment.');
   process.exit(1);
 }
 
@@ -19,7 +19,6 @@ async function updateViews() {
   try {
     console.log(`Starting view count update for @${HANDLE}...`);
 
-    // First get the current user and their view count
     const user = await prisma.user.findUnique({
       where: { handle: HANDLE },
       select: { id: true, totalViews: true },
@@ -32,7 +31,6 @@ async function updateViews() {
 
     console.log(`Current views: ${user.totalViews}`);
 
-    // Update the view count
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
       data: {

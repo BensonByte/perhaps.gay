@@ -47,7 +47,6 @@ export default async function handler(req, res) {
     }
 
     try {
-      // Verify the shout belongs to the user
       const shout = await db.shout.findUnique({
         where: { id },
         select: { userId: true },
@@ -63,7 +62,6 @@ export default async function handler(req, res) {
           .json({ error: 'Not authorized to delete this shout' });
       }
 
-      // Delete the shout
       await db.shout.delete({
         where: { id },
       });
@@ -95,7 +93,6 @@ export default async function handler(req, res) {
           .json({ message: 'Content cannot exceed 500 characters' });
       }
 
-      // Find the shout and check ownership
       const shout = await db.shout.findUnique({
         where: { id },
         include: { user: true },
@@ -111,7 +108,6 @@ export default async function handler(req, res) {
           .json({ message: 'Not authorized to edit this shout' });
       }
 
-      // Update the shout
       const updatedShout = await db.shout.update({
         where: { id },
         data: { content },

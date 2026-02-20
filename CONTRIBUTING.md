@@ -37,7 +37,7 @@ We may ask for changes before merging. Once approved, a maintainer will merge yo
 
 - **Node:** Use a current LTS version (e.g. Node 18+).
 - **Package manager:** `npm` is used in the README; `bun` is also supported (e.g. `bun install`, `bun run dev`).
-- **Database:** You need a database (see [README — Environment variables](README.md#environment-variables)). For local dev, SQL Server (e.g. Azure or local) is expected; Prisma schema is in `prisma/schema.prisma`.
+- **Database:** You need a PostgreSQL database (see [README — Environment variables](README.md#environment-variables)). Prisma schema is in `prisma/schema.prisma`.
 - **Linting / formatting:** `npm run lint`; Prettier is applied via lint-staged on commit.
 
 ## Scope

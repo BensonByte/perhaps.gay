@@ -1,5 +1,5 @@
 import { db } from '@/lib/db';
-import { verifyAdminAuth } from '@/utils/admin-auth';
+import { verifyAdminAuth, logModerationAction } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
   if (req.method !== 'DELETE') {
@@ -7,17 +7,27 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Verify admin authentication
-    const auth = await verifyAdminAuth(req, res);
+    const auth = await verifyAdminAuth(req, res, 'delete_content');
     if (!auth.success) {
       return res.status(auth.status).json({ error: auth.message });
     }
 
     const { id } = req.query;
 
-    // Delete the shout
-    await db.shout.delete({
+    const shout = await db.shout.findUnique({
       where: { id },
+      select: { id: true, userId: true, content: true },
+    });
+
+    if (!shout) {
+      return res.status(404).json({ error: 'Shout not found' });
+    }
+
+    await db.shout.delete({ where: { id } });
+
+    await logModerationAction(auth.session.user.id, 'delete_shout', 'shout', id, {
+      userId: shout.userId,
+      contentPreview: shout.content?.substring(0, 100),
     });
 
     return res.status(200).json({ success: true });

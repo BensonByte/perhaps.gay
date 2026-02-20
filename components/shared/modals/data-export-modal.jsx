@@ -1,102 +1,136 @@
 import { useState, useEffect } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { X, Download, Clock } from 'lucide-react';
-import { sendDataExportEmail } from '@/lib/data-export-email';
-import { getNextSupportMember } from '@/utils/support-team';
+import { X, Download, Check, RefreshCw, Mail } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSession } from 'next-auth/react';
-import Cookies from 'js-cookie';
-
-const COOLDOWN_DAYS = 7;
-const LAST_EXPORT_COOKIE = 'last_data_export';
 
 const DataExportModal = ({ isOpen, onClose }) => {
   const { data: session } = useSession();
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isChecking, setIsChecking] = useState(true);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [error, setError] = useState('');
-  const [canRequestExport, setCanRequestExport] = useState(true);
-  const [timeUntilNextExport, setTimeUntilNextExport] = useState('');
+  const [exportData, setExportData] = useState(null);
+  const [emailSent, setEmailSent] = useState(false);
 
   useEffect(() => {
-    const lastExport = Cookies.get(LAST_EXPORT_COOKIE);
-    if (lastExport) {
-      const lastExportDate = new Date(lastExport);
-      const now = new Date();
-      const daysSinceLastExport =
-        (now - lastExportDate) / (1000 * 60 * 60 * 24);
-      if (daysSinceLastExport < COOLDOWN_DAYS) {
-        setCanRequestExport(false);
-        const daysRemaining = Math.ceil(COOLDOWN_DAYS - daysSinceLastExport);
-        setTimeUntilNextExport(
-          `${daysRemaining} day${daysRemaining === 1 ? '' : 's'}`
-        );
-      }
+    if (!isOpen) {
+      setError('');
+      setExportData(null);
+      setEmailSent(false);
+      setEmail('');
+      return;
     }
+    checkExistingExport();
   }, [isOpen]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const checkExistingExport = async () => {
+    setIsChecking(true);
+    try {
+      const res = await fetch('/api/data-export/status');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.downloadUrl) {
+          setExportData(data);
+        }
+      }
+    } catch (e) {
+      // No cached export, that's fine
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  const generateExport = async () => {
     setError('');
     setIsLoading(true);
-
     try {
-      if (!canRequestExport) {
-        throw new Error(
-          `Please wait ${timeUntilNextExport} before requesting another export.`
-        );
-      }
-
       const response = await fetch('/api/data-export');
-      if (!response.ok) throw new Error('Failed to generate export');
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to generate export');
+      }
       const data = await response.json();
 
-      const jsonString = JSON.stringify(data, null, 2);
-      const fileName = `data-export-${
-        new Date().toISOString().split('T')[0]
-      }.json`;
-      const userName = session?.user?.name || 'User';
-      const supportAgent = getNextSupportMember();
-      const timestamp = new Date().getTime();
-      const randomChars = Math.random()
-        .toString(36)
-        .substring(2, 6)
-        .toUpperCase();
-      const shortTicketId = `VIB-${randomChars}`;
-
-      const emailText = `Hello ${userName},\n\nYour data export is attached.\n\nSincerely,\n${supportAgent.name}`;
-      const emailHtml = `<p>Hello ${userName},</p><p>Your data export is attached.</p><p>Sincerely,<br>${supportAgent.name}</p>`;
-
-      await sendDataExportEmail({
-        to: email,
-        subject: `[${shortTicketId}] Data Export`,
-        html: emailHtml,
-        text: emailText,
-        attachment: {
-          filename: fileName,
-          content: jsonString,
-          contentType: 'application/json',
-        },
-        supportAgentName: supportAgent.name,
-      });
-
-      Cookies.set(LAST_EXPORT_COOKIE, new Date().toISOString(), {
-        expires: COOLDOWN_DAYS,
-      });
-      toast.success('Export sent');
-      onClose();
-
-      await fetch('/api/send-followup-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, userName, shortTicketId }),
-      });
+      if (data.downloadUrl) {
+        setExportData(data);
+        toast.success(data.cached ? 'Export retrieved' : 'Export generated');
+      } else {
+        // Fallback: R2 not configured, download directly
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `data-export-${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success('Export downloaded');
+        onClose();
+      }
     } catch (err) {
-      setError(err.message || 'Failed to send export');
+      setError(err.message || 'Failed to generate export');
     } finally {
       setIsLoading(false);
     }
   };
+
+  const sendEmailLink = async (e) => {
+    e.preventDefault();
+    if (!exportData?.downloadUrl || !email) return;
+    setIsSendingEmail(true);
+    try {
+      const res = await fetch('/api/send-export-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          downloadUrl: exportData.downloadUrl,
+          expiresAt: exportData.expiresAt,
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to send');
+      setEmailSent(true);
+      toast.success('Download link sent');
+    } catch (err) {
+      toast.error('Failed to send email');
+    } finally {
+      setIsSendingEmail(false);
+    }
+  };
+
+  const regenerateExport = async () => {
+    setExportData(null);
+    setError('');
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/data-export?force=true');
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to generate export');
+      }
+      const data = await response.json();
+      if (data.downloadUrl) {
+        setExportData(data);
+        toast.success('New export generated');
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to regenerate export');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const formatDate = (iso) => {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('en-US', {
+      month: 'long', day: 'numeric', year: 'numeric',
+    });
+  };
+
+  const daysUntilExpiry = exportData?.expiresAt
+    ? Math.max(0, Math.ceil((new Date(exportData.expiresAt) - Date.now()) / (1000 * 60 * 60 * 24)))
+    : null;
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={onClose}>
@@ -116,59 +150,117 @@ const DataExportModal = ({ isOpen, onClose }) => {
             </Dialog.Close>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-4">
-            {!canRequestExport ? (
-              <div className="p-3 bg-amber-50 border border-amber-100 rounded-md mb-4">
-                <div className="flex items-center gap-2 text-sm text-amber-700">
-                  <Clock className="w-4 h-4" />
-                  Wait {timeUntilNextExport} before requesting again.
+          <div className="p-4">
+            {isChecking ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-gray-200 border-t-gray-600" />
+              </div>
+            ) : exportData ? (
+              /* Existing export available */
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-100 rounded-lg">
+                  <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Check className="w-4 h-4 text-green-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-green-800">Export available</p>
+                    <p className="text-xs text-green-600">
+                      Generated {formatDate(exportData.generatedAt)}
+                      {daysUntilExpiry !== null && ` · ${daysUntilExpiry}d remaining`}
+                    </p>
+                  </div>
+                </div>
+
+                <a
+                  href={exportData.downloadUrl}
+                  download
+                  className="flex items-center justify-center gap-2 w-full h-9 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  Download Export
+                </a>
+
+                {/* Email the link */}
+                {!emailSent ? (
+                  <form onSubmit={sendEmailLink} className="flex gap-2">
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Send link to email..."
+                      required
+                      className="flex-1 h-8 px-3 text-xs border border-gray-200 rounded-md"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isSendingEmail}
+                      className="h-8 px-3 text-xs font-medium text-gray-700 border border-gray-200 rounded-md hover:bg-gray-50 flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Mail className="w-3 h-3" />
+                      {isSendingEmail ? 'Sending...' : 'Send'}
+                    </button>
+                  </form>
+                ) : (
+                  <p className="text-xs text-green-600 text-center flex items-center justify-center gap-1.5">
+                    <Check className="w-3 h-3" />
+                    Link sent to {email}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                  <p className="text-[11px] text-gray-400">
+                    Want fresh data?
+                  </p>
+                  <button
+                    onClick={regenerateExport}
+                    disabled={isLoading}
+                    className="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
+                    {isLoading ? 'Generating...' : 'Regenerate'}
+                  </button>
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-gray-600 mb-4">
-                Enter your email to receive your data export.
-              </p>
-            )}
+              /* No export yet */
+              <div className="space-y-4">
+                <p className="text-sm text-gray-600">
+                  Generate a complete export of all your data. The download link will stay valid for 30 days.
+                </p>
 
-            <div className="mb-4">
-              <label className="block text-xs font-medium text-gray-700 mb-1">
-                Email
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                required
-                disabled={!canRequestExport}
-                className="w-full h-9 px-3 text-sm border border-gray-200 rounded-md disabled:bg-gray-50 disabled:text-gray-400"
-              />
-            </div>
+                {error && (
+                  <div className="p-2.5 bg-red-50 border border-red-100 rounded-md">
+                    <p className="text-xs text-red-600">{error}</p>
+                  </div>
+                )}
 
-            {error && (
-              <div className="p-2.5 bg-red-50 border border-red-100 rounded-md mb-4">
-                <p className="text-xs text-red-600">{error}</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    disabled={isLoading}
+                    className="flex-1 h-9 text-sm font-medium text-gray-700 border border-gray-200 rounded-md hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={generateExport}
+                    disabled={isLoading}
+                    className="flex-1 h-9 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {isLoading ? (
+                      <>
+                        <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white/30 border-t-white" />
+                        Generating...
+                      </>
+                    ) : (
+                      'Generate Export'
+                    )}
+                  </button>
+                </div>
               </div>
             )}
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isLoading}
-                className="flex-1 h-9 text-sm font-medium text-gray-700 border border-gray-200 rounded-md hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isLoading || !canRequestExport}
-                className="flex-1 h-9 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
-              >
-                {isLoading ? 'Sending...' : 'Send Export'}
-              </button>
-            </div>
-          </form>
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -1,5 +1,5 @@
 import { db } from '@/lib/db';
-import { verifyAdminAuth } from '@/utils/admin-auth';
+import { verifyAdminAuth, logModerationAction } from '@/utils/admin-auth';
 import { sendDataExportEmail } from '@/lib/data-export-email';
 
 export default async function handler(req, res) {
@@ -184,6 +184,14 @@ Need help? Visit our help center at https://vibez.lol/support?message=Hi+I+need+
         },
       });
     }
+
+    await logModerationAction(
+      auth.session.user.id,
+      suspended ? 'suspend_user' : 'unsuspend_user',
+      'user',
+      id,
+      { reason: reason || null }
+    );
 
     return res.status(200).json({
       success: true,

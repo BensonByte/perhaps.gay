@@ -24,7 +24,7 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Geo-locate the IP using ip-api.com (free, no key needed)
+    // free geo-IP lookup, no API key required
     let location = null;
     let lat = null;
     let lon = null;
@@ -45,7 +45,6 @@ export default async function handler(req, res) {
       }
     }
 
-    // Parse user-agent from the forwarded header
     const ua = req.headers['x-forwarded-user-agent'] || req.headers['user-agent'] || '';
     const device = /Mobile|Android|iPhone/i.test(ua) ? 'Mobile' : /Tablet|iPad/i.test(ua) ? 'Tablet' : 'Desktop';
     const browser = extractBrowser(ua);

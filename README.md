@@ -37,7 +37,7 @@
 |---------------|--------|
 | Framework     | [Next.js 16](https://nextjs.org/) (App Router–compatible structure with `pages/`) |
 | UI            | [React 18](https://react.dev/), [Tailwind CSS](https://tailwindcss.com/), [Framer Motion](https://www.framer.com/motion/), [Radix UI](https://www.radix-ui.com/) |
-| Database      | [Prisma](https://www.prisma.io/) with **SQL Server** (Azure) |
+| Database      | [Prisma](https://www.prisma.io/) with **PostgreSQL** (e.g. [DigitalOcean Managed Database](https://docs.digitalocean.com/products/databases/)) |
 | Auth          | [NextAuth.js](https://next-auth.js.org/) (Google, GitHub, email magic link) |
 | Payments      | [Stripe](https://stripe.com/) (one-time Pro purchase) |
 | Email         | [Unosend](https://unosend.co/) (REST API + SMTP) |
@@ -71,7 +71,7 @@ Copy `.env.example` to `.env` and fill in your values. **Never commit `.env` or 
 
 | Group | Variables |
 |-------|-----------|
-| **Database** | `AZURE_DATABASE_URL`, `DATABASE_URL`, `AZURE_DATABASE_USERNAME`, `AZURE_DATABASE_PASSWORD` |
+| **Database** | `DATABASE_URL` (PostgreSQL) |
 | **NextAuth** | `NEXTAUTH_URL`, `NEXTAUTH_URL_INTERNAL`, `NEXTAUTH_SECRET`, `NEXTAUTH_JWT_SECRET`, `NEXT_PUBLIC_TRUSTED_HOSTS` |
 | **OAuth** | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`, `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` |
 | **Email** | `EMAIL_FROM`, `UNOSEND_API_KEY` |
@@ -96,7 +96,7 @@ See [`.env.example`](.env.example) for the full list with comments and placehold
 
 2. **Environment**
    - Copy `.env.example` to `.env`.
-   - Fill in required vars: `AZURE_DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_JWT_SECRET`. Add OAuth, email, Stripe, and storage keys as needed (see table above).
+   - Fill in required vars: `DATABASE_URL` (PostgreSQL), `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_JWT_SECRET`. Add OAuth, email, Stripe, and storage keys as needed (see table above).
 
 3. **Database**
    ```bash

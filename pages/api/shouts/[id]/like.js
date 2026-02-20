@@ -52,7 +52,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Get updated like count
     const updatedShout = await db.shout.findUnique({
       where: { id },
       include: {

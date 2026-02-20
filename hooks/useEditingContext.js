@@ -1,13 +1,9 @@
-/**
- * Hook to manage which page the user is currently editing
- * (their own page or a page they're collaborating on)
- */
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import axios from 'axios';
 import { setEditingContext } from './useEditableUser';
 
-// Initialize from sessionStorage synchronously (SSR-safe)
+// SSR-safe init
 const getInitialTargetId = () => {
   if (typeof window !== 'undefined') {
     return sessionStorage.getItem('editingPageOwnerId') || null;
@@ -22,7 +18,6 @@ export default function useEditingContext() {
   const [pagesICanEdit, setPagesICanEdit] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Listen for changes
   useEffect(() => {
     const handleContextChange = () => {
       const newId = sessionStorage.getItem('editingPageOwnerId') || null;
@@ -44,7 +39,6 @@ export default function useEditingContext() {
     };
   }, []);
 
-  // Fetch pages user can edit
   useEffect(() => {
     if (!session?.user?.id) return;
 
@@ -62,21 +56,18 @@ export default function useEditingContext() {
     fetchPages();
   }, [session?.user?.id]);
 
-  // Fetch editing user details when editingUserId changes
   useEffect(() => {
     if (!editingUserId || editingUserId === session?.user?.id) {
       setEditingUser(null);
       return;
     }
 
-    // Find the user in pagesICanEdit
     const page = pagesICanEdit.find(p => p.pageOwner.id === editingUserId);
     if (page) {
       setEditingUser(page.pageOwner);
     }
   }, [editingUserId, pagesICanEdit, session?.user?.id]);
 
-  // Switch to editing a different page (uses shared helper)
   const switchToPage = useCallback((userId) => {
     if (userId === session?.user?.id || !userId) {
       setEditingContext(null);
@@ -88,13 +79,9 @@ export default function useEditingContext() {
     }
   }, [session?.user?.id]);
 
-  // Check if currently editing own page
   const isEditingOwnPage = !editingUserId || editingUserId === session?.user?.id;
 
-  // Get the target user ID for API calls (null if editing own page)
-  const targetUserId = isEditingOwnPage ? null : editingUserId;
-  
-  // Effective user ID (who is being edited)
+  const targetUserId = isEditingOwnPage ? null : editingUserId; // null when editing own page
   const effectiveUserId = isEditingOwnPage ? session?.user?.id : editingUserId;
 
   return {

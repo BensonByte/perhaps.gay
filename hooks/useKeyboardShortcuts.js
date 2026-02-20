@@ -1,26 +1,5 @@
-/**
- * @Author: BensonByte
- * @Date:   12/16/25 18:00:08 C1T
- * @Last Modified by:   BensonByte
- * @Last Modified time: 12/16/25 18:10:13 C5T
- */
 import { useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
-
-/**
- * Keyboard shortcuts hook for power users
- * 
- * Global shortcuts:
- * - ? = Show shortcuts help
- * - G then H = Go to home/links
- * - G then A = Go to analytics
- * - G then C = Go to customize
- * - G then S = Go to settings
- * - G then L = Go to layout
- * - Escape = Close modals/dialogs
- * 
- * Context-specific shortcuts are handled by individual components
- */
 
 const NAVIGATION_SHORTCUTS = {
   h: '/admin',
@@ -42,41 +21,32 @@ export default function useKeyboardShortcuts({
     (e) => {
       if (!enabled) return;
 
-      // Ignore if user is typing in an input/textarea
       const target = e.target;
       const isTyping =
         target.tagName === 'INPUT' ||
         target.tagName === 'TEXTAREA' ||
         target.isContentEditable;
-
-      // Don't process shortcuts if typing
       if (isTyping) return;
 
       const isMod = e.metaKey || e.ctrlKey;
 
-      // Show help: ?
       if (e.key === '?' || (e.shiftKey && e.key === '/')) {
         e.preventDefault();
         onToggleHelp?.();
         return;
       }
 
-      // New link: N
       if (e.key === 'n' && !isMod) {
         e.preventDefault();
         onNewLink?.();
         return;
       }
 
-      // Escape: Close modals (handled by individual modals usually)
       if (e.key === 'Escape') {
-        // Let it bubble to close modals
         return;
       }
 
-      // Navigation: G then letter
       if (e.key === 'g' && !isMod) {
-        // Set up listener for next key
         const handleNextKey = (nextE) => {
           const nextKey = nextE.key.toLowerCase();
           if (NAVIGATION_SHORTCUTS[nextKey]) {
@@ -86,7 +56,6 @@ export default function useKeyboardShortcuts({
           window.removeEventListener('keydown', handleNextKey);
         };
         
-        // Listen for next key within 1 second
         window.addEventListener('keydown', handleNextKey);
         setTimeout(() => {
           window.removeEventListener('keydown', handleNextKey);
@@ -107,7 +76,6 @@ export default function useKeyboardShortcuts({
   return null;
 }
 
-// Shortcut definitions for help modal
 export const SHORTCUTS_LIST = [
   {
     category: 'Navigation',

@@ -1,11 +1,3 @@
-/**
- * @Author: BensonByte
- * @Date:   12/14/25 01:08:12 C0T
- * @Last Modified by:   BensonByte
- * @Last Modified time: 12/14/25 04:42:20 C9T
- */
-// fixed 4/7/2025
-
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
 import GoogleProvider from 'next-auth/providers/google';
 import GitHubProvider from 'next-auth/providers/github';
@@ -21,7 +13,6 @@ import {
   ACTIVITY_CATEGORIES,
 } from '@/lib/activity-logger';
 
-// Unosend SMTP configuration for NextAuth magic links
 const SMTP_CONFIG = {
   host: 'smtp.unosend.co',
   port: 587,
@@ -34,33 +25,27 @@ const SMTP_CONFIG = {
 
 const prismaAdapter = PrismaAdapter(db);
 
-// Override the createUser function to handle username properly
 const customAdapter = {
   ...prismaAdapter,
   createUser: async (data) => {
-    // Generate a random temporary username to avoid conflicts
     const tempUsername = `user_${nanoid(10)}`;
     
-    // Use provider name if available, otherwise extract from email
     let displayName = data.name;
     if (!displayName) {
-    // Extract name from email (everything before @)
     const emailName = data.email.split('@')[0];
-    // Capitalize first letter and replace special characters with spaces
       displayName = emailName
       .charAt(0).toUpperCase() + 
       emailName.slice(1)
       .replace(/[._-]/g, ' ');
     }
     
-    // Create user with temporary username and provider name/image
     const user = await db.user.create({
       data: {
         email: data.email,
         emailVerified: data.emailVerified,
-        image: data.image, // Discord/Google/GitHub avatar
+        image: data.image,
         name: displayName,
-        username: tempUsername // Use temporary username
+        username: tempUsername
       }
     });
 
@@ -93,7 +78,6 @@ export const authOptions = {
         provider: { from },
       }) {
         try {
-          // Get current hostname from URL
           let domain = 'vibez.lol';
           try {
             const urlObj = new URL(url);
@@ -102,10 +86,8 @@ export const authOptions = {
             console.error('Error parsing URL:', e);
           }
 
-          // Generate email using the new template
           const emailHtml = magicLinkEmail({ url, domain });
 
-          // Send the email
           await sendEmail({
             to: email,
             subject: `Sign in to ${domain}`,
@@ -136,14 +118,13 @@ export const authOptions = {
       clientSecret: process.env.DISCORD_CLIENT_SECRET,
       allowDangerousEmailAccountLinking: true,
       profile(profile) {
-        // Build Discord avatar URL
         let avatarUrl = null;
         if (profile.avatar) {
-          // Animated avatars start with 'a_'
+          // animated avatars have an 'a_' prefix
           const format = profile.avatar.startsWith('a_') ? 'gif' : 'png';
           avatarUrl = `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.${format}?size=256`;
         } else {
-          // Default Discord avatar based on discriminator or user id
+          // fallback to default avatar using discriminator/id
           const defaultIndex = profile.discriminator === '0' 
             ? (BigInt(profile.id) >> 22n) % 6n 
             : parseInt(profile.discriminator) % 5;
@@ -162,8 +143,7 @@ export const authOptions = {
 
   callbacks: {
     async signIn({ user, account, profile }) {
-      // Allow all sign-ins — new OAuth users are auto-created by the adapter.
-      // The terms acceptance gate handles onboarding requirements.
+      // all sign-ins allowed; terms acceptance is handled separately during onboarding
       return true;
     },
 
@@ -182,7 +162,6 @@ export const authOptions = {
     },
 
     async jwt({ token, user, isNewUser, trigger }) {
-      // Initial sign-in
       if (user) {
         token = { 
           id: user.id,
@@ -195,7 +174,7 @@ export const authOptions = {
         return token;
       }
 
-      // Refetch user data when session is updated or terms/handle are missing
+      // keep token in sync when session updates or data is missing
       if (trigger === 'update' || !token.handle || !token.termsAccepted) {
         const userData = await db.user.findUnique({
           where: { id: token.id },
@@ -214,7 +193,6 @@ export const authOptions = {
     },
 
     async redirect({ url, baseUrl }) {
-      // Check if this is a callback URL (email magic link)
       if (url.startsWith('/api/auth/callback')) {
         const token = url.split('token=')[1]?.split('&')[0];
         
@@ -239,7 +217,6 @@ export const authOptions = {
         }
       }
 
-      // If redirecting to accept-terms or onboarding, respect it
       if (url === '/accept-terms' || url === '/onboarding') {
         return url;
       }
@@ -250,10 +227,8 @@ export const authOptions = {
 
   events: {
     async signIn({ user, account, isNewUser }) {
-      // Log sign-in activity and update last login time
       if (user?.id) {
         try {
-          // Update last login timestamp
           await db.user.update({
             where: { id: user.id },
             data: { lastLoginAt: new Date() },
@@ -272,7 +247,7 @@ export const authOptions = {
             }
           );
 
-          // Send login notification email (non-blocking)
+          // fire-and-forget login notification
           if (!isNewUser && process.env.INTERNAL_API_KEY) {
             const baseUrl = process.env.NEXTAUTH_URL || 'https://vibez.lol';
             fetch(`${baseUrl}/api/send-login-notification`, {
@@ -284,14 +259,12 @@ export const authOptions = {
               body: JSON.stringify({
                 userId: user.id,
                 provider: account?.provider || 'email',
-                ip: null, // IP is extracted server-side from the request
+                ip: null, // resolved server-side
               }),
             }).catch(err => console.error('Login notification dispatch failed:', err));
           }
 
-          // Schedule founder welcome email for new users (5 minutes after signup)
-          // Note: The immediate welcome email is sent after onboarding when they set their handle
-          // The founder email is sent 5 min later as a personal follow-up
+          // founder welcome email goes out 5 min after signup, separate from the onboarding welcome
           if (isNewUser) {
             const FIVE_MINUTES = 5 * 60 * 1000;
             setTimeout(async () => {
@@ -319,7 +292,6 @@ export const authOptions = {
       }
     },
     async signOut({ token }) {
-      // Log sign-out activity
       if (token?.id) {
         try {
           await logActivity(

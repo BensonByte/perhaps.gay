@@ -1,9 +1,3 @@
-/**
- * @Author: BensonByte
- * @Date:   12/14/25 01:08:12 C0T
- * @Last Modified by:   BensonByte
- * @Last Modified time: 12/14/25 19:35:40 C1T
- */
 import { getSession } from 'next-auth/react';
 import { db } from '@/lib/db';
 import { sendEmail, accountDeletionEmail } from '@/lib/email';
@@ -21,7 +15,6 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    // Get user details before deletion
     const user = await db.user.findUnique({
       where: {
         email: session.user.email,
@@ -37,7 +30,6 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Send account deletion notification first
     console.log('\n=== ACCOUNT DELETION PROCESS STARTED ===');
     console.log('User:', { email: user.email, name: user.name });
 
@@ -74,7 +66,6 @@ Vibez · vibez.lol`;
 
     console.log('\n🗑️ Proceeding with account deletion...');
 
-    // Delete all user files from R2 storage
     if (isR2Configured()) {
       try {
         console.log('\nDeleting user files from R2...');
@@ -82,11 +73,10 @@ Vibez · vibez.lol`;
         console.log(`Deleted ${r2Result.deleted} files from R2`);
       } catch (r2Error) {
         console.error('R2 file deletion failed (continuing with account deletion):', r2Error);
-        // Don't fail account deletion if R2 cleanup fails
+        // R2 cleanup is best-effort
       }
     }
 
-    // Delete the user and all related data (Prisma will handle cascading deletes)
     await db.user.delete({
       where: {
         email: session.user.email,

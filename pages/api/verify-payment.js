@@ -9,15 +9,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Get user from session
     const session = await getServerSession(req, res, authOptions);
 
-    // Check if user is authenticated
     if (!session?.user?.id) {
       return res.status(401).json({ error: 'Not authenticated' });
     }
 
-    // Get the user's email from the database
     const user = await db.user.findUnique({
       where: { id: session.user.id },
       select: { email: true },
@@ -33,10 +30,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Session ID is required' });
     }
 
-    // Verify the specific checkout session
     const checkoutSession = await stripe.checkout.sessions.retrieve(sessionId);
 
-    // Verify this session belongs to this user
     if (checkoutSession.customer_email !== user.email) {
       return res
         .status(403)
@@ -46,13 +41,10 @@ export default async function handler(req, res) {
         });
     }
 
-    // Verify the payment status
     if (checkoutSession.payment_status !== 'paid') {
       return res.status(400).json({ error: 'Payment not completed' });
     }
 
-    // If we get here, the payment was successful
-    // Update user's PRO status and mark as purchased
     await db.user.update({
       where: { id: session.user.id },
       data: {

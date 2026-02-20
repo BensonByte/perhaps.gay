@@ -19,7 +19,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Notice ID is required' });
     }
 
-    // Check if user has dismissed this notice
     const existingAlert = await db.userAlert.findFirst({
       where: {
         userId: currentUser.id,

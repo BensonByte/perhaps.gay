@@ -1,9 +1,3 @@
-/**
- * @Author: BensonByte
- * @Date:   12/14/25 01:08:12 C0T
- * @Last Modified by:   BensonByte
- * @Last Modified time: 12/14/25 02:53:40 C0T
- */
 import { db } from '@/lib/db';
 import {
   getDeviceType,
@@ -23,7 +17,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Handle is required' });
     }
 
-    // Find the user with case-insensitive handle
     const user = await db.user.findFirst({
       where: {
         handle: handle.toLowerCase(),
@@ -34,7 +27,6 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Extract analytics data from request
     const userAgent = req.headers['user-agent'] || '';
     const referrer = req.headers['referer'] || req.body?.referrer || null;
     const ipAddress =
@@ -46,7 +38,6 @@ export default async function handler(req, res) {
     const browser = getBrowserName(userAgent);
     const country = getCountryFromHeaders(req.headers);
 
-    // Increment view count and create PageView record
     const [updatedUser] = await db.$transaction([
       db.user.update({
         where: { id: user.id },

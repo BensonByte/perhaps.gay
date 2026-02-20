@@ -1,9 +1,3 @@
-/**
- * @Author: BensonByte
- * @Date:   12/14/25 01:08:12 C0T
- * @Last Modified by:   BensonByte
- * @Last Modified time: 12/14/25 04:40:40 C6T
- */
 import { db } from '@/lib/db';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/pages/api/auth/[...nextauth]';
@@ -14,6 +8,7 @@ import {
   ACTIVITY_CATEGORIES,
 } from '@/lib/activity-logger';
 import { checkRateLimit } from '@/lib/validation';
+import { uploadRawFile, getLatestExport, isR2Configured } from '@/lib/r2';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -21,15 +16,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Get the current session
     const session = await getServerSession(req, res, authOptions);
 
-    // Check if user is authenticated
     if (!session?.user) {
       return res.status(401).json({ error: 'Unauthorized - Please sign in' });
     }
 
-    // Rate limit: 3 data exports per user per hour to prevent abuse
     const rateCheck = checkRateLimit(`data-export:${session.user.id}`, 3, 3600000);
     if (!rateCheck.allowed) {
       return res.status(429).json({
@@ -38,44 +30,44 @@ export default async function handler(req, res) {
       });
     }
 
-    // Get a support agent for this export
+    const userId = session.user.id;
+    const forceRegenerate = req.query.force === 'true';
+
+    // Check for a cached export unless forced
+    if (isR2Configured() && !forceRegenerate) {
+      try {
+        const cached = await getLatestExport(userId);
+        if (cached) {
+          return res.status(200).json({
+            downloadUrl: cached.url,
+            cached: true,
+            generatedAt: new Date(cached.timestamp).toISOString(),
+            expiresAt: new Date(cached.timestamp + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          });
+        }
+      } catch (e) {
+        console.error('Failed to check cached export:', e.message);
+      }
+    }
+
     const supportAgent = getNextSupportMember();
 
-    // Find user by session ID with all related data
     const user = await db.user.findUnique({
-      where: {
-        id: session.user.id,
-      },
+      where: { id: userId },
       include: {
         contactInfo: true,
-        links: {
-          orderBy: { order: 'asc' },
-        },
+        links: { orderBy: { order: 'asc' } },
         socialLinks: true,
         shouts: {
           include: {
             user: {
-              select: {
-                id: true,
-                name: true,
-                image: true,
-                handle: true,
-              },
+              select: { id: true, name: true, image: true, handle: true },
             },
-            _count: {
-              select: {
-                likedBy: true,
-              },
-            },
+            _count: { select: { likedBy: true } },
           },
         },
         accounts: {
-          select: {
-            id: true,
-            type: true,
-            provider: true,
-            providerAccountId: true,
-          },
+          select: { id: true, type: true, provider: true, providerAccountId: true },
         },
         announcements: true,
         alerts: true,
@@ -83,66 +75,42 @@ export default async function handler(req, res) {
         comments: true,
         pageViews: true,
         createdGiftCodes: {
-          select: {
-            id: true,
-            code: true,
-            createdAt: true,
-            isRedeemed: true,
-            redeemedAt: true,
-          },
+          select: { id: true, code: true, createdAt: true, isRedeemed: true, redeemedAt: true },
         },
         redeemedGiftCodes: {
-          select: {
-            id: true,
-            code: true,
-            createdAt: true,
-            redeemedAt: true,
-          },
+          select: { id: true, code: true, createdAt: true, redeemedAt: true },
         },
       },
     });
 
-    // Try to fetch activity logs separately (table might not exist yet)
     let activityLogs = [];
     try {
       activityLogs = await db.activityLog.findMany({
-        where: { userId: session.user.id },
+        where: { userId },
         orderBy: { createdAt: 'desc' },
         select: {
-          id: true,
-          action: true,
-          category: true,
-          description: true,
-          metadata: true,
-          device: true,
-          browser: true,
-          country: true,
-          createdAt: true,
+          id: true, action: true, category: true, description: true,
+          metadata: true, device: true, browser: true, country: true, createdAt: true,
         },
       });
     } catch (e) {
-      // Table might not exist yet - that's ok
       console.log('Activity logs table not available:', e.message);
     }
 
-    // Log this data export request (will silently fail if table doesn't exist)
     try {
-      await logActivity(
-        session.user.id,
-        ACTIVITY_ACTIONS.DATA_EXPORT_REQUESTED,
-        ACTIVITY_CATEGORIES.SECURITY,
-        { req }
-      );
-    } catch (e) {
-      // Ignore if activity logging fails
-    }
+      await logActivity(userId, ACTIVITY_ACTIONS.DATA_EXPORT_REQUESTED, ACTIVITY_CATEGORIES.SECURITY, { req });
+    } catch (e) {}
 
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Format the data
     const userData = {
+      exportMetadata: {
+        generatedAt: new Date().toISOString(),
+        userId: user.id,
+        handle: user.handle,
+      },
       profile: {
         id: user.id,
         name: user.name,
@@ -198,7 +166,6 @@ export default async function handler(req, res) {
         totalViews: user.pageViews.length,
         views: user.pageViews.map((view) => ({
           timestamp: view.timestamp,
-          // Remove IP and user agent for privacy
         })),
       },
       giftCodes: {
@@ -221,13 +188,29 @@ export default async function handler(req, res) {
       },
     };
 
-    // Set headers for file download
-    res.setHeader('Content-Type', 'application/json');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="${user.handle}-data-export.json"`
-    );
+    const jsonString = JSON.stringify(userData, null, 2);
 
+    if (isR2Configured()) {
+      try {
+        const timestamp = Date.now();
+        const key = `users/${userId}/exports/export-${timestamp}.json`;
+        const buffer = Buffer.from(jsonString, 'utf-8');
+
+        const { url } = await uploadRawFile(buffer, key, 'application/json');
+
+        return res.status(200).json({
+          downloadUrl: url,
+          cached: false,
+          generatedAt: new Date(timestamp).toISOString(),
+          expiresAt: new Date(timestamp + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        });
+      } catch (uploadError) {
+        console.error('R2 upload failed, falling back to direct response:', uploadError.message);
+      }
+    }
+
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename="${user.handle}-data-export.json"`);
     return res.status(200).json(userData);
   } catch (error) {
     console.error('Error in data export:', error);

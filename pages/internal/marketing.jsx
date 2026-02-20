@@ -1,10 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/router';
-import Head from 'next/head';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import Layout from '@/components/layout/Layout';
+import AdminLayout from '@/components/layout/AdminLayout';
 import {
   Mail,
   Users,
@@ -128,11 +125,6 @@ const USER_FILTERS = [
 ];
 
 export default function MarketingEmail() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [adminVerified, setAdminVerified] = useState(false);
-
   // Email state
   const [selectedTemplate, setSelectedTemplate] = useState(EMAIL_TEMPLATES[0]);
   const [subject, setSubject] = useState('');
@@ -155,32 +147,8 @@ export default function MarketingEmail() {
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  // Check admin status
-  useEffect(() => {
-    const checkAdmin = async () => {
-      try {
-        const response = await axios.get('/api/internal/verify-admin');
-        setIsAdmin(response.data.isAdmin);
-        setAdminVerified(true);
-        if (!response.data.isAdmin) {
-          router.push('/admin');
-        }
-      } catch (error) {
-        router.push('/admin');
-      }
-    };
-
-    if (status === 'authenticated') {
-      checkAdmin();
-    } else if (status === 'unauthenticated') {
-      router.push('/login');
-    }
-  }, [status, router]);
-
   // Fetch users
   useEffect(() => {
-    if (!adminVerified || !isAdmin) return;
-
     const fetchUsers = async () => {
       setLoadingUsers(true);
       try {
@@ -194,7 +162,7 @@ export default function MarketingEmail() {
     };
 
     fetchUsers();
-  }, [adminVerified, isAdmin]);
+  }, []);
 
   // Filter users based on selected filter
   useEffect(() => {
@@ -332,62 +300,44 @@ export default function MarketingEmail() {
     }
   };
 
-  if (status === 'loading' || !adminVerified) {
-    return (
-      <Layout>
-        <div className="min-h-screen flex items-center justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
-        </div>
-      </Layout>
-    );
-  }
-
-  if (!isAdmin) return null;
-
   return (
-    <Layout>
-      <Head>
-        <title>Marketing Email – Admin</title>
-      </Head>
-
-      <div className="min-h-screen">
-        {/* Page Header */}
-        <header className="sticky top-0 z-30 bg-white border-b border-gray-200">
-          <div className="px-6 h-14 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                <Mail className="w-4 h-4 text-purple-600" />
-              </div>
-              <div>
-                <h1 className="text-sm font-semibold text-gray-900">Marketing Email</h1>
-                <p className="text-xs text-gray-500">Compose and send to users</p>
-              </div>
+    <AdminLayout title="Marketing">
+      <div>
+        {/* Action Bar */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+              <Mail className="w-4 h-4 text-purple-600" />
             </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={loadPreview}
-                disabled={loadingPreview || !subject || !content}
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 border border-gray-200 bg-white rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
-              >
-                {loadingPreview ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
-                Preview
-              </button>
-              <button
-                onClick={() => setShowConfirm(true)}
-                disabled={sending || !subject || !content || recipientCount === 0}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors"
-              >
-                <Send className="w-4 h-4" />
-                Send to {recipientCount} {selectedUsers.length > 0 ? 'selected' : ''} user{recipientCount !== 1 ? 's' : ''}
-              </button>
+            <div>
+              <h1 className="text-sm font-semibold text-gray-900">Marketing Email</h1>
+              <p className="text-xs text-gray-500">Compose and send to users</p>
             </div>
           </div>
-        </header>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={loadPreview}
+              disabled={loadingPreview || !subject || !content}
+              className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 border border-gray-200 bg-white rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+            >
+              {loadingPreview ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Eye className="w-4 h-4" />
+              )}
+              Preview
+            </button>
+            <button
+              onClick={() => setShowConfirm(true)}
+              disabled={sending || !subject || !content || recipientCount === 0}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors"
+            >
+              <Send className="w-4 h-4" />
+              Send to {recipientCount} {selectedUsers.length > 0 ? 'selected' : ''} user{recipientCount !== 1 ? 's' : ''}
+            </button>
+          </div>
+        </div>
 
         <div className="flex">
           {/* Sidebar - Recipients */}
@@ -694,7 +644,7 @@ export default function MarketingEmail() {
           </div>
         )}
       </div>
-    </Layout>
+    </AdminLayout>
   );
 }
 

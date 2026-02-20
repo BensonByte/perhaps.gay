@@ -1,9 +1,3 @@
-/**
- * @Author: BensonByte
- * @Date:   12/14/25 01:08:12 C0T
- * @Last Modified by:   BensonByte
- * @Last Modified time: 12/14/25 19:45:00 C0T
- */
 import { sendEmail, accountDeletionEmail } from '@/lib/email';
 
 export default async function handler(req, res) {
@@ -11,7 +5,6 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Immediately respond to the client
   res.status(202).json({
     success: true,
     message: 'Account deletion notification scheduled',
@@ -27,7 +20,6 @@ export default async function handler(req, res) {
       return;
     }
 
-    // Wait for 10 seconds before sending the notification email
     await new Promise((resolve) => setTimeout(resolve, 10000));
 
     const emailHtml = accountDeletionEmail({ name: userName });

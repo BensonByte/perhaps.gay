@@ -12,7 +12,6 @@ export default async function handler(req, res) {
       return res.status(404).json({ message: 'Invalid handle' });
     }
 
-    // First find the user by handle
     const user = await db.user.findFirst({
       where: {
         handle: handle.toLowerCase(),

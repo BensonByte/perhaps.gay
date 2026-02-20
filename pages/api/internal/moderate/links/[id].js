@@ -1,5 +1,5 @@
 import { db } from '@/lib/db';
-import { verifyAdminAuth } from '@/utils/admin-auth';
+import { verifyAdminAuth, logModerationAction } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
   if (req.method !== 'DELETE') {
@@ -7,17 +7,28 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Verify admin authentication
-    const auth = await verifyAdminAuth(req, res);
+    const auth = await verifyAdminAuth(req, res, 'delete_content');
     if (!auth.success) {
       return res.status(auth.status).json({ error: auth.message });
     }
 
     const { id } = req.query;
 
-    // Delete the link
-    await db.link.delete({
+    const link = await db.link.findUnique({
       where: { id },
+      select: { id: true, userId: true, title: true, url: true },
+    });
+
+    if (!link) {
+      return res.status(404).json({ error: 'Link not found' });
+    }
+
+    await db.link.delete({ where: { id } });
+
+    await logModerationAction(auth.session.user.id, 'delete_link', 'link', id, {
+      userId: link.userId,
+      title: link.title,
+      url: link.url,
     });
 
     return res.status(200).json({ success: true });

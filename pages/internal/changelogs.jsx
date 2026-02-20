@@ -1,11 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/router';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import Layout from '@/components/layout/Layout';
-import Head from 'next/head';
-import Link from 'next/link';
+import AdminLayout from '@/components/layout/AdminLayout';
 import {
   Plus,
   Trash2,
@@ -17,7 +13,6 @@ import {
   EyeOff,
   ChevronDown,
   ChevronUp,
-  ArrowLeft,
 } from 'lucide-react';
 
 const CHANGE_TYPES = [
@@ -40,9 +35,6 @@ const emptyChangelog = {
 };
 
 export default function ChangelogsAdmin() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
-  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [changelogs, setChangelogs] = useState([]);
   const [expandedId, setExpandedId] = useState(null);
@@ -53,25 +45,6 @@ export default function ChangelogsAdmin() {
   // Form state for creating/editing
   const [formData, setFormData] = useState({ ...emptyChangelog });
 
-  // Verify admin status
-  useEffect(() => {
-    const verifyAdmin = async () => {
-      if (!session?.user?.id) return;
-      try {
-        const response = await axios.get('/api/internal/verify-admin');
-        setIsAdmin(response.data.isAdmin);
-        if (!response.data.isAdmin) {
-          toast.error('Access denied');
-          router.push('/admin');
-        }
-      } catch {
-        router.push('/admin');
-      }
-    };
-    if (status !== 'loading') verifyAdmin();
-  }, [session, status, router]);
-
-  // Fetch changelogs
   const fetchChangelogs = useCallback(async () => {
     try {
       setLoading(true);
@@ -85,8 +58,8 @@ export default function ChangelogsAdmin() {
   }, []);
 
   useEffect(() => {
-    if (isAdmin) fetchChangelogs();
-  }, [isAdmin, fetchChangelogs]);
+    fetchChangelogs();
+  }, [fetchChangelogs]);
 
   // Start creating new changelog
   const startCreate = () => {
@@ -434,40 +407,14 @@ export default function ChangelogsAdmin() {
     </div>
   );
 
-  if (status === 'loading' || loading) {
-    return (
-      <Layout hidePreview>
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-2 border-gray-900 border-t-transparent" />
-        </div>
-      </Layout>
-    );
-  }
-
-  if (!isAdmin) {
-    return null;
-  }
-
   return (
-    <Layout hidePreview>
-      <Head>
-        <title>Changelogs Admin</title>
-      </Head>
-
-      <div className="max-w-4xl mx-auto p-6">
+    <AdminLayout title="Changelogs">
+      <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/internal"
-              className="p-2 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <div>
-              <h1 className="text-xl font-semibold text-gray-900">Changelogs</h1>
-              <p className="text-sm text-gray-500">Manage app changelog entries</p>
-            </div>
+          <div>
+            <h1 className="text-xl font-semibold text-gray-900">Changelogs</h1>
+            <p className="text-sm text-gray-500">Manage app changelog entries</p>
           </div>
           {!isCreating && !editingId && (
             <button
@@ -606,6 +553,6 @@ export default function ChangelogsAdmin() {
           )}
         </div>
       </div>
-    </Layout>
+    </AdminLayout>
   );
 }

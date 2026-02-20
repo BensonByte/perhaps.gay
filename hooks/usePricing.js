@@ -3,10 +3,8 @@ import { useRouter } from 'next/router';
 const usePricing = () => {
   const router = useRouter();
   
-  // Check if user is in onboarding flow
   const isOnboarding = router.pathname.startsWith('/onboarding');
   
-  // Define pricing tiers
   const pricing = {
     regular: {
       amount: 700, // $7.00
@@ -22,7 +20,6 @@ const usePricing = () => {
     }
   };
 
-  // Return appropriate pricing based on context
   const currentPricing = isOnboarding ? pricing.onboarding : pricing.regular;
 
   return {

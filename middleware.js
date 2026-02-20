@@ -35,29 +35,25 @@ export default async function middleware(req) {
         secureCookie: !isDevelopment,
       });
 
-      // Not logged in — redirect to login for protected pages
       if (!token && (isProtected || isAcceptTerms)) {
         return NextResponse.redirect(new URL('/login', req.url));
       } 
 
       if (token) {
-        // Already logged in on auth pages — redirect away
         if (isAuthPage) {
           return NextResponse.redirect(new URL('/admin', req.url));
         }
 
-        // Hasn't accepted terms yet — force to accept-terms page
         if (!token.termsAccepted && !isAcceptTerms) {
           return NextResponse.redirect(new URL('/accept-terms', req.url));
         }
 
-        // Terms have been updated (TERMS_EFFECTIVE_DATE) — require re-acceptance
+        // re-accept if terms version changed
         const currentTermsVersion = process.env.TERMS_EFFECTIVE_DATE;
         if (currentTermsVersion && token.termsAcceptedVersion !== currentTermsVersion && !isAcceptTerms) {
           return NextResponse.redirect(new URL('/accept-terms', req.url));
         }
 
-        // Already accepted terms (and current version) but on accept-terms page — move forward
         const hasAcceptedCurrentTerms = token.termsAccepted && (!currentTermsVersion || token.termsAcceptedVersion === currentTermsVersion);
         if (hasAcceptedCurrentTerms && isAcceptTerms) {
           if (!token.handle) {

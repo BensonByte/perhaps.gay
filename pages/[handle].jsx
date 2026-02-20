@@ -397,6 +397,18 @@ const ProfilePage = () => {
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/favicon.ico" />
+        {/* Open Graph / social sharing */}
+        <meta property="og:type" content="profile" />
+        <meta property="og:title" content={user?.name ? `${user.name} | ${domain}` : domain} />
+        <meta property="og:description" content={user?.bio || `${user?.name || handle}'s profile`} />
+        <meta property="og:image" content={user?.image && user.image.startsWith('http') ? user.image : (domain ? `https://${domain}/og.png` : 'https://vibez.lol/og.png')} />
+        {domain && handle && <meta property="og:url" content={`https://${domain}/${handle}`} />}
+        <meta property="og:site_name" content={domain || 'Vibez'} />
+        {/* Twitter */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={user?.name ? `${user.name} | ${domain}` : domain} />
+        <meta name="twitter:description" content={user?.bio || `${user?.name || handle}'s profile`} />
+        <meta name="twitter:image" content={user?.image && user.image.startsWith('http') ? user.image : (domain ? `https://${domain}/og.png` : 'https://vibez.lol/og.png')} />
       </Head>
 
       {/* Redirect Warning Dialog */}

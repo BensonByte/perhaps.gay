@@ -1,8 +1,14 @@
 import { db } from '@/lib/db';
 import { verifyAdminAuth } from '@/utils/admin-auth';
 
+const SORT_OPTIONS = {
+  newest: { createdAt: 'desc' },
+  oldest: { createdAt: 'asc' },
+  name: { name: 'asc' },
+  lastActive: { lastLoginAt: 'desc' },
+};
+
 export default async function handler(req, res) {
-  // Verify admin authentication
   const auth = await verifyAdminAuth(req, res);
   if (!auth.success) {
     return res.status(auth.status).json({ error: auth.message });
@@ -17,12 +23,45 @@ export default async function handler(req, res) {
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
     const marketingOnly = req.query.marketingOnly === 'true';
+    const status = req.query.status || 'all';
+    const plan = req.query.plan || 'all';
+    const staff = req.query.staff;
+    const sort = req.query.sort || 'newest';
+    const q = req.query.q;
 
     const where = {};
+
     if (marketingOnly) {
       where.marketingEmails = true;
       where.email = { not: null };
     }
+
+    if (status === 'active') {
+      where.isSuspended = false;
+    } else if (status === 'suspended') {
+      where.isSuspended = true;
+    }
+
+    if (plan === 'pro') {
+      where.isPro = true;
+    } else if (plan === 'free') {
+      where.isPro = false;
+    }
+
+    if (staff === 'true') {
+      where.isStaff = true;
+    }
+
+    if (q && typeof q === 'string' && q.trim()) {
+      const term = q.trim();
+      where.OR = [
+        { handle: { contains: term, mode: 'insensitive' } },
+        { name: { contains: term, mode: 'insensitive' } },
+        { email: { contains: term, mode: 'insensitive' } },
+      ];
+    }
+
+    const orderBy = SORT_OPTIONS[sort] || SORT_OPTIONS.newest;
 
     const totalUsers = await db.user.count({ where });
 
@@ -30,9 +69,7 @@ export default async function handler(req, res) {
       where,
       skip,
       take: limit,
-      orderBy: {
-        createdAt: 'desc',
-      },
+      orderBy,
       select: {
         id: true,
         name: true,
@@ -44,6 +81,8 @@ export default async function handler(req, res) {
         isPro: true,
         hasPurchasedPro: true,
         isSuspended: true,
+        isStaff: true,
+        isVerified: true,
         marketingEmails: true,
       },
     });

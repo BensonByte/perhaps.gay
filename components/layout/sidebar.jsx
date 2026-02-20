@@ -12,8 +12,6 @@ import {
   HelpCircleIcon,
   DashboardSquare01Icon,
   UserMultipleIcon,
-  GiftIcon,
-  Mail01Icon,
   SidebarLeft01Icon,
   SidebarRight01Icon,
   UserCircleIcon,
@@ -46,11 +44,6 @@ const navItems = [
   { title: 'Account', href: '/admin/account', icon: UserCircleIcon },
 ];
 
-const adminNavItems = [
-  { title: 'Admin Panel', href: '/internal', icon: DashboardSquare01Icon },
-  { title: 'Marketing', href: '/internal/marketing', icon: Mail01Icon },
-  { title: 'Email Templates', href: '/internal/emails', icon: GiftIcon },
-];
 
 export default function Sidebar({ isCollapsed, setIsCollapsed }) {
   const { status } = useSession();
@@ -300,51 +293,43 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
             </nav>
           </div>
 
-          {/* Admin Section */}
+          {/* Internal Dashboard */}
           {isAdmin && (
             <div className="mb-6">
               {!isCollapsed && (
-                <p className="text-[10px] font-semibold text-purple-400 uppercase tracking-wider px-3 mb-2">
-                  Admin
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 mb-2">
+                  Internal
                 </p>
               )}
-              {isCollapsed && <div className="w-8 h-px bg-purple-200 mx-auto mb-3" />}
+              {isCollapsed && <div className="w-8 h-px bg-gray-200 mx-auto mb-3" />}
               <nav className={`space-y-1 ${isCollapsed ? 'flex flex-col items-center' : ''}`}>
-                {adminNavItems.map((item) => {
-                  const active = item.href === '/internal' 
-                    ? router.pathname === '/internal'
-                    : router.pathname.startsWith(item.href);
-                  return (
-                    <Link
-                      key={item.title}
-                      href={item.href}
-                      className={`flex items-center gap-3 rounded-xl transition-all duration-200 group ${
-                        isCollapsed
-                          ? 'p-2.5 justify-center'
-                          : 'px-3 py-2.5'
-                      } ${
-                        active
-                          ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20'
-                          : 'text-gray-600 hover:bg-purple-50'
-                      }`}
-                      title={isCollapsed ? item.title : undefined}
-                    >
-                      <HugeiconsIcon
-                        icon={item.icon}
-                        size={20}
-                        strokeWidth={1.5}
-                        className={
-                          active
-                            ? 'text-white'
-                            : 'text-purple-400 group-hover:text-purple-600'
-                        }
-                      />
-                      {!isCollapsed && (
-                        <span className="text-[13px] font-medium">{item.title}</span>
-                      )}
-                    </Link>
-                  );
-                })}
+                <Link
+                  href="/internal"
+                  className={`flex items-center gap-3 rounded-xl transition-all duration-200 group ${
+                    isCollapsed
+                      ? 'p-2.5 justify-center'
+                      : 'px-3 py-2.5'
+                  } ${
+                    router.pathname.startsWith('/internal')
+                      ? 'bg-gray-900 text-white shadow-lg shadow-gray-900/10'
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                  title={isCollapsed ? 'Internal' : undefined}
+                >
+                  <HugeiconsIcon
+                    icon={DashboardSquare01Icon}
+                    size={20}
+                    strokeWidth={1.5}
+                    className={
+                      router.pathname.startsWith('/internal')
+                        ? 'text-white'
+                        : 'text-gray-400 group-hover:text-gray-600'
+                    }
+                  />
+                  {!isCollapsed && (
+                    <span className="text-[13px] font-medium">Internal</span>
+                  )}
+                </Link>
               </nav>
             </div>
           )}

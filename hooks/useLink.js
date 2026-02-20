@@ -13,7 +13,6 @@ const useLink = (linkId) => {
     onError: () => {
       toast.error('An error occurred');
     },
-    // refetchInterval: 2000,
   });
 };
 

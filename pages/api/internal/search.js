@@ -3,8 +3,21 @@
 import { db } from '@/lib/db';
 import { verifyAdminAuth } from '@/utils/admin-auth';
 
+const MAX_RESULTS = 20;
+
+function looksLikeEmail(str) {
+  return str.includes('@');
+}
+
+function looksLikeId(str) {
+  // CUID: starts with 'c', 20+ alphanumeric chars
+  if (/^c[a-z0-9]{19,}$/i.test(str)) return true;
+  // 24-char hex (e.g. MongoDB-style ObjectId)
+  if (/^[a-f0-9]{24}$/i.test(str)) return true;
+  return false;
+}
+
 export default async function handler(req, res) {
-  // Verify admin authentication
   const auth = await verifyAdminAuth(req, res);
   if (!auth.success) {
     return res.status(auth.status).json({ error: auth.message });
@@ -15,40 +28,56 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { handle } = req.query;
+    const q = req.query.q || req.query.handle;
 
-    if (!handle || typeof handle !== 'string') {
-      return res.status(400).json({ message: 'Invalid handle' });
+    if (!q || typeof q !== 'string') {
+      return res.status(400).json({ message: 'Missing search query (q or handle param)' });
     }
 
-    // Convert handle to lowercase for case-insensitive lookup
-    const lowerHandle = handle.toLowerCase();
+    const term = q.trim();
+    if (!term) {
+      return res.status(400).json({ message: 'Search query cannot be empty' });
+    }
 
-    // console.log('Searching for handle:', lowerHandle);
+    let where;
 
-    const user = await db.user.findFirst({
-      where: {
-        handle: lowerHandle,
-      },
+    if (looksLikeEmail(term)) {
+      where = {
+        email: { equals: term, mode: 'insensitive' },
+      };
+    } else if (looksLikeId(term)) {
+      where = { id: term };
+    } else {
+      const lowerTerm = term.toLowerCase();
+      where = {
+        OR: [
+          { handle: { contains: lowerTerm, mode: 'insensitive' } },
+          { name: { contains: lowerTerm, mode: 'insensitive' } },
+        ],
+      };
+    }
+
+    const users = await db.user.findMany({
+      where,
+      take: MAX_RESULTS,
     });
 
-    if (!user) {
-      console.log('No user found for handle:', lowerHandle);
-      return res.status(404).json({ message: 'User not found' });
+    if (users.length === 0) {
+      return res.status(404).json({ message: 'No users found', results: [] });
     }
 
-    // Parse JSON fields
-    if (user.themePalette) {
-      try {
-        user.themePalette = JSON.parse(user.themePalette);
-      } catch (e) {
-        console.error('Error parsing themePalette:', e);
-        user.themePalette = null;
+    for (const user of users) {
+      if (user.themePalette) {
+        try {
+          user.themePalette = JSON.parse(user.themePalette);
+        } catch (e) {
+          console.error('Error parsing themePalette:', e);
+          user.themePalette = null;
+        }
       }
     }
 
-    // console.log('Found user:', user.id);
-    return res.status(200).json(user);
+    return res.status(200).json(users);
   } catch (error) {
     console.error('Detailed error in search API:', {
       error: error.message,

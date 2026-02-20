@@ -4,11 +4,11 @@ import { useState, useEffect } from 'react';
 import { ArrowLeft, Link2, Menu } from 'lucide-react';
 
 const COMPANY_NAME = 'KiteHouse Labs, LLC';
-const COMPANY_EMAIL_PRIVACY = 'privacy@kitehouse.io';
-const COMPANY_EMAIL_LEGAL = 'legal@kitehouse.io';
-const COMPANY_EMAIL_SECURITY = 'security@kitehouse.io';
-const EFFECTIVE_DATE = 'December 17, 2025';
-const VERSION = '2.1';
+const COMPANY_EMAIL_PRIVACY = 'privacy@kitehouse.us';
+const COMPANY_EMAIL_LEGAL = 'legal@kitehouse.us';
+const COMPANY_EMAIL_SECURITY = 'security@kitehouse.us';
+const EFFECTIVE_DATE = 'February 19, 2026';
+const VERSION = '2.2';
 
 const PREVIOUS_VERSIONS = [
   { version: '1.0', date: 'January 1, 2024', url: '/legal/privacy-v1' },
@@ -16,18 +16,21 @@ const PREVIOUS_VERSIONS = [
 
 const SECTIONS = [
   { id: 'introduction', title: 'Introduction and Scope' },
+  { id: 'definitions', title: 'Definitions' },
+  { id: 'no-sale', title: 'No Sale of Personal Information' },
   { id: 'multi-domain', title: 'Multi-Domain & Unified Accounts' },
   { id: 'information-collected', title: 'Information We Collect' },
   { id: 'use', title: 'How We Use Your Information' },
   { id: 'sharing', title: 'How We Share Your Information' },
   { id: 'cookies', title: 'Cookies and Tracking' },
+  { id: 'session-replay', title: 'Session Replay and Behavioral Analytics' },
   { id: 'retention', title: 'Data Retention' },
   { id: 'security', title: 'Data Security' },
   { id: 'rights', title: 'Your Privacy Rights' },
   { id: 'california', title: 'California Privacy Rights (CCPA)' },
   { id: 'international', title: 'International Data Transfers' },
   { id: 'children', title: "Children's Privacy" },
-  { id: 'third-party', title: 'Third-Party Services' },
+  { id: 'third-party', title: 'Third-Party Services and Subprocessors' },
   { id: 'changes', title: 'Changes to This Policy' },
   { id: 'contact', title: 'Contact Us' },
 ];
@@ -115,93 +118,109 @@ export default function Privacy() {
                 <h1 className="text-xl font-semibold text-gray-900 tracking-tight">Privacy Policy</h1>
                 <p className="mt-1 text-sm text-gray-500">Version {VERSION} · Effective {EFFECTIVE_DATE}</p>
                 <div className="mt-6 p-4 bg-gray-50 border border-gray-200 rounded text-sm text-gray-700">
-                  <p className="font-medium text-gray-900">Scope</p>
+                  <p className="font-medium text-gray-900">Scope of This Policy</p>
                   <p className="mt-1">
-                    This policy describes how {COMPANY_NAME} collects, uses, and discloses information across our websites and services (including Vibez.lol, Perhaps.gay, and related domains). It applies to information collected through our Service, email, and other electronic communications. It does not apply to third-party sites or services linked from our Service.
+                    This Privacy Policy (&quot;Policy&quot;) describes the practices of {COMPANY_NAME} (&quot;Company,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) regarding the collection, use, and disclosure of information in connection with our websites and services, including without limitation Vibez.lol, Perhaps.gay, and related domains (collectively, the &quot;Service&quot;). This Policy applies to information collected through the Service, email, and other electronic communications. It does not apply to third-party websites or services that may be linked from the Service, which are governed by their own policies.
                   </p>
                 </div>
               </div>
 
               <div className="px-6 sm:px-8 py-6">
                 <Section id="introduction" title="1. Introduction and Scope">
-                  <p>{COMPANY_NAME} operates multiple websites and domains, including <strong>Vibez.lol</strong>, <strong>Perhaps.gay</strong>, and related services (the &quot;Service&quot;). This Privacy Policy applies to all users of all domains we operate and describes our practices regarding collection, use, and disclosure of information.</p>
+                  <p>This Policy is a legally binding disclosure made by {COMPANY_NAME} to users of the Service (&quot;you&quot; or &quot;your&quot;). By accessing or using the Service, you acknowledge that you have read, understood, and agree to be bound by this Policy. If you do not agree, you must not use the Service. This Policy applies to all users across all domains we operate and describes our practices regarding the collection, use, disclosure, and retention of information, including personal information as defined herein.</p>
                 </Section>
 
-                <Section id="multi-domain" title="2. Multi-Domain Operation & Unified Accounts">
-                  <div className="p-4 bg-gray-50 border border-gray-200 rounded text-[13px]">
-                    <p className="font-medium text-gray-900">Unified account system</p>
-                    <p className="mt-1">We operate a single, mandatory unified account system across all domains we own or operate. There is no option for separate accounts. By creating an account on any domain, you consent to account and data synchronization across all our domains. If you do not agree, do not use our services.</p>
-                  </div>
-                  <p><strong>Domains covered.</strong> This applies to all domains and services operated by {COMPANY_NAME}, including Vibez.lol, Perhaps.gay, and any other domains we own, operate, or acquire (including subdomains and rebranded domains).</p>
-                  <p><strong>Synchronization.</strong> One account is used across all domains; credentials and profile data sync automatically; account deletion affects all domains. We do not maintain separate databases or user segments. Data is stored in unified infrastructure serving all domains.</p>
+                <Section id="definitions" title="2. Definitions">
+                  <p>For purposes of this Policy: &quot;Personal Information&quot; means information that identifies, relates to, describes, or is capable of being associated with an identified or identifiable individual. &quot;Service&quot; means the websites, applications, and related services operated by the Company. &quot;Processing&quot; means any operation performed on Personal Information, including collection, storage, use, disclosure, or deletion. Other capitalized terms used herein have the meanings given in this Policy or in our Terms of Service.</p>
                 </Section>
 
-                <Section id="information-collected" title="3. Information We Collect">
-                  <p><strong>Information you provide:</strong> Account information (name, email, username, password, profile details), profile data (bio, picture, social links), content you create or upload, payment information (processed by third parties), communications, and survey responses.</p>
-                  <p><strong>Information collected automatically:</strong> Device information (IP, browser, OS, device identifiers), usage data (pages viewed, features used), location (e.g. from IP), cookies and similar technologies, server logs, and analytics.</p>
-                  <p><strong>From third parties:</strong> OAuth providers (e.g. Google, GitHub), analytics partners, payment processors, and publicly available information.</p>
-                </Section>
-
-                <Section id="use" title="4. How We Use Your Information">
-                  <p>We use collected information to: provide, maintain, and improve the Service; create and manage accounts; send service-related notices and support messages; send marketing (where consent applies); analyze usage and personalize experience; detect and prevent fraud and security threats; comply with laws and legal process; conduct audits and business planning; and enforce our Terms and policies.</p>
-                </Section>
-
-                <Section id="sharing" title="5. How We Share Your Information">
-                  <p>We share information with service providers and business partners (hosting, payment, email, analytics, support, security, marketing, etc.). We share for marketing and advertising (e.g. social platforms, email marketing, ad networks). We may disclose when required or permitted by law (e.g. subpoenas, court orders, enforcement, protection of rights, fraud investigation). We may transfer information in connection with mergers, acquisitions, bankruptcy, or business transfers. We share aggregated or de-identified information without restriction. Information you make public may be viewed and shared by third parties. We are not responsible for third-party privacy practices.</p>
-                  <div className="p-4 bg-gray-50 border border-gray-200 rounded text-[13px]">
-                    <p className="uppercase tracking-wide">By using our Service you consent to the sharing practices described above. We share information for business purposes as described.</p>
+                <Section id="no-sale" title="3. No Sale of Personal Information">
+                  <div className="p-4 bg-emerald-50 border border-emerald-200 rounded text-[13px]">
+                    <p className="font-semibold text-gray-900">We do not sell your Personal Information.</p>
+                    <p className="mt-1">The Company does not sell, rent, or otherwise monetize your Personal Information to third parties in exchange for money or other valuable consideration. We may share information with service providers and partners as described in Section 8 (How We Share Your Information) for operational and business purposes only; such sharing is not a &quot;sale&quot; under applicable privacy laws. We do not sell data for advertising or marketing purposes.</p>
                   </div>
                 </Section>
 
-                <Section id="cookies" title="6. Cookies and Tracking Technologies">
-                  <p>We use essential cookies (functionality, auth, security), performance cookies (how you use the Service), functional cookies (preferences), advertising cookies (relevant ads, measurement), and analytics cookies. You can control cookies via browser settings; disabling some may affect functionality. Continued use constitutes consent to our use of cookies as described.</p>
+                <Section id="multi-domain" title="4. Multi-Domain Operation and Unified Accounts">
+                  <p>We operate a single, unified account system across all domains we own or operate. There is no option for separate accounts per domain. By creating an account on any domain, you consent to account and data synchronization across all of our domains. <strong>Domains covered.</strong> This Policy applies to all domains and services operated by the Company, including Vibez.lol, Perhaps.gay, and any other domains we own, operate, or acquire (including subdomains). <strong>Synchronization.</strong> One account is used across all domains; credentials and profile data are synchronized automatically; account deletion affects all domains. We do not maintain separate databases or user segments per domain. Data is stored in unified infrastructure serving all domains.</p>
                 </Section>
 
-                <Section id="retention" title="7. Data Retention">
-                  <p>We retain information while your account is active; for business, legal, and operational needs; as required by law or legal proceedings; for dispute resolution and enforcement; for accounting and backups; and for analytics and research. We may retain information after account deletion for business purposes, backups, or de-identified datasets. We are not obligated to delete all information upon account deletion. Retention periods may be changed at any time.</p>
+                <Section id="information-collected" title="5. Information We Collect">
+                  <p>We collect information that you provide directly, information collected automatically through the Service, and information obtained from third parties. <strong>Information you provide:</strong> Account and registration information (e.g., name, email address, username, password, profile details), profile content (e.g., biography, profile picture, social links), content you create or upload, payment-related information (processed by third-party payment processors), communications you send to us, and survey or feedback responses. <strong>Information collected automatically:</strong> Device and technical information (e.g., IP address, browser type, operating system, device identifiers), usage data (e.g., pages viewed, features used, session duration), approximate location (e.g., derived from IP address), cookies and similar technologies, server and access logs, and analytics data. <strong>Information from third parties:</strong> We may receive information from OAuth and sign-in providers (e.g., Google, GitHub, Discord), analytics and infrastructure providers, payment processors, and publicly available sources, in each case as permitted by applicable law and the policies of such third parties.</p>
+                </Section>
+
+                <Section id="use" title="6. How We Use Your Information">
+                  <p>We Process collected information to: (a) provide, maintain, secure, and improve the Service; (b) create and manage your account and authenticate you; (c) send service-related communications, transactional messages, and (where you have consented) marketing communications; (d) analyze usage, conduct product analytics, and personalize your experience; (e) detect, prevent, and address fraud, abuse, and security incidents; (f) comply with applicable laws, regulations, and legal process; (g) enforce our Terms of Service and other policies; and (h) conduct internal business operations, audits, and planning. Processing is based on consent, contract performance, legitimate interests, or legal obligation as applicable.</p>
+                </Section>
+
+                <Section id="sharing" title="7. How We Share Your Information">
+                  <p>We may share information with: (a) <strong>Service providers and subprocessors</strong> who perform services on our behalf (e.g., hosting, database, email, payment processing, analytics, support, security)—such parties are contractually or legally required to protect information and use it only for the purposes we specify; (b) <strong>Law enforcement, government authorities, and legal process</strong>—we will disclose Personal Information and other data to police, law enforcement agencies, and other government or regulatory bodies when we receive a valid legal request (e.g., subpoena, court order, search warrant, formal request in connection with an investigation) or when we believe disclosure is required or permitted by law to protect rights, safety, or property or to comply with legal obligations; we do not require advance notice to you before making such disclosures; (c) <strong>Successors</strong> in connection with a merger, acquisition, bankruptcy, or other transfer of assets; and (d) <strong>Other parties</strong> with your consent or at your direction. We may share aggregated or de-identified information without restriction. Information you make publicly available on the Service may be viewed, copied, or shared by third parties; we are not responsible for such third-party use. We do not sell your Personal Information as stated in Section 3.</p>
+                </Section>
+
+                <Section id="cookies" title="8. Cookies and Tracking Technologies">
+                  <p>We and our service providers use cookies, web beacons, local storage, and similar technologies (&quot;Tracking Technologies&quot;) for essential operations (e.g., authentication, security, load balancing), performance and analytics (e.g., understanding how the Service is used), functionality (e.g., preferences and settings), and, where applicable, advertising and measurement. You may control certain Tracking Technologies through your browser settings; disabling some may limit functionality. By continuing to use the Service, you consent to our use of Tracking Technologies as described in this Policy and in our cookie disclosures.</p>
+                </Section>
+
+                <Section id="session-replay" title="9. Session Replay and Behavioral Analytics">
+                  <p>We use third-party analytics tools that may record how you interact with the Service, including session replay and related behavioral analytics. Specifically, we use <strong>PostHog</strong> (and potentially other providers) to capture session replays—recordings of user sessions that show how users navigate and interact with our pages—along with event data, feature-flag usage, and product analytics. This helps us improve the Service, debug issues, and understand user experience. Session replays may capture information displayed on your screen during your session (e.g., UI elements, clicks, scrolls); we configure our providers to avoid or mask sensitive input fields where feasible. Data collected for session replay and analytics is processed in accordance with this Policy and the privacy policies of our analytics providers. For more information, see PostHog&apos;s privacy policy linked in Section 16 (Third-Party Services and Subprocessors).</p>
+                </Section>
+
+                <Section id="retention" title="10. Data Retention">
+                  <p>We retain Personal Information for as long as your account is active and as necessary to provide the Service, comply with legal obligations, resolve disputes, enforce our agreements, and for legitimate business purposes (e.g., backups, analytics on de-identified data). We may retain information after account closure or deletion to the extent required by law, for legitimate business purposes, or in backup or de-identified form. We are not obligated to delete all information upon account deletion. Retention periods may vary and may be updated at our discretion. Nothing in this section limits our ability to retain information as required or permitted by law.</p>
                   <div className="p-4 bg-gray-50 border border-gray-200 rounded text-[13px]">
-                    <p className="uppercase tracking-wide">Account deletion does not guarantee complete data removal. We may retain information as needed for business, legal, or backup purposes.</p>
+                    <p className="uppercase tracking-wide font-medium text-gray-700">Account deletion does not guarantee complete or permanent removal of all data. We may retain information as needed for business, legal, or backup purposes.</p>
                   </div>
                 </Section>
 
-                <Section id="security" title="8. Data Security">
-                  <p>We use reasonable measures that may include encryption in transit and at rest, access controls, security assessments, and employee training. No transmission or storage is 100% secure. We do not guarantee the security of your information; you use the Service at your own risk. We are not liable for unauthorized access, data loss, or security incidents. We may or may not notify you of a breach depending on legal and business considerations.</p>
+                <Section id="security" title="11. Data Security">
+                  <p>We implement reasonable technical, administrative, and physical measures designed to protect Personal Information, which may include encryption in transit and at rest, access controls, and security assessments. No method of transmission or storage is completely secure; we cannot guarantee absolute security. You use the Service at your own risk. We are not liable for unauthorized access, loss, or disclosure of your information except to the extent required by applicable law. We may or may not provide notice of a security incident as permitted by law and our business judgment.</p>
                   <div className="p-4 bg-gray-50 border border-gray-200 rounded text-[13px]">
-                    <p className="uppercase tracking-wide">We disclaim all warranties regarding security. We are not responsible for third-party actions (e.g. hackers). Security measures may be changed or discontinued at any time.</p>
+                    <p className="uppercase tracking-wide font-medium text-gray-700">We disclaim all warranties regarding security. We are not responsible for the actions of third parties (e.g., unauthorized access). Security measures may be modified or discontinued at any time.</p>
                   </div>
                 </Section>
 
-                <Section id="rights" title="9. Your Privacy Rights">
-                  <p>Where required by law, you may have limited rights to access, correct, delete, port, object to, or restrict processing, or withdraw consent. We may deny or limit requests when necessary for law, business operations, legal defense, or when requests are excessive or unfounded. To submit a request, contact {COMPANY_EMAIL_PRIVACY}. Requests may be subject to verification, fees for excessive requests, and extended response times. Privacy rights do not apply to information shared with third parties, aggregated data, or information retained for business purposes.</p>
+                <Section id="rights" title="12. Your Privacy Rights">
+                  <p>Depending on your jurisdiction, you may have rights to access, correct, delete, port, object to, or restrict Processing of your Personal Information, or to withdraw consent. To exercise such rights, contact us at {COMPANY_EMAIL_PRIVACY}. We may verify your identity and may deny or limit requests where permitted by law (e.g., for legal compliance, legal defense, or when requests are excessive or unfounded). Response times and any fees for manifestly unfounded or excessive requests will be as permitted by applicable law. Certain information (e.g., already disclosed to third parties, aggregated or de-identified data, or data retained for legal or business purposes) may not be subject to these rights.</p>
                 </Section>
 
-                <Section id="california" title="10. California Privacy Rights (CCPA)">
-                  <p>California residents may have rights under the CCPA (e.g. right to know, delete, opt out of &quot;sale&quot;), subject to exceptions. We may deny requests when necessary for business, legal compliance, or fraud prevention. Certain data sharing may be considered a &quot;sale&quot;; you may submit a Do Not Sell request, but opt-out may not apply to all sharing and may affect service. We may provide different service levels based on privacy choices.</p>
+                <Section id="california" title="13. California Privacy Rights (CCPA/CPRA)">
+                  <p>If you are a California resident, the California Consumer Privacy Act (as amended by the CPRA) may afford you additional rights, including the right to know, delete, correct, and port Personal Information, and the right to opt out of the &quot;sale&quot; or &quot;sharing&quot; of Personal Information. <strong>We do not sell Personal Information</strong> as defined under the CCPA (see Section 3). We may share information with service providers for business purposes as described in this Policy; such sharing is not a sale. You may submit requests to know, delete, or correct your information, or to limit use of sensitive personal information, by contacting {COMPANY_EMAIL_PRIVACY}. We will not discriminate against you for exercising your privacy rights. CCPA rights are subject to applicable limitations and exceptions.</p>
+                </Section>
+
+                <Section id="international" title="14. International Data Transfers">
+                  <p>The Service is operated from the United States. If you are located outside the United States, your information may be transferred to, stored in, and Processed in the United States and other countries where we or our service providers operate. By using the Service, you consent to such transfer. We take steps intended to ensure an adequate level of protection for Personal Information transferred internationally, in accordance with applicable law.</p>
+                </Section>
+
+                <Section id="children" title="15. Children's Privacy">
+                  <p>The Service is not directed to individuals under the age of 13 (or the applicable minimum age in your jurisdiction). We do not knowingly collect Personal Information from children under 13. If you believe we have collected Personal Information from a child under 13, please contact us at {COMPANY_EMAIL_PRIVACY}; we will take steps to delete such information in accordance with applicable law.</p>
+                </Section>
+
+                <Section id="third-party" title="16. Third-Party Services and Subprocessors">
+                  <p>We engage the following categories of third-party services and subprocessors to operate the Service. Each may collect or Process Personal Information as described in their respective privacy policies. We are not responsible for their practices; we encourage you to review their policies.</p>
+                  <ul className="list-disc pl-5 space-y-2 mt-2">
+                    <li><strong>Vercel</strong> — Hosting, serverless functions, and optional web analytics. <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                    <li><strong>DigitalOcean</strong> — Database hosting (Managed PostgreSQL) for account and application data. <a href="https://www.digitalocean.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                    <li><strong>Google</strong> — Sign-in (OAuth). We do not control data Google collects. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                    <li><strong>GitHub</strong> — Sign-in (OAuth). We do not control data GitHub collects. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                    <li><strong>Discord</strong> — Optional sign-in and profile/presence features. We do not control data Discord collects. <a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                    <li><strong>Unosend</strong> — Transactional email (e.g., magic links, notifications). <a href="https://www.unosend.co/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                    <li><strong>Stripe</strong> — Payment processing for Pro purchases. <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                    <li><strong>Cloudflare R2</strong> — Object storage for user uploads (e.g., profile images). <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                    <li><strong>PostHog</strong> — Product analytics, feature flags, and session replay (see Section 9). <a href="https://posthog.com/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                    <li><strong>Mapbox</strong> — Map imagery in login notification emails. <a href="https://www.mapbox.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                    <li><strong>Formspree</strong> — Support/contact form delivery. <a href="https://formspree.io/legal/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline">Privacy</a></li>
+                  </ul>
+                  <p className="mt-3">We may use additional or alternate subprocessors (e.g., AWS S3 for storage, or other email or analytics providers) in some deployments; equivalent disclosures and obligations apply. The Service may contain links to third-party websites or services; this Policy does not apply to them, and we are not responsible for their privacy practices.</p>
+                </Section>
+
+                <Section id="changes" title="17. Changes to This Privacy Policy">
+                  <p>We may modify this Policy at any time at our sole discretion. Modifications are effective upon posting to the Service unless otherwise stated. We are not obligated to provide individual notice of changes. Your continued use of the Service after the effective date of any change constitutes your acceptance of the revised Policy. The current version will be available at this URL. Archived prior versions are provided for reference only and do not govern our relationship unless otherwise agreed in writing.</p>
                   <div className="p-4 bg-gray-50 border border-gray-200 rounded text-[13px]">
-                    <p className="uppercase tracking-wide">CCPA rights are subject to limitations and exceptions. We may limit or deny requests that conflict with business operations or applicable law.</p>
+                    <p className="uppercase tracking-wide font-medium text-gray-700">Continued use after any change constitutes acceptance. If you do not agree to the updated Policy, you must discontinue use of the Service.</p>
                   </div>
                 </Section>
 
-                <Section id="international" title="11. International Data Transfers">
-                  <p>Our Service is operated in the United States. If you are outside the U.S., your information may be transferred to, stored, and processed in the U.S. and other countries where we or our providers operate. By using the Service you consent to such transfer. We take appropriate safeguards to seek an adequate level of protection.</p>
-                </Section>
-
-                <Section id="children" title="12. Children's Privacy">
-                  <p>The Service is not intended for children under 13 (or the minimum age in your jurisdiction). We do not knowingly collect personal information from children under 13. If you believe we have collected such information, contact us at {COMPANY_EMAIL_PRIVACY}; we will take steps to delete it.</p>
-                </Section>
-
-                <Section id="third-party" title="13. Third-Party Services">
-                  <p>Our Service may link to third-party websites or services. This policy does not apply to them; we are not responsible for their privacy practices. Review their policies before providing information. OAuth and other integrations are subject to their respective policies.</p>
-                </Section>
-
-                <Section id="changes" title="14. Changes to This Privacy Policy">
-                  <p>We may update this policy at any time at our sole discretion. Changes may take effect upon posting. We are not required to notify you individually. Continued use after changes constitutes acceptance. The current version is always available at this URL. Previous versions may be archived and are not binding.</p>
-                  <div className="p-4 bg-gray-50 border border-gray-200 rounded text-[13px]">
-                    <p className="uppercase tracking-wide">Your continued use after any change constitutes acceptance of the updated policy. If you do not agree, stop using the Service.</p>
-                  </div>
-                </Section>
-
-                <Section id="contact" title="15. Contact Us">
+                <Section id="contact" title="18. Contact Us">
                   <div className="p-4 bg-gray-50 border border-gray-200 rounded">
                     <p className="font-medium text-gray-900">{COMPANY_NAME}</p>
                     <p className="mt-2 text-sm">Privacy: <a href={`mailto:${COMPANY_EMAIL_PRIVACY}`} className="text-gray-900 underline">{COMPANY_EMAIL_PRIVACY}</a></p>

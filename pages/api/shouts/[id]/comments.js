@@ -10,7 +10,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Shout ID is required' });
     }
 
-    // GET: Fetch comments for a shout
     if (req.method === 'GET') {
       const comments = await db.shoutComment.findMany({
         where: { shoutId: id },
@@ -30,7 +29,6 @@ export default async function handler(req, res) {
       return res.status(200).json(comments);
     }
 
-    // POST: Create a new comment
     if (req.method === 'POST') {
       const { content } = req.body;
 
@@ -44,7 +42,6 @@ export default async function handler(req, res) {
           .json({ error: 'Comment cannot exceed 280 characters' });
       }
 
-      // Create comment and increment count in a transaction
       const [comment] = await db.$transaction([
         db.shoutComment.create({
           data: {
@@ -72,7 +69,6 @@ export default async function handler(req, res) {
       return res.status(201).json(comment);
     }
 
-    // DELETE: Delete a comment
     if (req.method === 'DELETE') {
       const { commentId } = req.body;
 
@@ -88,7 +84,7 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: 'Comment not found' });
       }
 
-      // Only allow comment owner or shout owner to delete
+      // only the comment/shout owner can delete
       const shout = await db.shout.findUnique({
         where: { id },
       });
@@ -100,7 +96,6 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: 'Not authorized' });
       }
 
-      // Delete comment and decrement count in a transaction
       await db.$transaction([
         db.shoutComment.delete({
           where: { id: commentId },

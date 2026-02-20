@@ -4,9 +4,9 @@
  * @Last Modified by:   BensonByte
  * @Last Modified time: 12/16/25 20:16:07 C4T
  */
-// System pages and routes that should be blocked from claiming
-export const RESTRICTED_HANDLES = [
-  // System pages
+// All top-level route segments (pages/*) — must not be claimable as usernames.
+// When adding a new page at the root of /pages, add its path segment here.
+export const RESERVED_ROUTE_SEGMENTS = [
   'admin',
   'login',
   'register',
@@ -22,19 +22,30 @@ export const RESTRICTED_HANDLES = [
   'shout',
   'verify-request',
   'data-sharing',
-
-  // API paths
-  'api',
-
-  // Common reserved words
-  'dashboard',
-  'profile',
-  'account',
-  'help',
+  'preferences',
+  'accept-terms',
+  'invite',
+  'blog',
+  'business',
   'support',
   'terms',
   'privacy',
   'returns',
+  'legal',
+];
+
+// System pages and routes that should be blocked from claiming (includes routes + other reserved words)
+export const RESTRICTED_HANDLES = [
+  ...RESERVED_ROUTE_SEGMENTS,
+
+  // API paths
+  'api',
+
+  // Common reserved words (not route segments)
+  'dashboard',
+  'profile',
+  'account',
+  'help',
   'vibez',
   'about',
   'contact',
@@ -44,7 +55,6 @@ export const RESTRICTED_HANDLES = [
   'mail',
   'email',
   'ftp',
-  'blog',
   'news',
   'shop',
   'store',
@@ -62,11 +72,9 @@ export const RESTRICTED_HANDLES = [
   'pro',
   'premium',
   'enterprise',
-  'business',
   'features',
   'docs',
   'documentation',
-  'legal',
   'tos',
   'eula',
   'dmca',
@@ -142,19 +150,17 @@ export const RESTRICTED_HANDLES = [
   'update',
   'exec',
   'execute',
-  'admin',
-  'root',
   'test',
   'debug',
   'dev',
   'staging',
   'production',
   'prod',
-  'business',
 
   // Owner handles
   'benson',
   'inactiveben',
+  'twinjamin'
 ];
 
 // Special apex domains mapping (short domains to their full versions)

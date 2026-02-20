@@ -9,7 +9,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Verify admin authentication
     const auth = await verifyAdminAuth(req, res);
     if (!auth.success) {
       return res.status(auth.status).json({ error: auth.message });
@@ -21,7 +20,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Subject and content are required' });
     }
 
-    // Get recipients
     let recipients;
     
     if (recipientIds && recipientIds.length > 0) {
@@ -40,7 +38,6 @@ export default async function handler(req, res) {
         },
       });
     } else {
-      // Get all users based on filter
       const whereClause = {
         email: { not: null },
         isSuspended: false,
@@ -85,7 +82,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'No recipients found' });
     }
 
-    // Send emails in batches
     const BATCH_SIZE = 10;
     let sent = 0;
     let failed = 0;
@@ -96,7 +92,6 @@ export default async function handler(req, res) {
       await Promise.all(
         batch.map(async (recipient) => {
           try {
-            // Replace placeholders in content
             const personalizedContent = content
               .replace(/\{name\}/g, recipient.name || recipient.handle || 'there')
               .replace(/\{handle\}/g, recipient.handle || '');
@@ -125,7 +120,7 @@ export default async function handler(req, res) {
         })
       );
 
-      // Small delay between batches to avoid rate limiting
+      // throttle to avoid rate limits
       if (i + BATCH_SIZE < recipients.length) {
         await new Promise((resolve) => setTimeout(resolve, 500));
       }

@@ -1,7 +1,4 @@
-/**
- * Seed a demo blog post
- * Run with: node scripts/seed-blog.js
- */
+// Seed demo blog posts. Run: node scripts/seed-blog.js
 const { PrismaClient } = require('@prisma/client');
 
 const prisma = new PrismaClient();
@@ -204,7 +201,6 @@ Ready to go PRO? [Upgrade now](/admin/settings)!`,
 async function main() {
   console.log('🌱 Seeding blog posts...\n');
 
-  // Get the first admin user to be the author
   const adminUser = await prisma.user.findFirst({
     where: {
       OR: [
@@ -223,7 +219,6 @@ async function main() {
   console.log(`📝 Using author: ${adminUser.name || adminUser.email} (${adminUser.id})\n`);
 
   for (const post of demoPosts) {
-    // Check if post already exists
     const existing = await prisma.blogPost.findUnique({
       where: { slug: post.slug },
     });

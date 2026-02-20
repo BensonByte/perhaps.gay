@@ -1,7 +1,3 @@
-/**
- * Blog Image Upload API
- * POST /api/upload/blog
- */
 import { uploadFile, isR2Configured } from '@/lib/r2';
 import { verifyAdminAuth } from '@/utils/admin-auth';
 
@@ -19,7 +15,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Check if R2 is configured
     if (!isR2Configured()) {
       return res.status(503).json({ error: 'File storage is not configured' });
     }
@@ -37,7 +32,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'No image provided' });
     }
 
-    // Extract base64 data
     let base64Data = image;
     if (image.includes(',')) {
       base64Data = image.split(',')[1];

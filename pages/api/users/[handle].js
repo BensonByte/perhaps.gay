@@ -1,10 +1,3 @@
-/**
- * @Author: BensonByte
- * @Date:   12/14/25 01:08:12 C0T
- * @Last Modified by:   BensonByte
- * @Last Modified time: 12/16/25 14:26:11 C7T
- */
-// fixed 4/7/2025
 import { db } from '@/lib/db';
 import { getToken } from 'next-auth/jwt';
 
@@ -22,10 +15,9 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid handle format' });
     }
 
-    // Convert handle to lowercase for case-insensitive lookup
     const lowerHandle = handle.toLowerCase();
 
-    // Check for special handles that should redirect to 'ben'
+    // legacy handles that redirect to /ben
     const redirectHandles = ['inactiveben', 'benson'];
     if (redirectHandles.includes(lowerHandle)) {
       return res.status(200).json({
@@ -104,7 +96,6 @@ export default async function handler(req, res) {
             url: true
           }
         },
-        // Get Discord account if presence is enabled
         accounts: {
           where: { provider: 'discord' },
           select: {
@@ -150,7 +141,6 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Parse JSON string to object for themePalette
     if (user.themePalette) {
       try {
         user.themePalette = typeof user.themePalette === 'string' 
@@ -162,7 +152,6 @@ export default async function handler(req, res) {
       }
     }
 
-    // Transform shouts to include hasLiked and ensure proper data structure
     const transformedShouts = user.shouts.map((shout) => {
       const { likedBy, _count, ...rest } = shout;
       return {
@@ -172,16 +161,13 @@ export default async function handler(req, res) {
       };
     });
 
-    // Get Discord ID if presence is enabled
     const discordId = user.showDiscordPresence && user.accounts?.[0]?.providerAccountId 
       ? user.accounts[0].providerAccountId 
       : null;
 
-    // Clean up the response object
     const transformedUser = {
       ...user,
       shouts: transformedShouts,
-      // Ensure these fields have default values if null
       themePalette: user.themePalette || {},
       buttonStyle: user.buttonStyle || 'default',
       linksLocation: user.linksLocation || 'bottom',
@@ -195,11 +181,10 @@ export default async function handler(req, res) {
       socialLinks: user.socialLinks || [],
       contactInfo: user.contactInfo || null,
       redirectUrl: user.redirectUrl || null,
-      // Only include discordId if presence is enabled
       discordId: discordId,
     };
     
-    // Remove accounts from response (we only needed it for discordId)
+    // strip accounts from response, we only needed the discord ID
     delete transformedUser.accounts;
 
 

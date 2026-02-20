@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlserver"
-  url      = env("AZURE_DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Session {
@@ -15,6 +15,12 @@ model Session {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+enum StaffRole {
+  ADMIN
+  MODERATOR
+  SUPPORT
 }
 
 model User {
@@ -37,6 +43,7 @@ model User {
   isPro          Boolean   @default(false)
   hasPurchasedPro Boolean  @default(false)
   isStaff        Boolean   @default(false)
+  staffRole      StaffRole?
   isPartner      Boolean   @default(false)
   isEarlySupporter Boolean @default(false)
   isSuspended    Boolean   @default(false)
@@ -80,13 +87,19 @@ model User {
   redeemedGiftCodes  GiftCode[]  @relation("RedeemedGiftCodes")
   
   // Collaborator relations
-  collaboratorsOnMyPage  Collaborator[] @relation("PageOwner")      // People who can edit my page
-  pagesICanEdit          Collaborator[] @relation("CollaboratorUser") // Pages I can edit
+  collaboratorsOnMyPage  Collaborator[] @relation("PageOwner")
+  pagesICanEdit          Collaborator[] @relation("CollaboratorUser")
   sentInvites            CollaboratorInvite[] @relation("InviteSender")
   receivedInvites        CollaboratorInvite[] @relation("InviteRecipient")
   
   // Blog posts authored by this user
   blogPosts              BlogPost[]
+
+  // Staff/moderation relations
+  shoutReports           ShoutReport[]    @relation("Reporter")
+  moderationActions      ModerationAction[] @relation("ModeratorActions")
+  internalNotes          InternalNote[]   @relation("NoteAuthor")
+  notesAboutMe           InternalNote[]   @relation("NoteSubject")
 
   @@unique([handle, email], name: "handle_email_unique")
 }
@@ -96,10 +109,10 @@ model ActivityLog {
   userId      String
   action      String   // login, logout, profile_update, link_created, link_deleted, theme_changed, etc.
   category    String   // auth, profile, links, settings, security, billing
-  description String   @db.NVarChar(500)
-  metadata    String?  @db.NVarChar(2000) // JSON string for additional data
+  description String   @db.VarChar(500)
+  metadata    String?  @db.VarChar(2000) // JSON string for additional data
   ipAddress   String?
-  userAgent   String?  @db.NVarChar(500)
+  userAgent   String?  @db.VarChar(500)
   device      String?  // mobile, tablet, desktop
   browser     String?
   country     String?
@@ -235,6 +248,7 @@ model Shout {
 
   likedBy     ShoutLike[]    @relation("ShoutLikes")
   commentList ShoutComment[] @relation("ShoutComments")
+  reports     ShoutReport[]
 
   @@index([userId])
 }
@@ -311,15 +325,15 @@ model LinkClick {
 model MaintenanceBanner {
   id            String   @id @default(cuid())
   isActive      Boolean  @default(false)
-  message       String   @default("Scheduled maintenance in progress. Some features may be unavailable.") @db.NVarChar(4000)
+  message       String   @default("Scheduled maintenance in progress. Some features may be unavailable.") @db.VarChar(4000)
   type          String   @default("info") // info, warning, success, error
   startTime     DateTime?
   endTime       DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  customBgColor     String? @db.NVarChar(50)
-  customTextColor   String? @db.NVarChar(50)
-  customBorderColor String? @db.NVarChar(50)
+  customBgColor     String? @db.VarChar(50)
+  customTextColor   String? @db.VarChar(50)
+  customBorderColor String? @db.VarChar(50)
   isBold            Boolean @default(false)
   isFullWidth       Boolean @default(false)
 }
@@ -381,8 +395,8 @@ model ChangelogEntry {
   changelogId  String
   type         String    // feature, improvement, security, redesign, bugfix
   title        String
-  description  String    @db.NVarChar(1000)
-  details      String?   @db.NVarChar(4000) // JSON array of strings
+  description  String    @db.VarChar(1000)
+  details      String?   @db.VarChar(4000) // JSON array of strings
   image        String?   @db.Text // R2 image URL
   order        Int       @default(0)
   createdAt    DateTime  @default(now())
@@ -396,11 +410,11 @@ model BlogPost {
   id          String    @id @default(cuid())
   slug        String    @unique
   title       String
-  excerpt     String    @db.NVarChar(500)  // Short description for cards
-  content     String    @db.NVarChar(Max)  // Full markdown content
+  excerpt     String    @db.VarChar(500)   // Short description for cards
+  content     String    @db.Text           // Full markdown content
   coverImage  String?   @db.Text           // R2 image URL
   category    String    @default("general") // general, tutorial, announcement, company
-  tags        String?   @db.NVarChar(500)  // JSON array of tags
+  tags        String?   @db.VarChar(500)   // JSON array of tags
   authorId    String
   author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   published   Boolean   @default(false)
@@ -414,4 +428,55 @@ model BlogPost {
   @@index([slug])
   @@index([published])
   @@index([category])
+}
+
+model ShoutReport {
+  id         String   @id @default(cuid())
+  shoutId    String
+  shout      Shout    @relation(fields: [shoutId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User     @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String   @db.VarChar(1000)
+  status     String   @default("PENDING") // PENDING, REVIEWED, RESOLVED, DISMISSED
+  resolvedBy String?
+  resolvedAt DateTime?
+  resolution String?  @db.VarChar(500) // admin note on resolution
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([shoutId])
+  @@index([reporterId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ModerationAction {
+  id          String   @id @default(cuid())
+  moderatorId String
+  moderator   User     @relation("ModeratorActions", fields: [moderatorId], references: [id], onDelete: Cascade)
+  action      String   // suspend_user, unsuspend_user, delete_shout, delete_link, remove_links, resolve_report, dismiss_report, change_email, send_alert, toggle_pro, toggle_staff, change_role
+  targetType  String   // user, shout, link, report
+  targetId    String
+  details     String?  @db.VarChar(2000) // JSON with before/after state or reason
+  createdAt   DateTime @default(now())
+
+  @@index([moderatorId])
+  @@index([targetId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model InternalNote {
+  id        String   @id @default(cuid())
+  authorId  String
+  author    User     @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("NoteSubject", fields: [userId], references: [id], onDelete: Cascade)
+  content   String   @db.VarChar(2000)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([authorId])
+  @@index([createdAt])
 }

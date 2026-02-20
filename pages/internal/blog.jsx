@@ -1,15 +1,9 @@
-/**
- * Internal Blog Management Page
- */
 import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/router';
-import Head from 'next/head';
-import Link from 'next/link';
 import Image from 'next/image';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
+import AdminLayout from '@/components/layout/AdminLayout';
 import {
   Plus,
   Edit3,
@@ -18,7 +12,6 @@ import {
   EyeOff,
   Star,
   StarOff,
-  ChevronLeft,
   Calendar,
   User,
   Tag,
@@ -38,11 +31,8 @@ const CATEGORIES = [
 ];
 
 export default function BlogAdmin() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [showEditor, setShowEditor] = useState(false);
   const [editingPost, setEditingPost] = useState(null);
   const [filterCategory, setFilterCategory] = useState('all');
@@ -62,30 +52,8 @@ export default function BlogAdmin() {
   const [uploadingImage, setUploadingImage] = useState(false);
 
   useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.push('/login');
-    }
-  }, [status, router]);
-
-  useEffect(() => {
-    const checkAdmin = async () => {
-      try {
-        const response = await axios.get('/api/internal/verify-admin');
-        if (response.data.isAdmin) {
-          setIsAdmin(true);
-          fetchPosts();
-        } else {
-          router.push('/admin');
-        }
-      } catch {
-        router.push('/admin');
-      }
-    };
-
-    if (session?.user) {
-      checkAdmin();
-    }
-  }, [session, router]);
+    fetchPosts();
+  }, []);
 
   const fetchPosts = async () => {
     try {
@@ -252,53 +220,23 @@ export default function BlogAdmin() {
     return true;
   });
 
-  if (status === 'loading' || loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" />
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    return null;
-  }
-
   return (
-    <>
-      <Head>
-        <title>Blog Management - Internal</title>
-      </Head>
-
-      <div className="min-h-screen bg-gray-50">
+    <AdminLayout title="Blog">
+      <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between h-16">
-              <div className="flex items-center gap-4">
-                <Link
-                  href="/internal"
-                  className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </Link>
-                <div className="flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-blue-600" />
-                  <h1 className="text-lg font-semibold text-gray-900">Blog Management</h1>
-                </div>
-              </div>
-              <button
-                onClick={() => openEditor()}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                New Post
-              </button>
-            </div>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2">
+            <FileText className="w-5 h-5 text-blue-600" />
+            <h1 className="text-lg font-semibold text-gray-900">Blog Management</h1>
           </div>
-        </header>
-
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <button
+            onClick={() => openEditor()}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            New Post
+          </button>
+        </div>
           {/* Filters */}
           <div className="flex flex-wrap gap-4 mb-6">
             <select
@@ -465,7 +403,7 @@ export default function BlogAdmin() {
               ))}
             </div>
           )}
-        </main>
+        </div>
 
         {/* Editor Modal */}
         <AnimatePresence>
@@ -675,7 +613,6 @@ export default function BlogAdmin() {
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
-    </>
+    </AdminLayout>
   );
 }

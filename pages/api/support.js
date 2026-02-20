@@ -3,10 +3,9 @@ import { authOptions } from './auth/[...nextauth]';
 import axios from 'axios';
 import { rateLimit } from '@/lib/rate-limit';
 
-// Create a rate limiter that allows 3 submissions per IP per hour
 const limiter = rateLimit({
   interval: 60 * 60 * 1000, // 1 hour
-  uniqueTokenPerInterval: 500, // Max 500 users per interval
+  uniqueTokenPerInterval: 500,
 });
 
 export default async function handler(req, res) {
@@ -15,11 +14,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Get IP address
     const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
 
     try {
-      await limiter.check(res, 3, ip); // 3 requests per IP
+      await limiter.check(res, 3, ip);
     } catch {
       return res.status(429).json({
         error: 'Too many requests. Please try again later.',
@@ -30,12 +28,10 @@ export default async function handler(req, res) {
     const session = await getServerSession(req, res, authOptions);
     const { email, subject, message } = req.body;
 
-    // Validate required fields
     if (!email || !subject || !message) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    // Send to Formspree
     const formspreeResponse = await axios.post(
       process.env.FORMSPREE_ENDPOINT,
       {
@@ -44,7 +40,7 @@ export default async function handler(req, res) {
         message,
         userEmail: session?.user?.email || 'Not logged in',
         userId: session?.user?.id || 'Not logged in',
-        ipAddress: ip, // Include IP for tracking
+        ipAddress: ip,
       },
       {
         headers: {

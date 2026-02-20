@@ -1,13 +1,9 @@
-/**
- * Hook that returns links for the user currently being edited
- * (either the logged-in user or a collaborator target)
- */
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 
-// Initialize from sessionStorage synchronously (SSR-safe)
+// SSR-safe init
 const getInitialTargetId = () => {
   if (typeof window !== 'undefined') {
     return sessionStorage.getItem('editingPageOwnerId') || null;
@@ -19,7 +15,6 @@ export default function useEditableLinks() {
   const { data: session } = useSession();
   const [storedTargetId, setStoredTargetId] = useState(getInitialTargetId);
 
-  // Listen for changes
   useEffect(() => {
     const handleContextChange = () => {
       const newId = sessionStorage.getItem('editingPageOwnerId') || null;

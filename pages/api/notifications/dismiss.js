@@ -19,7 +19,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Notice ID is required' });
     }
 
-    // Check if alert already exists
     const existingAlert = await db.userAlert.findFirst({
       where: {
         userId: currentUser.id,
@@ -28,13 +27,11 @@ export default async function handler(req, res) {
     });
 
     if (existingAlert) {
-      // Update existing alert to dismissed
       await db.userAlert.update({
         where: { id: existingAlert.id },
         data: { dismissed: true },
       });
     } else {
-      // Create new dismissed alert
       await db.userAlert.create({
         data: {
           userId: currentUser.id,

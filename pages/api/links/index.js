@@ -1,9 +1,3 @@
-/**
- * @Author: BensonByte
- * @Date:   12/14/25 01:08:12 C0T
- * @Last Modified by:   BensonByte
- * @Last Modified time: 12/14/25 04:12:49 C9T
- */
 import serverAuth from '@/lib/serverAuth';
 import { db } from '@/lib/db';
 import { isAdultContentUrl } from '@/utils/helpers';
@@ -24,12 +18,10 @@ export default async function handler(req, res) {
       const { currentUser } = await serverAuth(req, res);
       const { title, url, isSocial, targetUserId } = req.body;
 
-      // Determine if editing own page or collaborator's page
       let effectiveUserId = currentUser.id;
       let targetUser = currentUser;
 
       if (targetUserId && targetUserId !== currentUser.id) {
-        // Check if user is a collaborator
         const collaboration = await db.collaborator.findUnique({
           where: {
             pageOwnerId_collaboratorId: {
@@ -50,22 +42,18 @@ export default async function handler(req, res) {
         });
       }
 
-      // Validate required fields
       if (!url || typeof url !== 'string') {
         return res.status(400).json({ error: 'URL is required' });
       }
 
-      // Validate URL format
       if (!isValidUrl(url)) {
         return res.status(400).json({ error: 'Invalid URL format' });
       }
 
-      // Sanitize title
       const sanitizedTitle = title ? sanitizeString(title, 200) : '';
 
-      // Check if URL is from an adult content domain
+      // auto-flag adult content based on domain
       if (isAdultContentUrl(url)) {
-        // Update user's adult content setting if not already set
         if (!targetUser.isAdultContent) {
           await db.user.update({
             where: { id: effectiveUserId },
@@ -74,7 +62,6 @@ export default async function handler(req, res) {
         }
       }
 
-      // Check links limit for free users
       if (!targetUser.hasPurchasedPro) {
         const linksCount = await db.link.count({
           where: {
@@ -93,7 +80,6 @@ export default async function handler(req, res) {
         }
       }
 
-      // Get the current highest order number
       const lastLink = await db.link.findFirst({
         where: { userId: effectiveUserId },
         orderBy: { order: 'desc' },
@@ -111,7 +97,6 @@ export default async function handler(req, res) {
         },
       });
 
-      // Log activity
       await logActivity(effectiveUserId, ACTIVITY_ACTIONS.LINK_CREATED, ACTIVITY_CATEGORIES.LINKS, {
         description: `Added link "${sanitizedTitle || url}"${targetUserId ? ' (by collaborator)' : ''}`,
         metadata: { linkId: link.id, title: sanitizedTitle, isSocial: Boolean(isSocial), collaboratorId: targetUserId ? currentUser.id : null },
@@ -128,14 +113,11 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const { userId } = req.query;
 
-      // Validate userId if provided
       if (userId) {
         if (typeof userId !== 'string' || !isValidId(userId)) {
           return res.status(400).json({ error: 'Invalid user ID format' });
         }
 
-        // Verify the user exists and get their links
-        // Only return non-archived links for public queries
         const user = await db.user.findUnique({
           where: { id: userId },
           select: { id: true, isSuspended: true },
@@ -145,7 +127,6 @@ export default async function handler(req, res) {
           return res.status(404).json({ error: 'User not found' });
         }
 
-        // Don't return links for suspended users
         if (user.isSuspended) {
           return res.status(403).json({ error: 'User is suspended' });
         }
@@ -153,7 +134,7 @@ export default async function handler(req, res) {
         const links = await db.link.findMany({
           where: {
             userId,
-            archived: false, // Only return non-archived links publicly
+            archived: false,
           },
           select: {
             id: true,
@@ -162,7 +143,6 @@ export default async function handler(req, res) {
             order: true,
             isSocial: true,
             clicks: true,
-            // Don't include sensitive fields for public queries
           },
           orderBy: {
             order: 'asc',
@@ -172,7 +152,6 @@ export default async function handler(req, res) {
         return res.status(200).json(links);
       }
 
-      // If no userId, require authentication and return current user's links
       try {
         const { currentUser } = await serverAuth(req, res);
         
@@ -195,11 +174,9 @@ export default async function handler(req, res) {
       const { currentUser } = await serverAuth(req, res);
       const { links, targetUserId } = req.body;
 
-      // Determine if editing own page or collaborator's page
       let effectiveUserId = currentUser.id;
 
       if (targetUserId && targetUserId !== currentUser.id) {
-        // Check if user is a collaborator
         const collaboration = await db.collaborator.findUnique({
           where: {
             pageOwnerId_collaboratorId: {
@@ -216,12 +193,10 @@ export default async function handler(req, res) {
         effectiveUserId = targetUserId;
       }
 
-      // Validate the links array
       if (!Array.isArray(links)) {
         return res.status(400).json({ error: 'Links must be an array' });
       }
 
-      // Validate each link in the array
       for (const link of links) {
         if (!link.id || typeof link.id !== 'string' || !isValidId(link.id)) {
           return res.status(400).json({ error: 'Invalid link ID' });
@@ -231,7 +206,6 @@ export default async function handler(req, res) {
         }
       }
 
-      // Verify all links belong to the effective user before updating
       const linkIds = links.map((l) => l.id);
       const existingLinks = await db.link.findMany({
         where: {
@@ -247,7 +221,6 @@ export default async function handler(req, res) {
         });
       }
 
-      // Update each link's order in a transaction
       await db.$transaction(
         links.map(({ id, order }) =>
           db.link.update({
@@ -260,7 +233,6 @@ export default async function handler(req, res) {
         )
       );
 
-      // Log activity
       await logActivity(effectiveUserId, ACTIVITY_ACTIONS.LINKS_REORDERED, ACTIVITY_CATEGORIES.LINKS, {
         metadata: { count: links.length, collaboratorId: targetUserId ? currentUser.id : null },
         req,

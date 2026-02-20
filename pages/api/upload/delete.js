@@ -1,15 +1,3 @@
-/**
- * @Author: BensonByte
- * @Date:   12/16/25 15:10:08 C8T
- * @Last Modified by:   BensonByte
- * @Last Modified time: 12/16/25 15:10:14 C7T
- */
-/**
- * Delete Upload API
- * DELETE /api/upload/delete
- * 
- * Delete a specific file or all user files
- */
 import { deleteFileByUrl, deleteAllUserFiles, deleteUserFolder, isR2Configured } from '@/lib/r2';
 import serverAuth from '@/lib/serverAuth';
 
@@ -19,7 +7,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Check if R2 is configured
     if (!isR2Configured()) {
       return res.status(503).json({ error: 'File storage is not configured' });
     }
@@ -27,7 +14,6 @@ export default async function handler(req, res) {
     const { currentUser } = await serverAuth(req, res);
     const { url, folder, deleteAll } = req.body;
 
-    // Delete all user files (for account deletion)
     if (deleteAll === true) {
       const result = await deleteAllUserFiles(currentUser.id);
       return res.status(200).json({
@@ -37,7 +23,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Delete a specific folder (avatars, backgrounds, shouts)
     if (folder) {
       const validFolders = ['avatar', 'background', 'shout'];
       if (!validFolders.includes(folder)) {
@@ -52,9 +37,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // Delete a specific file by URL
     if (url) {
-      // Verify the URL belongs to this user (contains their user ID)
       if (!url.includes(`/users/${currentUser.id}/`)) {
         return res.status(403).json({ error: 'Not authorized to delete this file' });
       }
