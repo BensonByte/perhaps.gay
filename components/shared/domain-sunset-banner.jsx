@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
-const SUNSET_DOMAINS = ['localhost', 'linkhub.lol', 'librelinks.bio'];
+const SUNSET_DOMAINS = ['linkhub.lol', 'librelinks.bio'];
 const SUNSET_DATE = 'April 4, 2026';
 const PRIMARY_DOMAIN = 'vibez.lol';
 
