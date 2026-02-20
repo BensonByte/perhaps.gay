@@ -1,6 +1,6 @@
 import { stripe } from '@/utils/stripe';
 import { buffer } from 'micro';
-import prisma from '@/lib/prisma';
+import { db as prisma } from '@/lib/db';
 import { isValidId } from '@/lib/validation';
 import { sendEmail, proUpgradeEmail } from '@/lib/email';
 

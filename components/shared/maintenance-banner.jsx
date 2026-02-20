@@ -38,7 +38,7 @@ export default function MaintenanceBanner() {
     };
 
     fetchBannerData();
-    const interval = setInterval(fetchBannerData, 60000);
+    const interval = setInterval(fetchBannerData, 300000); // 5 minutes
     return () => clearInterval(interval);
   }, []);
 

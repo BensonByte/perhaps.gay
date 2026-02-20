@@ -1,4 +1,4 @@
-import prisma from '@/lib/prisma';
+import { db as prisma } from '@/lib/db';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {

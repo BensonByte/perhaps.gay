@@ -1,4 +1,4 @@
-import prisma from '@/lib/prisma';
+import { db as prisma } from '@/lib/db';
 import { verifyAdminAuth } from '@/utils/admin-auth';
 
 export default async function handler(req, res) {
