@@ -1,8 +1,22 @@
 import { db as prisma } from '@/lib/db';
 
+let cached = null;
+let cacheTime = 0;
+const CACHE_TTL = 5 * 60 * 1000;
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ message: 'Method not allowed' });
+  }
+
+  const now = Date.now();
+  if (cached && now - cacheTime < CACHE_TTL) {
+    res.setHeader('X-Cache', 'HIT');
+    res.setHeader(
+      'Cache-Control',
+      'public, s-maxage=300, stale-while-revalidate=60'
+    );
+    return res.status(200).json(cached);
   }
 
   try {
@@ -71,12 +85,22 @@ export default async function handler(req, res) {
       totalLinks: totalLinksAgg + 900,
     };
 
-    return res.status(200).json({
-      popularCreators: paddedCreators,
-      stats,
-    });
+    const response = { popularCreators: paddedCreators, stats };
+    cached = response;
+    cacheTime = Date.now();
+
+    res.setHeader('X-Cache', 'MISS');
+    res.setHeader(
+      'Cache-Control',
+      'public, s-maxage=300, stale-while-revalidate=60'
+    );
+    return res.status(200).json(response);
   } catch (error) {
     console.error('Error fetching popular creators:', error);
+    if (cached) {
+      res.setHeader('X-Cache', 'STALE');
+      return res.status(200).json(cached);
+    }
     return res.status(500).json({ message: 'Internal server error' });
   }
 }
