@@ -1,0 +1,483 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum StaffRole {
+  ADMIN
+  MODERATOR
+  SUPPORT
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String?
+  username       String?
+  bio            String?
+  pronouns       String?   @default("prefer_not_to_say")
+  email          String?   @unique
+  emailVerified  DateTime?
+  image          String?   @db.Text
+  handle         String?   @unique
+  hashedPassword String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  lastLoginAt    DateTime?
+  isAdultContent Boolean   @default(false)
+  isVerified     Boolean   @default(false)
+  isCompany      Boolean   @default(false)
+  isPro          Boolean   @default(false)
+  hasPurchasedPro Boolean  @default(false)
+  isStaff        Boolean   @default(false)
+  staffRole      StaffRole?
+  isPartner      Boolean   @default(false)
+  isEarlySupporter Boolean @default(false)
+  isSuspended    Boolean   @default(false)
+  hideBranding   Boolean   @default(false) // PRO feature to hide "Made with Vibez" branding
+  showDiscordPresence Boolean @default(false) // Show Discord activity on profile
+  marketingEmails Boolean  @default(true)
+  welcomeEmailSent Boolean @default(false)
+  termsAccepted    Boolean  @default(false)
+  refundPolicyAccepted Boolean @default(false)
+  termsAcceptedAt  DateTime?
+  termsEffectiveDateAccepted String?  // e.g. "2025-02-19" — when you update terms, bump TERMS_EFFECTIVE_DATE to force re-acceptance
+  companyName    String?
+  redirectUrl    String?
+  backgroundImage String?
+  musicUrl       String?
+  profilePictureShape String @default("circle")
+  headingFont    String    @default("Inter")
+  bodyFont       String    @default("Inter")
+  accounts       Account[]
+  sessions       Session[]
+  links          Link[]
+  linksLocation  String?   @default("top")
+  linksLayout    String    @default("list")
+  headerLayout   String    @default("centered")  // centered, left_aligned, right_aligned, banner, minimal, card
+  discordLayout  String    @default("full")      // compact, full, inline, floating
+  shoutsLayout   String    @default("feed")      // feed, compact_list, single_featured
+  sectionOrder   String    @default("[\"header\",\"discord\",\"shouts\",\"links\",\"contact\"]")
+  themePalette   String    @default("{\"name\": \"Light\", \"palette\": [\"#FFFFFF\", \"#F2F2F2\", \"#1F2937\", \"#6170F8\"]}")
+  buttonStyle    String    @default("rounded-md")
+  totalViews     Int       @default(0)
+  announcements  Announcement[]
+  shouts         Shout[]
+  contactInfo    ContactInfo?
+  socialLinks    SocialLink[]
+  alerts         UserAlert[]
+  likedShouts    ShoutLike[]
+  comments       ShoutComment[]
+  pageViews      PageView[]
+  activityLogs   ActivityLog[]
+  createdGiftCodes   GiftCode[]  @relation("CreatedGiftCodes")
+  redeemedGiftCodes  GiftCode[]  @relation("RedeemedGiftCodes")
+  
+  // Collaborator relations
+  collaboratorsOnMyPage  Collaborator[] @relation("PageOwner")
+  pagesICanEdit          Collaborator[] @relation("CollaboratorUser")
+  sentInvites            CollaboratorInvite[] @relation("InviteSender")
+  receivedInvites        CollaboratorInvite[] @relation("InviteRecipient")
+  
+  // Blog posts authored by this user
+  blogPosts              BlogPost[]
+
+  // Staff/moderation relations
+  shoutReports           ShoutReport[]    @relation("Reporter")
+  moderationActions      ModerationAction[] @relation("ModeratorActions")
+  internalNotes          InternalNote[]   @relation("NoteAuthor")
+  notesAboutMe           InternalNote[]   @relation("NoteSubject")
+
+  @@unique([handle, email], name: "handle_email_unique")
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  userId      String
+  action      String   // login, logout, profile_update, link_created, link_deleted, theme_changed, etc.
+  category    String   // auth, profile, links, settings, security, billing
+  description String   @db.VarChar(500)
+  metadata    String?  @db.VarChar(2000) // JSON string for additional data
+  ipAddress   String?
+  userAgent   String?  @db.VarChar(500)
+  device      String?  // mobile, tablet, desktop
+  browser     String?
+  country     String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([action])
+  @@index([category])
+}
+
+model ContactInfo {
+  id          String   @id @default(cuid())
+  email       String?
+  phone       String?
+  location    String?
+  website     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SocialLink {
+  id        String   @id @default(cuid())
+  platform  String
+  username  String
+  url       String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String? @db.Text
+  access_token       String? @db.Text
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token          String? @db.Text
+  session_state     String?
+  oauth_token_secret String?
+  oauth_token       String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Link {
+  id            String    @id @default(cuid())
+  title         String
+  url           String
+  archived      Boolean   @default(false)
+  order         Int
+  isSocial      Boolean   @default(false)
+  isFeatured    Boolean   @default(false)
+  clicks        Int       @default(0)
+  // Scheduling fields (PRO feature)
+  scheduledStart DateTime? // When link becomes visible
+  scheduledEnd   DateTime? // When link becomes hidden
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clickEvents   LinkClick[]
+  
+  @@index([userId])
+}
+
+model UserAlert {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  message   String
+  createdAt DateTime @default(now())
+  dismissed Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  content   String
+  active    Boolean  @default(true)
+  likes     Int      @default(0)
+  comments  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model GiftCode {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  createdAt    DateTime  @default(now())
+  createdById  String
+  createdBy    User      @relation("CreatedGiftCodes", fields: [createdById], references: [id], onDelete: NoAction)
+  isRedeemed   Boolean   @default(false)
+  redeemedAt   DateTime?
+  redeemedById String?
+  redeemedBy   User?     @relation("RedeemedGiftCodes", fields: [redeemedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([createdById])
+  @@index([redeemedById])
+}
+
+model Shout {
+  id        String   @id @default(cuid())
+  content   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  likes     Int      @default(0)
+  comments  Int      @default(0)
+  views     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  likedBy     ShoutLike[]    @relation("ShoutLikes")
+  commentList ShoutComment[] @relation("ShoutComments")
+  reports     ShoutReport[]
+
+  @@index([userId])
+}
+
+model ShoutLike {
+  id        String   @id @default(cuid())
+  userId    String
+  shoutId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  shout Shout @relation("ShoutLikes", fields: [shoutId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([userId, shoutId])
+  @@index([shoutId])
+}
+
+model ShoutComment {
+  id        String   @id @default(cuid())
+  content   String
+  userId    String
+  shoutId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  shout Shout @relation("ShoutComments", fields: [shoutId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model PageView {
+  id          String   @id @default(cuid())
+  userId      String
+  timestamp   DateTime @default(now())
+  userAgent   String?
+  ipAddress   String?
+  referrer    String?
+  country     String?
+  device      String?  // mobile, tablet, desktop
+  browser     String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([timestamp])
+  @@index([userId, timestamp])
+}
+
+model LinkClick {
+  id          String   @id @default(cuid())
+  linkId      String
+  userId      String   // owner of the link
+  timestamp   DateTime @default(now())
+  referrer    String?
+  country     String?
+  device      String?
+  browser     String?
+  link        Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([linkId])
+  @@index([userId])
+  @@index([timestamp])
+  @@index([userId, timestamp])
+}
+
+model MaintenanceBanner {
+  id            String   @id @default(cuid())
+  isActive      Boolean  @default(false)
+  message       String   @default("Scheduled maintenance in progress. Some features may be unavailable.") @db.VarChar(4000)
+  type          String   @default("info") // info, warning, success, error
+  startTime     DateTime?
+  endTime       DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  customBgColor     String? @db.VarChar(50)
+  customTextColor   String? @db.VarChar(50)
+  customBorderColor String? @db.VarChar(50)
+  isBold            Boolean @default(false)
+  isFullWidth       Boolean @default(false)
+}
+
+// Page sharing / Collaborators
+model Collaborator {
+  id             String   @id @default(cuid())
+  pageOwnerId    String   // The user who owns the page
+  collaboratorId String   // The user who can edit the page
+  role           String   @default("editor") // editor, admin
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  pageOwner      User     @relation("PageOwner", fields: [pageOwnerId], references: [id], onDelete: Cascade)
+  collaborator   User     @relation("CollaboratorUser", fields: [collaboratorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([pageOwnerId, collaboratorId])
+  @@index([pageOwnerId])
+  @@index([collaboratorId])
+}
+
+model CollaboratorInvite {
+  id           String    @id @default(cuid())
+  senderId     String    // User who sent the invite
+  recipientId  String?   // User who received (null if they don't have account yet)
+  email        String    // Email the invite was sent to
+  role         String    @default("editor") // editor, admin
+  token        String    @unique // Unique token for accepting invite
+  status       String    @default("pending") // pending, accepted, declined, expired
+  expiresAt    DateTime  // When the invite expires
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  
+  sender       User      @relation("InviteSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient    User?     @relation("InviteRecipient", fields: [recipientId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([senderId])
+  @@index([recipientId])
+  @@index([email])
+  @@index([token])
+}
+
+// Changelogs - managed from internal admin
+model Changelog {
+  id          String   @id @default(cuid())
+  version     String   // e.g., "2.1.0"
+  date        DateTime @default(now())
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  changes     ChangelogEntry[]
+
+  @@index([published])
+  @@index([date])
+}
+
+model ChangelogEntry {
+  id           String    @id @default(cuid())
+  changelogId  String
+  type         String    // feature, improvement, security, redesign, bugfix
+  title        String
+  description  String    @db.VarChar(1000)
+  details      String?   @db.VarChar(4000) // JSON array of strings
+  image        String?   @db.Text // R2 image URL
+  order        Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  changelog    Changelog @relation(fields: [changelogId], references: [id], onDelete: Cascade)
+
+  @@index([changelogId])
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  excerpt     String    @db.VarChar(500)   // Short description for cards
+  content     String    @db.Text           // Full markdown content
+  coverImage  String?   @db.Text           // R2 image URL
+  category    String    @default("general") // general, tutorial, announcement, company
+  tags        String?   @db.VarChar(500)   // JSON array of tags
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  published   Boolean   @default(false)
+  featured    Boolean   @default(false)
+  views       Int       @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([authorId])
+  @@index([slug])
+  @@index([published])
+  @@index([category])
+}
+
+model ShoutReport {
+  id         String   @id @default(cuid())
+  shoutId    String
+  shout      Shout    @relation(fields: [shoutId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User     @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String   @db.VarChar(1000)
+  status     String   @default("PENDING") // PENDING, REVIEWED, RESOLVED, DISMISSED
+  resolvedBy String?
+  resolvedAt DateTime?
+  resolution String?  @db.VarChar(500) // admin note on resolution
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([shoutId])
+  @@index([reporterId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ModerationAction {
+  id          String   @id @default(cuid())
+  moderatorId String
+  moderator   User     @relation("ModeratorActions", fields: [moderatorId], references: [id], onDelete: Cascade)
+  action      String   // suspend_user, unsuspend_user, delete_shout, delete_link, remove_links, resolve_report, dismiss_report, change_email, send_alert, toggle_pro, toggle_staff, change_role
+  targetType  String   // user, shout, link, report
+  targetId    String
+  details     String?  @db.VarChar(2000) // JSON with before/after state or reason
+  createdAt   DateTime @default(now())
+
+  @@index([moderatorId])
+  @@index([targetId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model InternalNote {
+  id        String   @id @default(cuid())
+  authorId  String
+  author    User     @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("NoteSubject", fields: [userId], references: [id], onDelete: Cascade)
+  content   String   @db.VarChar(2000)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([authorId])
+  @@index([createdAt])
+}

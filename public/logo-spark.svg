@@ -1,0 +1,14 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Electric spark / energy bolt -->
+  <rect width="48" height="48" rx="12" fill="#18181b"/>
+  
+  <!-- Lightning bolt with style -->
+  <path d="M28 8L16 26H23L20 40L32 22H25L28 8Z" fill="#fafafa"/>
+  
+  <!-- Small sparkles -->
+  <circle cx="36" cy="14" r="2" fill="#fafafa" opacity="0.6"/>
+  <circle cx="12" cy="34" r="1.5" fill="#fafafa" opacity="0.4"/>
+</svg>
+
+
+

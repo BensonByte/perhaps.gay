@@ -1,0 +1,11 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Stylized flame / fire vibe -->
+  <rect width="48" height="48" rx="12" fill="#18181b"/>
+  
+  <!-- Flame shape -->
+  <path d="M24 8C24 8 16 18 16 26C16 32 19.5 36 24 38C28.5 36 32 32 32 26C32 18 24 8 24 8Z" fill="#fafafa"/>
+  <path d="M24 18C24 18 20 24 20 28C20 31 21.8 33 24 34C26.2 33 28 31 28 28C28 24 24 18 24 18Z" fill="#18181b"/>
+</svg>
+
+
+

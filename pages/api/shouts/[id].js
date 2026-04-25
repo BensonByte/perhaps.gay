@@ -1,0 +1,140 @@
+import { getToken } from 'next-auth/jwt';
+import { db } from '@/lib/db';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '../auth/[...nextauth]';
+
+export default async function handler(req, res) {
+  const { id } = req.query;
+
+  if (req.method === 'GET') {
+    try {
+      const shout = await db.shout.findUnique({
+        where: { id },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              handle: true,
+              image: true,
+              headingFont: true,
+              bodyFont: true,
+              themePalette: true,
+              backgroundImage: true,
+              profilePictureShape: true,
+              musicUrl: true,
+            },
+          },
+        },
+      });
+
+      if (!shout) {
+        return res.status(404).json({ error: 'Shout not found' });
+      }
+
+      return res.status(200).json(shout);
+    } catch (error) {
+      console.error('Fetch shout error:', error);
+      return res.status(500).json({ error: 'Something went wrong' });
+    }
+  }
+
+  if (req.method === 'DELETE') {
+    const token = await getToken({ req });
+
+    if (!token) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    try {
+      const shout = await db.shout.findUnique({
+        where: { id },
+        select: { userId: true },
+      });
+
+      if (!shout) {
+        return res.status(404).json({ error: 'Shout not found' });
+      }
+
+      if (shout.userId !== token.sub) {
+        return res
+          .status(403)
+          .json({ error: 'Not authorized to delete this shout' });
+      }
+
+      await db.shout.delete({
+        where: { id },
+      });
+
+      return res.status(200).json({ message: 'Shout deleted successfully' });
+    } catch (error) {
+      console.error('Failed to delete shout:', error);
+      return res.status(500).json({ error: 'Failed to delete shout' });
+    }
+  }
+
+  if (req.method === 'PATCH') {
+    try {
+      const session = await getServerSession(req, res, authOptions);
+
+      if (!session?.user?.id) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
+
+      const { content } = req.body;
+
+      if (!content?.trim()) {
+        return res.status(400).json({ message: 'Content is required' });
+      }
+
+      if (content.length > 500) {
+        return res
+          .status(400)
+          .json({ message: 'Content cannot exceed 500 characters' });
+      }
+
+      const shout = await db.shout.findUnique({
+        where: { id },
+        include: { user: true },
+      });
+
+      if (!shout) {
+        return res.status(404).json({ message: 'Shout not found' });
+      }
+
+      if (shout.userId !== session.user.id) {
+        return res
+          .status(403)
+          .json({ message: 'Not authorized to edit this shout' });
+      }
+
+      const updatedShout = await db.shout.update({
+        where: { id },
+        data: { content },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+              handle: true,
+              headingFont: true,
+              bodyFont: true,
+              profilePictureShape: true,
+            },
+          },
+          _count: {
+            select: { likedBy: true },
+          },
+        },
+      });
+
+      return res.status(200).json(updatedShout);
+    } catch (error) {
+      console.error('Failed to update shout:', error);
+      return res.status(500).json({ error: 'Failed to update shout' });
+    }
+  }
+
+  return res.status(405).json({ error: 'Method not allowed' });
+}
